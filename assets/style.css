@@ -1523,3 +1523,11 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 }
 /* and the cells themselves must be allowed to shrink rather than hold their content open */
 .bnd-row > *, .bnd-nums > * { min-width: 0 }
+
+/* ---------- how many timings are on this device ---------- */
+.set-timings{margin:10px 0 14px; padding:11px 13px; border:1px solid var(--line);
+  border-radius:10px; background:var(--bg2); font-size:13px; color:var(--ink)}
+.set-timings b{font-size:17px; color:var(--saffron)}
+.set-timings .dim{color:var(--dim)}
+.set-timings .bad{display:block; color:#d98470; margin-top:4px}
+.set-timings .set-actions{margin-top:9px}

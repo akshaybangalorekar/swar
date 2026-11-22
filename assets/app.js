@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.8.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.9.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5658,6 +5658,48 @@
     setTimeout(function () { try { f.focus(); } catch (e) {} }, 60);
   }
 
+
+  /* --------------------------------------------------------------------------
+     HOW MANY TIMINGS ARE ACTUALLY HERE, AND WHEN THEY LAST ARRIVED
+
+     When offsets do not appear it is impossible to tell from the page whether they
+     were never saved, saved but not pulled, or pulled and then replaced. This says
+     the number plainly and offers to fetch them again, so the question is answered
+     by looking rather than guessing.
+     -------------------------------------------------------------------------- */
+  function timingCount() {
+    var n = 0, m = state.sharedMarks || {};
+    Object.keys(m).forEach(function (les) {
+      var tr = m[les] || {};
+      Object.keys(tr).forEach(function (t) {
+        var lines = tr[t] || {};
+        Object.keys(lines).forEach(function (ln) {
+          var e = lines[ln];
+          if (!e || e.del) return;
+          if (typeof e.t === "number") { n++; return; }
+          if (e.takes && e.takes.length) n++;
+        });
+      });
+    });
+    return n;
+  }
+  function timingPanel() {
+    var n = timingCount();
+    var pulled = "";
+    try {
+      var p = +localStorage.getItem("sk_marks_pulled") || 0;
+      if (p) pulled = new Date(p).toLocaleString("en-IN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" });
+    } catch (e) {}
+    var bad = state.pullFailed ? " &mdash; the last fetch failed" : "";
+    return '<div class="set-timings">' +
+      '<b>' + n + '</b> timing' + (n === 1 ? "" : "s") + ' on this device' +
+      (pulled ? '<span class="dim"> &middot; last loaded ' + esc(pulled) + '</span>' : '<span class="dim"> &middot; never loaded from GitHub</span>') +
+      (bad ? '<span class="bad">' + bad + '</span>' : '') +
+      '<div class="set-actions"><button class="sk-btn" id="setReloadMarks">Load timings from GitHub</button></div>' +
+      '<div class="set-msg" id="setReloadMsg"></div>' +
+      '</div>';
+  }
+
   function buildSettings() {
     var box = $("#skSettingsBox"); if (!box) return;
     var m = $("#skSettings"); if (m) m.classList.add("on");
@@ -5670,6 +5712,9 @@
       box.innerHTML =
         '<div class="set-h">Settings</div>' +
         themePicker() +
+        /* read-only, and the first thing anyone wants when timings go missing, so it sits
+           above the lock rather than behind it */
+        timingPanel() +
         '<div class="set-lock">' +
           '<div class="set-lockh">\ud83d\udd12 Locked</div>' +
           '<div class="set-lab">Editing and the GitHub token are behind the PIN.</div>' +
@@ -5681,6 +5726,20 @@
         '</div>' +
         '<div class="set-actions"><button class="sk-btn" id="setClose">Close</button></div>' +
         '<p class="set-note dim">Build ' + APP_VER + '</p>';
+      var rm0 = $("#setReloadMarks");
+      if (rm0) rm0.onclick = function () {
+        var msg = $("#setReloadMsg");
+        if (msg) { msg.textContent = "Asking GitHub\u2026"; msg.className = "set-msg"; }
+        pullMarks(function (r) {
+          if (msg) {
+            msg.textContent = r === "ok" ? "Loaded " + timingCount() + " timings from GitHub."
+              : "Could not reach GitHub \u2014 the token may be missing or expired.";
+            msg.className = "set-msg " + (r === "ok" ? "" : "bad");
+          }
+          buildSettings();
+          try { var l = lesson(state.lessonId); if (l) renderStage(l); } catch (e) {}
+        });
+      };
       var f = $("#setPin");
       function go() {
         if ((f.value || "").trim() === SETTINGS_PIN) {
@@ -5702,6 +5761,7 @@
     box.innerHTML =
       '<div class="set-h">Settings</div>' +
       themePicker() +
+      timingPanel() +
       '<div class="set-lab">GitHub token &mdash; stored only in this browser</div>' +
       '<input id="setToken" class="set-input" type="password" autocomplete="off" placeholder="github_pat_\u2026">' +
       '<div class="set-actions">' +
@@ -5746,6 +5806,21 @@
           $("#setMsg").textContent = r === "ok" ? "Synced \u2014 marks are up to date." : "Sync failed" + (st ? " (HTTP " + st + ")" : "") + ".";
           updateMarksMsg(r, st);
         });
+      });
+    };
+    var rm = $("#setReloadMarks");
+    if (rm) rm.onclick = function () {
+      var msg = $("#setReloadMsg");
+      if (msg) { msg.textContent = "Asking GitHub\u2026"; msg.className = "set-msg"; }
+      pullMarks(function (r) {
+        if (msg) {
+          msg.textContent = r === "ok"
+            ? "Loaded " + timingCount() + " timings from GitHub."
+            : "Could not reach GitHub. The token in Settings may be missing or expired.";
+          msg.className = "set-msg " + (r === "ok" ? "" : "bad");
+        }
+        buildSettings();
+        try { var l = lesson(state.lessonId); if (l) renderStage(l); } catch (e) {}
       });
     };
     $("#setTake").onclick = function () {
