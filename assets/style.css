@@ -1496,3 +1496,10 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .mm-state.bad{color:#d98470; white-space:normal; text-align:right; max-width:44%}
 .mm-pen{color:var(--saffron); border-color:var(--line); padding:4px 8px}
 .mm-rename{flex:1 1 140px; min-width:0; margin:0}
+
+/* ---------- choosing a file to upload ---------- */
+.mm-up{align-items:center; gap:10px; padding-top:10px; margin-top:10px; border-top:1px solid var(--line)}
+.mm-file{flex:1 1 auto; min-width:0; font-family:inherit; font-size:12px; color:var(--dim)}
+.mm-file::file-selector-button{font-family:inherit; font-size:12px; font-weight:600; color:var(--on-accent);
+  background:var(--saffron); border:0; border-radius:7px; padding:7px 11px; margin-right:9px; cursor:pointer}
+.mm-up .mm-state{flex:1 1 100%; text-align:left}
