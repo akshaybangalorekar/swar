@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.9.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.9.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4324,6 +4324,16 @@
       bp.onclick = function () { toggleLine(li); };
       state.lineBtns[li] = bp;
       bctl.appendChild(bp);
+      /* The clock that sets an offset. It lives in the line's own control column, which a
+         bandish no longer draws - so until now there was no way at all to set an offset on a
+         bandish page, and none were ever saved. It belongs here, with the other four. */
+      if (state.canEdit && !state.video) {   /* editing on, and a page that can be timed */
+        var bm = document.createElement("button");
+        bm.className = "ln-btn mark"; bm.type = "button"; bm.textContent = "\u23f1";
+        bm.title = "Set this part's start at the current position";
+        bm.onclick = function () { markLine(li); };
+        bctl.appendChild(bm);
+      }
       var bs = document.createElement("button");
       bs.className = "ln-btn sunb" + (favHas(l.id, state.raagSect, li) ? " on" : "");
       bs.type = "button"; bs.textContent = "\u2600";
