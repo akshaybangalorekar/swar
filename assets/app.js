@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.6.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.6.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1319,6 +1319,28 @@
     return "";
   }
 
+
+  /* A recording needs a name a person can read. It used to take the last piece of the link,
+     which for a Drive address is the word "view" - so a file added from Drive was called
+     "view?usp=drive_link". Take a real filename when there is one, and otherwise name it after
+     the bandish or page it was added to, with a number. */
+  function mnNameFromUrl(url, kind, l) {
+    var u = String(url || "").trim();
+    if (/^[A-Za-z0-9._-]+$/.test(u)) return u;                 // a bare file in audio/
+    var last = u.split(/[?#]/)[0].split("/").filter(Boolean).pop() || "";
+    if (last && !/^(view|edit|preview|open|file|d)$/i.test(last)) {
+      try { return decodeURIComponent(last); } catch (e) { return last; }
+    }
+    var base = "";
+    try {
+      var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
+      base = bm ? ((bandishNames(l) || [])[+bm[1] - 1] || "") : (raagSectLabel(state.raagSect) || "");
+    } catch (e) {}
+    var n = 1;
+    try { n = (((state.mediaEdit || {})[l.id] || {}).added || []).length + 1; } catch (e) {}
+    return (base ? base + " \u2014 " : "") + (kind === "video" ? "video " : "recording ") + n;
+  }
+
   function addMediaTo(l, kind, url, name) {
     url = (url || "").trim(); if (!url) return false;
     /* A bare name means a file in the app's own audio folder, which is the only place audio
@@ -1337,7 +1359,7 @@
       mkMsg("Open the bandish itself first, then add its recording \u2014 the index has no recordings of its own.");
       return false;
     }
-    var entry = { kind: kind, id: id, name: name || (url.split("/").pop() || (kind + " recording")) };
+    var entry = { kind: kind, id: id, name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
     if (bnd) entry.bnd = bnd;
     pushHistory("added a " + kind + " recording");
     e.added.push(entry);
