@@ -1531,3 +1531,7 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .set-timings .dim{color:var(--dim)}
 .set-timings .bad{display:block; color:#d98470; margin-top:4px}
 .set-timings .set-actions{margin-top:9px}
+
+/* the "no time set" note doubles as a button when editing is off */
+.ln-note-btn{cursor:pointer; text-decoration:underline; text-underline-offset:2px}
+.ln-note-btn:hover{color:var(--saffron)}

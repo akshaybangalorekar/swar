@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.9.4";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.9.5";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5292,6 +5292,13 @@
       var old = r.querySelector(".ln-note"); if (old) old.remove();
       var n = document.createElement("span");
       n.className = "ln-note"; n.textContent = why;
+      /* When editing is off there is no clock, and saying "set it in edit mode" without
+         saying how is a dead end. Make the note the way in. */
+      if (!state.canEdit) {
+        n.classList.add("ln-note-btn");
+        n.title = "Open Settings and switch editing on";
+        n.onclick = function (ev) { ev.stopPropagation(); openSettings(); };
+      }
       var ctl = r.querySelector(".ln-ctl");
       if (ctl) ctl.appendChild(n); else r.appendChild(n);
       setTimeout(function () { if (n.parentNode) n.remove(); }, 4200);
@@ -5327,7 +5334,8 @@
     }
     var s = segsOf()[li];
     if (!s) {                              // nothing was ever timed for this line
-      noTimeYet(li, "no time set for this line \u2014 set it in edit mode");
+      noTimeYet(li, state.canEdit ? "no time set for this line \u2014 press the clock to set it"
+                                  : "no time set \u2014 tap here to switch editing on");
       return;
     }
     state.playingLine = li;
