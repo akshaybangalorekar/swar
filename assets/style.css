@@ -1535,3 +1535,6 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 /* the "no time set" note doubles as a button when editing is off */
 .ln-note-btn{cursor:pointer; text-decoration:underline; text-underline-offset:2px}
 .ln-note-btn:hover{color:var(--saffron)}
+
+/* a label that behaves like a button, for the file picker */
+.set-restore{display:inline-flex; align-items:center; cursor:pointer; margin-top:8px}

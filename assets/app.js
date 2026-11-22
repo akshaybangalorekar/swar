@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.9.5";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.9.6";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5717,6 +5717,49 @@
     });
     return n;
   }
+
+  /* --------------------------------------------------------------------------
+     A COPY OF THE TIMINGS YOU CAN HOLD
+
+     The times live in two places - the file on GitHub and this device's storage - and when
+     the two disagree the device can lose. A file on the computer is the one copy nothing in
+     the app can overwrite. This saves one, and puts one back.
+     -------------------------------------------------------------------------- */
+  function timingBackup() {
+    var payload = {
+      app: "riyaz", kind: "timings", saved: new Date().toISOString(),
+      version: APP_VERSION, marks: state.sharedMarks || {}, local: state.segments || {}
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "riyaz-timings-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    mkMsg("Saved a copy of " + timingCount() + " timings to your downloads.");
+  }
+  function timingRestore(file, msgEl) {
+    var fr = new FileReader();
+    fr.onerror = function () { if (msgEl) msgEl.textContent = "Could not read that file."; };
+    fr.onload = function () {
+      var j = null;
+      try { j = JSON.parse(String(fr.result || "")); } catch (e) {}
+      if (!j || !j.marks) { if (msgEl) msgEl.textContent = "That does not look like a timings file."; return; }
+      var before = timingCount();
+      state.sharedMarks = mergeMarks(state.sharedMarks || {}, normalizeAll(j.marks));
+      if (j.local && typeof j.local === "object") {
+        Object.keys(j.local).forEach(function (k) { state.segments[k] = j.local[k]; });
+      }
+      saveSharedCache(); saveAllLocal();
+      schedulePush(600);
+      var after = timingCount();
+      if (msgEl) msgEl.textContent = "Restored \u2014 " + before + " became " + after + " timings.";
+      buildSettings();
+      try { var l = lesson(state.lessonId); if (l) renderStage(l); } catch (e) {}
+    };
+    fr.readAsText(file);
+  }
+
   function timingPanel() {
     var n = timingCount();
     var pulled = "";
@@ -5729,7 +5772,9 @@
       '<b>' + n + '</b> timing' + (n === 1 ? "" : "s") + ' on this device' +
       (pulled ? '<span class="dim"> &middot; last loaded ' + esc(pulled) + '</span>' : '<span class="dim"> &middot; never loaded from GitHub</span>') +
       (bad ? '<span class="bad">' + bad + '</span>' : '') +
-      '<div class="set-actions"><button class="sk-btn" id="setReloadMarks">Load timings from GitHub</button></div>' +
+      '<div class="set-actions"><button class="sk-btn" id="setReloadMarks">Load timings from GitHub</button>' +
+      '<button class="sk-btn" id="setSaveMarks">Save a copy</button></div>' +
+      '<label class="sk-btn set-restore">Put a copy back<input type="file" id="setRestoreMarks" accept=".json,application/json" hidden></label>' +
       '<div class="set-msg" id="setReloadMsg"></div>' +
       '</div>';
   }
@@ -5760,6 +5805,13 @@
         '</div>' +
         '<div class="set-actions"><button class="sk-btn" id="setClose">Close</button></div>' +
         '<p class="set-note dim">Build ' + APP_VER + '</p>';
+      var sv = $("#setSaveMarks"); if (sv) sv.onclick = timingBackup;
+      var rs = $("#setRestoreMarks");
+      if (rs) rs.onchange = function () {
+        var f = rs.files && rs.files[0];
+        if (f) timingRestore(f, $("#setReloadMsg"));
+        rs.value = "";
+      };
       var rm0 = $("#setReloadMarks");
       if (rm0) rm0.onclick = function () {
         var msg = $("#setReloadMsg");
@@ -5842,6 +5894,13 @@
         });
       });
     };
+      var sv = $("#setSaveMarks"); if (sv) sv.onclick = timingBackup;
+      var rs = $("#setRestoreMarks");
+      if (rs) rs.onchange = function () {
+        var f = rs.files && rs.files[0];
+        if (f) timingRestore(f, $("#setReloadMsg"));
+        rs.value = "";
+      };
     var rm = $("#setReloadMarks");
     if (rm) rm.onclick = function () {
       var msg = $("#setReloadMsg");
