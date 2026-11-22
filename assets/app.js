@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.7.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.8.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5539,7 +5539,13 @@
         });
     p.then(function (j) {
       if (j === null || typeof j !== "object") { state.pullFailed = true; setSyncProblem("pull", badRead ? "noread" : "noreach"); if (cb) cb("fail"); retryPull(); return; }
-      state.sharedMarks = normalizeAll(j);
+      /* MERGE, do not replace.
+         This used to overwrite what the device already held with whatever came back. So if a
+         push had failed - an expired token, a flat connection, a tab closed mid-save - the
+         next pull quietly replaced the newer local times with the older server copy, and the
+         offsets disappeared with no error anywhere. mergeMarks keeps whichever entry is newer
+         per line, so a pull can add to what is here but can never take a newer time away. */
+      state.sharedMarks = mergeMarks(normalizeAll(j), state.sharedMarks || {});
       noteSavedAt(newestAt(j));
       saveSharedCache();
       try { localStorage.setItem("sk_marks_pulled", String(Date.now())); } catch (e) {}
