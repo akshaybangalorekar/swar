@@ -576,9 +576,13 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-num.on{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron)}
 
 /* ---------- collapsible left rail ---------- */
+/* Collapsing the rail has to beat the rail's own width rule, which is set with the flex
+   shorthand and re-stated in the responsive blocks. Longhands alone were being overridden,
+   so the rail stayed open on a wide screen and the page never widened. */
 .sk-main.rail-hidden .sk-list{
-  flex-basis:0; width:0; min-width:0; padding-left:0; padding-right:0;
-  border-width:0; opacity:0; pointer-events:none; overflow:hidden;
+  flex:0 0 0 !important; width:0 !important; min-width:0 !important; max-width:0 !important;
+  padding-left:0 !important; padding-right:0 !important;
+  border-width:0 !important; opacity:0; pointer-events:none; overflow:hidden;
 }
 @media(max-width:780px){
   .sk-main.rail-hidden .sk-list{max-height:0; height:0; padding-top:0; padding-bottom:0}
@@ -1404,6 +1408,11 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .sk-line > .ln-ctl{flex:0 0 auto; margin-right:0}
 .sk-line > .sk-lbl{flex:0 0 auto}
 .sk-line > .sk-run{flex:1 1 auto; min-width:0}
+/* The bandish grid is a flex item too. Without this it took its content width - the 560px
+   floor on its rows - and sat in a narrow column with empty space beside it. Growing to fill
+   means it follows the page width, and so re-flows by itself when the left rail opens or
+   closes, on any screen size. */
+.sk-line > .bnd{flex:1 1 auto; min-width:0; width:auto}
 @media(max-width:520px){ .sk-line{gap:5px} }
 
 /* ---------- the theme picker ---------- */
@@ -1503,3 +1512,14 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .mm-file::file-selector-button{font-family:inherit; font-size:12px; font-weight:600; color:var(--on-accent);
   background:var(--saffron); border:0; border-radius:7px; padding:7px 11px; margin-right:9px; cursor:pointer}
 .mm-up .mm-state{flex:1 1 100%; text-align:left}
+
+/* ---------- the bandish grid fills the page ----------
+   The rows carry a 560px floor so the matra columns never crush. That floor is right on a
+   wide screen and wrong on a narrow one, where it forces sideways scrolling instead of
+   letting the columns share what there is. Below 1024px the floor comes off and the lane
+   columns share the width evenly. */
+@media (max-width: 1024px) {
+  .bnd-nums, .bnd-row { min-width: 0 }
+}
+/* and the cells themselves must be allowed to shrink rather than hold their content open */
+.bnd-row > *, .bnd-nums > * { min-width: 0 }
