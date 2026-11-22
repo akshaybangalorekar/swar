@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.9.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.9.3";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2349,6 +2349,19 @@
     for (var i = 1; i < list.length; i++) {
       var n = marksOn(lid, list[i]);
       if (n > bestN) { best = list[i]; bestN = n; }
+    }
+    /* Nothing timed yet, so nothing to prefer. Open an AUDIO recording if there is one:
+       a video cannot be timed, and a page that opens on a video shows no clock, so there
+       was no way to set the first offset on a bandish that had never been timed. */
+    if (bestN === 0) {
+      var l = null;
+      try { l = lesson(lid); } catch (e) {}
+      if (l && l.media) {
+        for (var j = 0; j < list.length; j++) {
+          var m = l.media[list[j]];
+          if (m && m.kind === "audio") { best = list[j]; break; }
+        }
+      }
     }
     return best;
   }
