@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.9.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.9.4";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5361,7 +5361,10 @@
 
   /* ---------- marks: local storage + GitHub sync ---------- */
   var GH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/marks.json";
-  var APP_VER = "2026-10-11a";
+  /* One version, not two. APP_VER was a separate build stamp that stopped being updated
+     months ago, so Settings said "Build 2026-10-11a" while the footer said v5.9.3. Derived
+     from APP_VERSION now, so the two can never disagree again. */
+  var APP_VER = APP_VERSION;
 
   function getToken() { try { return localStorage.getItem("sk_gh_token") || ""; } catch (e) { return ""; } }
   function storageOK() {
