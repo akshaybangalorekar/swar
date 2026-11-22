@@ -1488,3 +1488,11 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .mn-card:hover .mn-del{opacity:1}
 .mn-empty{padding:26px 4px; color:var(--dim); font-size:14px}
 .mn-hint{font-size:12px; color:var(--faint); margin-top:8px; line-height:1.5}
+
+/* ---------- recordings panel: rename and play status ---------- */
+.mm-state{flex:0 0 auto; font-size:10.5px; color:var(--faint); white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.mm-state.ok{color:var(--sage, #8fae6a)}
+.mm-state.bad{color:#d98470; white-space:normal; text-align:right; max-width:44%}
+.mm-pen{color:var(--saffron); border-color:var(--line); padding:4px 8px}
+.mm-rename{flex:1 1 140px; min-width:0; margin:0}
