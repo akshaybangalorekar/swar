@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.4.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "5.5.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1298,14 +1298,31 @@
     renderList(); renderStage(l);
     mkMsg("Recording restored.");
   }
+
+  /* The kind of a recording can be read from its link, so a dropdown should not decide it.
+     Video is the first option and therefore the default, and a pasted .mp3 stored as a video
+     is played through Drive's iframe, where it shows nothing. */
+  function mnKindOf(url) {
+    var u = String(url || "").toLowerCase();
+    if (/\.(mp3|m4a|aac|wav|ogg|opus)(\?|#|$)/.test(u)) return "audio";
+    if (/youtube\.com|youtu\.be|\.(mp4|mov|webm|m4v)(\?|#|$)/.test(u)) return "video";
+    return "";
+  }
+
   function addMediaTo(l, kind, url, name) {
     url = (url || "").trim(); if (!url) return false;
     var id = (typeof driveId === "function" && driveId(url)) || url;
     var e = mediaEditFor(l.id);
     /* which bandish does this belong to, if we are on a bandish page? */
     var bnd = null;
-    var bm = /^bandish:(\\d+)$/.exec(state.raagSect || "");
+    var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
     if (bm) bnd = bm[1];
+    /* The bandish index has no recordings of its own. Adding one there used to file it under
+       bandish 1, silently. Say so instead. */
+    if (/^bandish(:|$)/.test(state.raagSect || "") && !bm) {
+      mkMsg("Open the bandish itself first, then add its recording \u2014 the index has no recordings of its own.");
+      return false;
+    }
     var entry = { kind: kind, id: id, name: name || (url.split("/").pop() || (kind + " recording")) };
     if (bnd) entry.bnd = bnd;
     pushHistory("added a " + kind + " recording");
@@ -1315,6 +1332,19 @@
     renderList(); renderStage(l);
     mkMsg("Added the " + kind + " recording.");
     return true;
+  }
+
+
+  /* say where a new recording will be filed, so it can never be a surprise */
+  function mnWhereLine() {
+    var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
+    if (bm) {
+      var nm = "";
+      try { var l = lesson(state.lessonId); nm = (bandishNames(l) || [])[+bm[1] - 1] || ""; } catch (e) {}
+      return "This will be added to \u092c\u0902\u0926\u093f\u0936 " + bm[1] + (nm ? " \u2014 " + nm : "") + ".";
+    }
+    if (state.raagSect === "bandish") return "This is the bandish index \u2014 open a bandish to add its recording.";
+    return "This will be added to " + (raagSectLabel(state.raagSect) || "this page") + ".";
   }
 
   /* the panel itself, editing only */
@@ -1377,21 +1407,47 @@
       body.appendChild(none);
     }
 
+    if (state.raagSect === "bandish") {
+      var nidx = document.createElement("div");
+      nidx.className = "sk-dim mm-note";
+      nidx.textContent = "The bandish index holds no recordings of its own \u2014 open a bandish to see and add its recordings.";
+      body.appendChild(nidx);
+      d.appendChild(body); st.appendChild(d);
+      return;
+    }
     var addRow = document.createElement("div");
     addRow.className = "mm-add";
     var sel = document.createElement("select");
     sel.className = "mm-sel";
-    sel.innerHTML = '<option value="video">\ud83c\udfac Video</option><option value="audio">\ud83c\udfa7 Audio</option>';
+    /* Audio first, because a Drive link carries no extension to read the kind from, and a
+       practice recording added for its timings is usually audio. The button then says which
+       it will be, so the choice can never be a silent guess. */
+    sel.innerHTML = '<option value="audio">\ud83c\udfa7 Audio</option><option value="video">\ud83c\udfac Video</option>';
     var inp = document.createElement("input");
     inp.className = "mm-in"; inp.type = "url";
     inp.placeholder = "Paste a video or mp3 link";
     var go = document.createElement("button");
     go.type = "button"; go.className = "sk-btn mm-go"; go.textContent = "Add";
     go.onclick = function () {
-      if (!addMediaTo(l, sel.value, inp.value, "")) mkMsg("Paste a link first.");
+      if (!(inp.value || "").trim()) { mkMsg("Paste a link first."); return; }
+      var k = mnKindOf(inp.value) || sel.value;
+      if (addMediaTo(l, k, inp.value, "")) inp.value = "";
     };
+    function syncGo() { go.textContent = sel.value === "video" ? "Add as video" : "Add as audio"; }
+    sel.onchange = syncGo;
+    inp.oninput = function () {
+      var k = mnKindOf(inp.value);
+      if (k) sel.value = k;
+      syncGo();
+      where.textContent = mnWhereLine();
+    };
+    syncGo();
+    var where = document.createElement("div");
+    where.className = "sk-dim mm-note";
+    where.textContent = mnWhereLine();
     addRow.appendChild(sel); addRow.appendChild(inp); addRow.appendChild(go);
     body.appendChild(addRow);
+    body.appendChild(where);
 
     var note = document.createElement("div");
     note.className = "sk-dim mm-note";
