@@ -16,14 +16,22 @@ get copied, so the two stay together.
 
 ## The folder structure
 
+The app does **not** invent a structure. It asks you once for the folder you already use, and
+from then on creates only the raag folders inside it:
+
 ```
-Riyaz/                                  ← created once, by the app
+<your folder>                           ← you choose this once; the app never renames or moves it
    Raag भैरवी/                          ← aaroh · mukt · laikari · tana files live here
       बंदिश Mahadev Maheshwara/         ← that bandish's files only
       बंदिश करण मोरि लागी/
    Raag दुर्गा/
       बंदिश सखी मोरी/
 ```
+
+How it gets permission to use a folder you made: `drive.file` only reaches files the app created
+itself, so it cannot see a folder you made by hand. Google's answer is the **Picker** - you point
+at the folder once, that single act grants the app access to it, and the app then creates raag
+folders inside it. Nothing else in your Drive becomes visible.
 
 A file attached on **आरोह, मुक्त आलाप, लायकारी or तान** goes into the raag's own folder.
 A file attached on a **bandish page** goes into that bandish's folder.
@@ -58,10 +66,20 @@ Leave the app in **Testing**. That is what keeps it free and avoids Google's rev
 test users you list can sign in, which for a family app is exactly right.
 
 `drive.file` is a **non-sensitive** scope. It only lets the app see and manage files **it
-created itself** — it cannot read the rest of your Drive. That is deliberate, and it is why the
-app makes its own `Riyaz` folder rather than filing into one you made by hand.
+created itself**, plus anything you hand it through the Picker. It cannot read the rest of your
+Drive. That is deliberate: it means a bug in this app can never touch your photographs,
+documents or anything else.
 
-### 4. Make the client ID
+### 4. Make an API key as well
+
+The Picker needs one. **APIs & Services → Credentials → Create credentials → API key.** Then
+click the key to restrict it: **Application restrictions → HTTP referrers**, and add
+`https://akshaybangalorekar.github.io/*`. Under **API restrictions**, allow only
+**Google Picker API**. An API key is not a secret once it is locked to your site like this.
+
+Also enable **Google Picker API** in the Library, next to the Drive API.
+
+### 5. Make the client ID
 
 1. **APIs & Services** → **Credentials** → **Create credentials** → **OAuth client ID**
 2. Application type: **Web application**
@@ -70,11 +88,11 @@ app makes its own `Riyaz` folder rather than filing into one you made by hand.
    (the origin only — no `/riyaz/`, no trailing slash)
 5. **Create** → copy the **Client ID** (it ends in `.apps.googleusercontent.com`)
 
-Send me that client ID. It is not a secret — it is designed to sit in a web page — so pasting
+Send me that client ID and the API key. Neither is a secret — it is designed to sit in a web page — so pasting
 it here is fine. There is **no client secret** to keep, because the app runs entirely in the
 browser.
 
-### 5. What I do with it
+### 6. What I do with it
 
 Paste it into the app, and the first time you attach a file Google will ask you to allow access.
 After that the app keeps a token and renews it quietly.
