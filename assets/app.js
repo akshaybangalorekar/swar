@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.0.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.1.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5923,6 +5923,51 @@
     fr.readAsText(file);
   }
 
+
+  /* --------------------------------------------------------------------------
+     WHY IS IT NOT SAVING
+
+     "The token has no expiry" and "the token is on this device and can write" are
+     different claims. A token can be perfect and still be absent, entered on another
+     device, entered with a typo, or created without Contents: Read and write.
+
+     One real call settles which. It reads the repo - it never writes - and reports
+     what GitHub actually answered, including the token's scopes when it gives them.
+     -------------------------------------------------------------------------- */
+  function testConnection() {
+    var out = $("#syncTestMsg");
+    var say = function (t, bad) {
+      if (!out) return;
+      out.textContent = t;
+      out.className = "set-msg" + (bad ? " bad" : "");
+    };
+    var tok = getToken();
+    if (!tok) {
+      say("No token is saved in this browser at all. That is why nothing can be saved. " +
+          "Paste it below and press Save token.", true);
+      return;
+    }
+    var tail = tok.slice(-4), head = tok.slice(0, 4);
+    say("Testing the token ending " + tail + " (" + tok.length + " characters)\u2026");
+    fetch("https://api.github.com/repos/akshaybangalorekar/riyaz", {
+      cache: "no-store", headers: ghHdr(tok)
+    }).then(function (r) {
+      var sc = r.headers.get("x-oauth-scopes");
+      if (r.ok) {
+        say("Connected. The token can see the repo" +
+            (sc ? ". Scopes: " + sc : ". It is a fine-grained token, so its permissions are set on GitHub, not in a scope list.") +
+            ". If saving still fails, the token can read but not write \u2014 it needs Contents: Read and write.");
+        return;
+      }
+      if (r.status === 401) { say("GitHub rejected the token (401). It has been revoked, deleted, or has a typo. Make a new one.", true); return; }
+      if (r.status === 403) { say("GitHub refused (403). Either the token lacks Contents: Read and write, or the API is rate-limited for a few minutes.", true); return; }
+      if (r.status === 404) { say("GitHub cannot see the repository with this token (404). The token was probably created without access to akshaybangalorekar/riyaz.", true); return; }
+      say("GitHub answered " + r.status + ".", true);
+    }).catch(function () {
+      say("Could not reach GitHub at all. Check the internet connection on this device.", true);
+    });
+  }
+
   function timingPanel() {
     var n = timingCount();
     var pulled = "";
@@ -5936,7 +5981,9 @@
       (pulled ? '<span class="dim"> &middot; last loaded ' + esc(pulled) + '</span>' : '<span class="dim"> &middot; never loaded from GitHub</span>') +
       (bad ? '<span class="bad">' + bad + '</span>' : '') +
       '<div class="set-actions"><button class="sk-btn" id="setReloadMarks">Load timings from GitHub</button>' +
-      '<button class="sk-btn" id="setSaveMarks">Save a copy</button></div>' +
+      '<button class="sk-btn" id="setSaveMarks">Save a copy</button>' +
+      '<button class="sk-btn" id="setTestSync">Test the connection</button></div>' +
+      '<div class="set-msg" id="syncTestMsg"></div>' +
       '<label class="sk-btn set-restore">Put a copy back<input type="file" id="setRestoreMarks" accept=".json,application/json" hidden></label>' +
       '<div class="set-msg" id="setReloadMsg"></div>' +
       '</div>';
@@ -6064,6 +6111,7 @@
         if (f) timingRestore(f, $("#setReloadMsg"));
         rs.value = "";
       };
+    var ts2 = $("#setTestSync"); if (ts2) ts2.onclick = testConnection;
     var rm = $("#setReloadMarks");
     if (rm) rm.onclick = function () {
       var msg = $("#setReloadMsg");
