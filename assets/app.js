@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "6.1.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "6.2.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2827,6 +2827,34 @@
       '</div>';
   }
 
+
+  /* --------------------------------------------------------------------------
+     WHEN NOTHING HAS SAVED FOR DAYS, SAY SO
+
+     A new bandish sat on one laptop for four days and never appeared anywhere else.
+     Nothing was broken that could be seen: the pages looked right, the footer said
+     "Last saved 13 Nov" and read like a note rather than an alarm. Meanwhile every
+     push was failing and retrying in silence.
+
+     A save older than a day now says so at the top of the page, with the one thing
+     that fixes it.
+     -------------------------------------------------------------------------- */
+  function daysSinceSave() {
+    var t = savedAtValue();
+    if (!t) return -1;                                  // never saved at all
+    return Math.floor((Date.now() - t) / 86400000);
+  }
+  function syncStaleBanner() {
+    var d = daysSinceSave();
+    if (d < 1) return "";
+    var when = d < 0 ? "never" : (d === 1 ? "yesterday" : d + " days ago");
+    return '<div class="sk-audio warn sk-stale"><b>Nothing has saved to the cloud ' +
+      (d < 0 ? "yet" : "since " + when) + '</b>' +
+      '<span>Anything added on this device stays on this device until this is fixed. ' +
+      'The GitHub token in Settings is the usual cause.</span>' +
+      '<button class="sk-btn" id="staleOpenSettings" type="button">Open Settings</button></div>';
+  }
+
   function renderStage(l) {
     state.editMode = editingNow();
     state._lastStage = l;
@@ -2861,6 +2889,7 @@
         '/view" target="_blank" rel="noopener" title="Open this file in Google Drive">\u2197 Drive</a>' : "") +
       "</div>";
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
+    try { html += syncStaleBanner(); } catch (e) {}
     try { html += audioBanner(l); } catch (e) {}
 
     // media tabs — an alankar page shows no Komal/Shuddha tabs (the rail picks those)
@@ -2925,6 +2954,8 @@
     s.innerHTML = html;
 
     // the page's audio banner: acknowledge, or upload straight from here
+    var sos = $("#staleOpenSettings");
+    if (sos) sos.onclick = function () { openSettings(); };
     var naBox = $("#noAudioBox");
     if (naBox) naBox.onchange = function () { setNoAudioAck(l, naBox.checked); renderStage(l); };
     var naUp = $("#noAudioUpload");
@@ -4194,9 +4225,10 @@
   function flushEdits() {
     if (!getToken() || !editDirty || editPushing) return;
     editPushing = true;
-    pushEdits(function (r) {
+    pushEdits(function (r, st) {
       editPushing = false;
-      if (r === "ok") editDirty = false; else scheduleEditsPush(8000);
+      if (r === "ok") { editDirty = false; setSyncProblem("push", null); }
+      else { scheduleEditsPush(8000); setSyncProblem("push", r === "no-token" ? "notoken" : r === "net" ? "net" : "savefail", st); }
     });
   }
   function pushEdits(cb) {

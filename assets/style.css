@@ -1571,3 +1571,8 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
   transition:background .12s, color .12s, border-color .12s}
 .sk-edit:hover{border-color:var(--saffron); color:var(--saffron)}
 .sk-edit.on{background:var(--saffron); border-color:var(--saffron); color:var(--on-accent)}
+
+/* the stale-save warning sits above everything on the page */
+.sk-stale{margin:0 0 12px; font-size:12.5px; align-items:center}
+.sk-stale span{color:inherit; opacity:.9}
+.sk-stale b{white-space:nowrap}
