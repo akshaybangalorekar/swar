@@ -309,7 +309,7 @@ body{
 
 /* ---------- player ---------- */
 .sk-player{display:flex; flex-direction:column; gap:10px; margin:6px 0 16px}
-.sk-audio{width:100%; height:44px; border-radius:10px}
+.sk-audio{width:100%; border-radius:8px}   /* was a fixed 44px: wrapped text spilled out of it */
 .sk-iframe{width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#000}
 .sk-mediatabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
 @media(max-width:780px){
@@ -1549,7 +1549,7 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 /* ---------- does this page have its audio ---------- */
 .sk-audio{display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:10px 0 4px;
   padding:9px 12px; border-radius:10px; font-size:12.5px; line-height:1.4}
-.sk-audio.warn{background:rgba(217,132,112,.10); border:1px solid rgba(217,132,112,.42); color:#e0a08e}
+.sk-audio.warn{background:#FBEFE9; border:1px solid #E7C3B4; color:#8E3D22}
 .sk-audio.warn b{font-weight:700}
 .sk-audio.ok{background:var(--bg2); border:1px solid var(--line); color:var(--dim)}
 .sk-audio .dim{color:var(--dim)}
@@ -1585,3 +1585,17 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 .sk-mtab .ico{width:0.95em; height:0.95em; opacity:.85}
 .mn-play .ico{width:1.1em; height:1.1em}
 .car .ico{width:0.85em; height:0.85em; opacity:.8}
+
+/* ---------- flatter still ----------
+   Pills and soft cards were the last things that did not match the flat ground. Radii come
+   down, shadows come off, and nothing is raised off the page any more. */
+.sk-btn{border-radius:6px; box-shadow:none}
+.sk-audio{border-radius:6px}
+.sk-audio .sk-btn{padding:6px 12px; min-height:0; font-size:12px; border-radius:5px; font-weight:600}
+.sk-audio .sk-btn:active{transform:none}
+.sk-panel,.sk-card,.bnd,.sk-video,.sk-iframe,.sk-banner-in,.fr-card,.mn-card{border-radius:8px !important}
+.sk-vadya,.sk-tab,.sk-mtab,.sk-num{border-radius:6px}
+.sk-edit{border-radius:6px}
+/* the two banners sit tight together without touching */
+.sk-stale{margin:0 0 10px !important}
+.sk-stale span{opacity:1; color:#8E3D22}

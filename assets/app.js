@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.0.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.0.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3622,7 +3622,9 @@
           ctl.appendChild(eb);
         }
       }
-      if (pageEditing(l) && !curIsVideo) {   // a clock on a video page has nothing it can time
+      /* Editing on is enough. This used to wait for a line's own editor to be open, so the
+         row carried a hint saying 'press the clock' while no clock was on it. */
+      if (state.canEdit && !curIsVideo) {   // a clock on a video page has nothing it can time
         var mb = document.createElement("button");
         mb.className = "ln-btn mark"; mb.type = "button"; mb.innerHTML = ico("clock");
         mb.title = "Set this line's start at the current position";
