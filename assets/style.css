@@ -449,8 +449,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   width:34px;height:34px;font-size:14px;line-height:1;cursor:pointer;font-family:inherit;padding:0;
   display:inline-flex;align-items:center;justify-content:center}
 .ln-btn:active{transform:scale(.94)}
-.ln-btn.mark{color:var(--gold)}
-.sk-line.marked .ln-btn.mark{background:var(--gold);color:var(--on-accent);border-color:var(--gold)}
+.ln-btn.mark{color:var(--saffron)}   /* the accent, not the old gold */
+.sk-line.marked .ln-btn.mark{background:var(--saffron);color:var(--on-accent);border-color:var(--saffron)}
 .ln-time{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:2px}
 .ln-other{border:1px dashed var(--line);background:transparent;color:var(--dim);
   font-family:inherit;font-size:11.5px;line-height:1.2;padding:3px 7px;border-radius:20px;
@@ -635,9 +635,13 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .ln-btn.stopb:hover{background:var(--maroon); color:#fff}
 .sk-player.vidstick{position:sticky; top:calc(70px + var(--safe-t)); z-index:6;
   background:var(--panel); padding:2px 0 6px; border-radius:12px}
-.sk-file{font-size:14px; font-weight:700; color:var(--gold); background:rgba(217,164,65,.12);
-  border:1px solid rgba(217,164,65,.3); border-radius:999px; padding:2px 9px;
+.sk-file{font-size:13.5px; font-weight:600; color:var(--dim); background:var(--bg2);
+  border:1px solid var(--line); border-radius:6px; padding:3px 10px;
   margin-left:9px; letter-spacing:.2px; white-space:nowrap; vertical-align:middle}
+/* the marks in that chip are read at 13px, where a 1.8 stroke goes thin: give them a touch
+   more weight and a little more room so the headphones stay a headphone and not a smudge */
+.sk-file .ico{width:1.12em; height:1.12em; vertical-align:-0.16em}
+.sk-file .ico path, .sk-file .ico rect, .sk-file .ico circle{stroke-width:2.1}
 
 /* ---------- collapsible raag heading ---------- */
 .sk-sec-h.raag{display:flex; align-items:center; gap:6px; width:100%; text-align:left;
@@ -1599,3 +1603,8 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 /* the two banners sit tight together without touching */
 .sk-stale{margin:0 0 10px !important}
 .sk-stale span{opacity:1; color:#8E3D22}
+
+/* the marks inside the file-name chip are read at about 13px, where a 1.8 stroke goes thin.
+   A little more weight and a little more room keeps the headphones a headphone. */
+.sk-file .ico{width:1.12em; height:1.12em; vertical-align:-0.16em}
+.sk-file .ico path, .sk-file .ico rect, .sk-file .ico circle{stroke-width:2.1}
