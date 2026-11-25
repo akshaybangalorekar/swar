@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "5.9.6";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "6.0.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2769,6 +2769,62 @@
     return !!state.editOpen[li] || (!!g && !!state.editOpen["g:" + g]);
   }
 
+
+  /* --------------------------------------------------------------------------
+     DOES THIS PAGE HAVE ITS AUDIO?
+
+     A new raag or bandish starts with nothing attached, and there was no way to tell
+     from the page whether that was deliberate or forgotten. Each page now says which
+     it is, and offers the upload, so a recording never has to be sent anywhere to be
+     put in the app.
+
+     Three states:
+       audio present            -> nothing said
+       nothing, not acknowledged -> "Audio file needs to be uploaded"
+       nothing, acknowledged     -> "No audio file for this page"
+     -------------------------------------------------------------------------- */
+  function noAudioKey(l) { return (l && l.id) + "|" + (state.raagSect || ""); }
+  function noAudioAck(l) {
+    try { return !!((JSON.parse(localStorage.getItem("sk_noaudio") || "{}") || {})[noAudioKey(l)]); }
+    catch (e) { return false; }
+  }
+  function setNoAudioAck(l, on) {
+    try {
+      var m = JSON.parse(localStorage.getItem("sk_noaudio") || "{}") || {};
+      if (on) m[noAudioKey(l)] = 1; else delete m[noAudioKey(l)];
+      localStorage.setItem("sk_noaudio", JSON.stringify(m));
+    } catch (e) {}
+  }
+  function pageAudioState(l) {
+    var out = { audio: 0, video: 0 };
+    if (!l || l.group !== "Raag") return out;
+    var idx = [];
+    try { idx = (raagSectParts(l, state.raagSect || "").media || []).slice(); }
+    catch (e) { idx = (l.media || []).map(function (_, i) { return i; }); }
+    idx.forEach(function (i) {
+      var m = (l.media || [])[i];
+      if (!m || m.hidden) return;
+      if (m.kind === "video") out.video++; else out.audio++;
+    });
+    return out;
+  }
+  function audioBanner(l) {
+    if (!l || l.group !== "Raag") return "";
+    var st = pageAudioState(l);
+    if (st.audio > 0) return "";                       // it has one; say nothing
+    if (noAudioAck(l)) {
+      return '<div class="sk-audio ok">No audio file for this page' +
+        (state.canEdit ? ' <label class="sk-audio-ack"><input type="checkbox" id="noAudioBox" checked> change</label>' : '') +
+        '</div>';
+    }
+    return '<div class="sk-audio warn"><b>Audio file needs to be uploaded</b>' +
+      (state.canEdit
+        ? '<button class="sk-btn" id="noAudioUpload" type="button">Upload audio</button>' +
+          '<label class="sk-audio-ack"><input type="checkbox" id="noAudioBox"> no audio for this page</label>'
+        : '<span class="dim">switch editing on in Settings to upload</span>') +
+      '</div>';
+  }
+
   function renderStage(l) {
     state.editMode = editingNow();
     state._lastStage = l;
@@ -2803,6 +2859,7 @@
         '/view" target="_blank" rel="noopener" title="Open this file in Google Drive">\u2197 Drive</a>' : "") +
       "</div>";
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
+    try { html += audioBanner(l); } catch (e) {}
 
     // media tabs — an alankar page shows no Komal/Shuddha tabs (the rail picks those)
     /* The tabs are taken from the same list the page itself uses to find a section's
@@ -2864,6 +2921,24 @@
     // controls: audio lessons only, and never on Alankar (just the per-line buttons there)
     var bareLesson = l.group === "Alankar";
     s.innerHTML = html;
+
+    // the page's audio banner: acknowledge, or upload straight from here
+    var naBox = $("#noAudioBox");
+    if (naBox) naBox.onchange = function () { setNoAudioAck(l, naBox.checked); renderStage(l); };
+    var naUp = $("#noAudioUpload");
+    if (naUp) naUp.onclick = function () {
+      var inp = document.createElement("input");
+      inp.type = "file"; inp.accept = "audio/*";
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0];
+        if (!f) return;
+        var note = document.createElement("span");
+        note.className = "mm-state";
+        naUp.parentNode.insertBefore(note, naUp.nextSibling);
+        uploadRecording(l, f, note, function () { renderStage(l); });
+      };
+      inp.click();
+    };
 
     // wire media tabs
     Array.prototype.forEach.call(s.querySelectorAll(".sk-mtab"), function (b) {
