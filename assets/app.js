@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.3.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.4.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6057,25 +6057,44 @@
       return;
     }
 
+    /* One switch, then everything else folded away. Settings had grown to a wall of buttons
+       and notes, most of which are looked at once and never again. */
     box.innerHTML =
       '<div class="set-h">Settings</div>' +
-      themePicker() +
-      timingPanel() +
-      '<div class="set-lab">GitHub token &mdash; stored only in this browser</div>' +
-      '<input id="setToken" class="set-input" type="password" autocomplete="off" placeholder="github_pat_\u2026">' +
-      '<div class="set-actions">' +
-        '<button class="sk-btn" id="setSave">Save</button>' +
-        '<button class="sk-btn" id="setSync">Sync now</button>' +
-        '<button class="sk-btn" id="setTake">Use server copy</button>' +
-        '<button class="sk-btn" id="setClear">Remove</button>' +
-        '<button class="sk-btn" id="setClose">Close</button>' +
-      '</div>' +
-      '<div class="set-msg" id="setMsg"></div>' +
-      '<p class="set-note">Scope: the <b>riyaz</b> repo only, permission <b>Contents: Read and write</b>. Marks load and save automatically.</p>' +
-      '<p class="set-note">Status: <span id="setStatus"></span></p>' +
-      '<p class="set-note dim">The token is kept in this browser only, and is never sent anywhere except GitHub. ' +
-        'Closing Settings keeps it.</p>' +
+
+      '<label class="set-switch">' +
+        '<span class="set-switch-l">Allow editing</span>' +
+        '<input type="checkbox" id="setCanEdit"' + (state.canEdit ? ' checked' : '') + '>' +
+        '<span class="set-switch-t" aria-hidden="true"></span>' +
+      '</label>' +
+
+      '<details class="set-sec"><summary>Sync</summary>' +
+        timingPanel() +
+        '<p class="set-note">Status: <span id="setStatus"></span></p>' +
+      '</details>' +
+
+      '<details class="set-sec"><summary>GitHub token</summary>' +
+        '<input id="setToken" class="set-input" type="password" autocomplete="off" placeholder="github_pat_\u2026">' +
+        '<div class="set-actions">' +
+          '<button class="sk-btn" id="setSave">Save</button>' +
+          '<button class="sk-btn" id="setSync">Sync now</button>' +
+          '<button class="sk-btn" id="setTake">Use server copy</button>' +
+          '<button class="sk-btn" id="setClear">Remove</button>' +
+        '</div>' +
+        '<div class="set-msg" id="setMsg"></div>' +
+        '<p class="set-note dim">Scope: the <b>riyaz</b> repo only, permission <b>Contents: Read and write</b>. ' +
+          'Kept in this browser only \u2014 closing Settings keeps it.</p>' +
+      '</details>' +
+
+      '<details class="set-sec"><summary>Appearance</summary>' + themePicker() + '</details>' +
+
+      '<details class="set-sec"><summary>Help \u2014 how to write the notation</summary>' +
+        '<div id="setHelpSlot" class="set-help"></div>' +
+      '</details>' +
+
       (storageOK() ? '' : '<p class="set-warn">\u26a0 This browser is blocking local storage, so the token and your marks cannot be kept. Leave Private Browsing (or allow cookies for this site), then enter the token again.</p>') +
+
+      '<div class="set-actions"><button class="sk-btn" id="setClose">Close</button></div>' +
       '<p class="set-note dim">Build ' + APP_VER + '</p>';
     var m = $("#skSettings"); if (m) m.classList.add("on");
     var ti = $("#setToken");
@@ -6150,23 +6169,17 @@
     };
     $("#setClear").onclick = function () { try { localStorage.removeItem("sk_gh_token"); } catch (e) {} $("#setMsg").textContent = "Token removed"; updateMarksMsg(); };
     $("#setClose").onclick = closeSettings;
-    /* the editing switch — the only way to reveal the notation editors */
-    (function () {
-      var d = document.createElement("div"); d.className = "set-editrow";
-      var cb = document.createElement("input");
-      cb.type = "checkbox"; cb.className = "set-editcb"; cb.id = "setCanEdit"; cb.checked = !!state.canEdit;
-      var lab = document.createElement("label");
-      lab.className = "set-editlab"; lab.htmlFor = "setCanEdit";
-      lab.textContent = "Allow editing \u2014 the Edit switch in the header turns it on and off. " +
-        "Leave this off and nothing on a page can be changed by accident.";
-      /* no PIN here: the lock at the top of Settings already asked for it, and this
-         switch only exists on the far side of that lock */
-      cb.onchange = function () { applyEditToggle(cb.checked); };
-      d.appendChild(cb); d.appendChild(lab);
-      box.appendChild(d);
-    })();
+    /* the one switch at the top of Settings */
+    var ecb = $("#setCanEdit");
+    if (ecb) ecb.onchange = function () { applyEditToggle(ecb.checked); };
     appendHistoryPanel(box);
     appendProjectPrompt(box);
+    /* Help lives here now, so the header carries one button instead of two */
+    try {
+      renderHelp();
+      var hb0 = $("#skHelpBox"), hs0 = $("#setHelpSlot");
+      if (hb0 && hs0) hs0.innerHTML = hb0.innerHTML;
+    } catch (e) {}
     updateMarksMsg();
   }
 
