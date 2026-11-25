@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "6.0.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "6.1.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1880,9 +1880,11 @@
      -------------------------------------------------------------------------- */
   var THEMES = ["auto", "dark", "light"];
   function themePref() {
-    var t = "auto";
-    try { t = localStorage.getItem("sk_theme") || "auto"; } catch (e) {}
-    return THEMES.indexOf(t) >= 0 ? t : "auto";
+    /* Warm paper is the default now. A device in dark mode no longer decides it - the app
+       has a look of its own, and the picker is still there for anyone who wants the dark one. */
+    var t = "light";
+    try { t = localStorage.getItem("sk_theme") || "light"; } catch (e) {}
+    return THEMES.indexOf(t) >= 0 ? t : "light";
   }
   function themeResolved() {
     var p = themePref();
@@ -5678,14 +5680,17 @@
     setTimeout(function () { pullMarks(); }, 3000 * pullTries);
   }
   function closeSettings() {
-    settingsOK = false;                    // closing forgets the PIN as well
+    settingsOK = true;
     var m = $("#skSettings"); if (m) m.classList.remove("on");
   }
   /* ---------- the settings PIN ----------
      Settings holds the switch that allows editing, so it is locked. The PIN is fixed, as asked,
      and the door stays open for the rest of the session once it has been entered. */
-  var SETTINGS_PIN = "1981";
-  var settingsOK = false;
+  /* No PIN. Settings is a panel of choices, not a vault; the thing it guarded was
+     one checkbox, and asking for four digits to reach it made the common case - editing
+     your own notation - feel like breaking in. */
+  var SETTINGS_PIN = "";
+  var settingsOK = true;
 
   /* Settings opens freely. Only the switch that ALLOWS EDITING is behind the PIN - that is
      the one control that can let a page be changed by accident, and it is the only thing the
@@ -5693,7 +5698,7 @@
      harmless to look at and are now reachable without it. */
   function openSettings() {
     var box = $("#skSettingsBox"); if (!box) return;
-    settingsOK = false;                 // the editing door starts shut on every open
+    settingsOK = true;
     buildSettings();
   }
 
@@ -5736,7 +5741,8 @@
     if (l) renderStage(l);
     try { editBadge(); } catch (e) {}
   }
-  function askEditPin(onOK) {
+  function askEditPin(onOK) { if (onOK) onOK(); return;   /* nothing to ask any more */
+    /* eslint-disable no-unreachable */
     var row = document.createElement("div");
     row.className = "set-pinrow";
     row.innerHTML =
@@ -5862,7 +5868,7 @@
        editing, and the GitHub token. Both sit behind the same PIN. Everything else -
        the theme, the history, the project prompt - is harmless to look at, so it is
        reachable without one. */
-    if (!settingsOK) {
+    if (false && !settingsOK) {
       box.innerHTML =
         '<div class="set-h">Settings</div>' +
         themePicker() +
@@ -6165,6 +6171,21 @@
   try { setTimeout(showFirstRun, 260); } catch (e) {}
   try { setInterval(editBadge, 20000); editBadge(); } catch (e) {}
   try { setTimeout(function () { selfCheck(true); }, 1500); } catch (e) {}
+  /* One tap to edit, and one tap to stop. Editing used to live behind Settings and a PIN,
+     which made the commonest thing you do in the app feel like administration. */
+  function paintEditBtn() {
+    var b = $("#btnEdit"); if (!b) return;
+    var on = !!state.canEdit;
+    b.textContent = on ? "Editing" : "Edit";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = on ? "Editing is on \u2014 tap to stop" : "Switch editing on";
+  }
+  var editBtn = $("#btnEdit");
+  if (editBtn) editBtn.onclick = function () { applyEditToggle(!state.canEdit); paintEditBtn(); };
+  paintEditBtn();
+  var _aet = applyEditToggle;
+  applyEditToggle = function (on) { _aet(on); try { paintEditBtn(); } catch (e) {} };
   var gear = $("#btnSettings"); if (gear) gear.onclick = function () {
     var hp = $("#skHelp"); if (hp) hp.classList.remove("on"); var hpb = $("#btnHelp"); if (hpb) hpb.classList.remove("on");
     var b = $("#skSettings");
