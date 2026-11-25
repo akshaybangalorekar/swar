@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "6.2.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.0.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -727,13 +727,13 @@
           return '<div class="mn-card' + on + '">' +
             '<button class="mn-hit" data-i="' + i + '" title="Play this performance">' +
               '<span class="mn-thumb" style="background-image:url(\'' + mnThumb(e.id) + '\')">' +
-                '<span class="mn-play">\u25b6</span></span>' +
+                '<span class="mn-play">' + ico("play") + '</span></span>' +
               '<span class="mn-body">' +
                 '<span class="mn-t">' + esc(mnCleanName(e.name) || "Untitled performance") + '</span>' +
                 '<span class="mn-s">' + esc([manchYear(e), e.place].filter(Boolean).join(" \u00b7 ")) + '</span>' +
               '</span>' +
             '</button>' +
-            (state.canEdit ? '<button class="mn-del" data-i="' + i + '" title="Remove this performance">\u2715</button>' : "") +
+            (state.canEdit ? '<button class="mn-del" data-i="' + i + '" title="Remove this performance">' + ico("close") + '</button>' : "") +
           '</div>';
         }).join("") + '</div></section>';
     });
@@ -1539,7 +1539,7 @@
 
       /* rename */
       var pen = document.createElement("button");
-      pen.type = "button"; pen.className = "sk-btn mm-btn mm-pen"; pen.textContent = "\u270e";
+      pen.type = "button"; pen.className = "sk-btn mm-btn mm-pen"; pen.innerHTML = ico("pen");
       pen.title = "Rename this recording";
       pen.onclick = function () {
         var inp = document.createElement("input");
@@ -1945,8 +1945,8 @@
       '<div class="fr-h">Welcome to Riyaz</div>' +
       '<div class="fr-b">' +
         '<div class="fr-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +
-        '<div class="fr-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. <b>\u2600</b> adds it to your programme.</div>' +
-        '<div class="fr-i"><b>3.</b> To change anything, open <b>\u2699 Settings</b> and switch editing on. It switches itself off after fifteen idle minutes.</div>' +
+        '<div class="fr-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. <b>' + ico("sun") + '</b> adds it to your programme.</div>' +
+        '<div class="fr-i"><b>3.</b> To change anything, open <b>' + ico("gear") + ' Settings</b> and switch editing on. It switches itself off after fifteen idle minutes.</div>' +
         '<div class="fr-i"><b>4.</b> The <b>\u2913</b> beside a raag exports all of it as a PDF you can save or share.</div>' +
       '</div>' +
       '<button class="sk-btn fr-go" type="button">Got it</button>';
@@ -1969,7 +1969,7 @@
       var ms = (typeof editUntil === "number" && editUntil) ? (editUntil - Date.now()) : 0;
       if (ms > 0) left = " \u00b7 " + Math.max(1, Math.round(ms / 60000)) + " min";
     } catch (e) {}
-    el.textContent = "\u270e Editing" + left;
+    el.innerHTML = ico("pen") + " Editing" + left;
   }
 
   /* ---------------------------------------------------------------------------
@@ -2333,7 +2333,7 @@
 
   function sunHTML(on, cls, attrs) {
     return '<button class="sun' + (on ? " on" : "") + (cls ? " " + cls : "") + '" type="button" ' + (attrs || "") +
-      ' title="' + (on ? "Remove from favourites" : "Add to favourites") + '">\u2600</button>';
+      ' title="' + (on ? "Remove from favourites" : "Add to favourites") + '">' + ico("sun") + '</button>';
   }
   /* FINAL TANAS — the fifteen tanas of Raag भैरवी are settled and signed off.
      Nothing in them is provisional any more, so no tana line carries a review
@@ -2489,7 +2489,7 @@
         return '<div class="sk-sec">' +
           '<div class="sk-raagh">' +
           '<button class="sk-sec-h raag raagtoggle" data-r="' + l.id + '">' +
-            '<span class="car">' + (open ? "\u25be" : "\u25b8") + "</span>" + esc(l.title) + "</button>" +
+            '<span class="car">' + (open ? ico("chevD") : ico("chevR")) + "</span>" + esc(l.title) + "</button>" +
           sunHTML(scopeAllFav({ kind: "raag", id: l.id }), "rail", 'data-scope="' + l.id + '" data-kind="raag"') +
           '<span class="sk-move">' +
             /* Export belongs on EVERY raag and in both modes: it only reads, it changes
@@ -2499,8 +2499,8 @@
               ? '<button class="mv" data-name="' + l.id + '" title="Rename this raag">\u270e</button>' +
                 '<button class="mv" data-drop="' + l.id + '" title="Remove this raag">\u2715</button>'
               : "") +
-            '<button class="mv" data-r="' + l.id + '" data-d="-1" title="Move up">\u25b2</button>' +
-            '<button class="mv" data-r="' + l.id + '" data-d="1" title="Move down">\u25bc</button>' +
+            '<button class="mv" data-r="' + l.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
+            '<button class="mv" data-r="' + l.id + '" data-d="1" title="Move down">' + ico("down") + '</button>' +
           "</span></div>" +
           (open ? raagSections(l).map(function (x) {
             var on = (l.id === state.lessonId && state.raagSect === x.k) ? " on" : "";
@@ -2649,7 +2649,7 @@
     m.classList.toggle("rail-hidden", !!hidden);
     var b = $("#btnRail");
     if (b) {
-      b.textContent = hidden ? "\u203a" : "\u2039";
+      b.innerHTML = hidden ? ico("chevR") : ico("chevL");
       b.classList.toggle("hidden", !!hidden);
       b.style.setProperty("background", hidden ? "#e8a63e" : "", "important");
       b.style.setProperty("color", hidden ? "#20160d" : "", "important");
@@ -2855,6 +2855,54 @@
       '<button class="sk-btn" id="staleOpenSettings" type="button">Open Settings</button></div>';
   }
 
+
+  /* --------------------------------------------------------------------------
+     ONE FLAT ICON SET
+
+     Every symbol here was an emoji, which meant the operating system drew it: a different
+     picture on the laptop, the iPad and the phone, different weights, and no way to colour
+     it. These are drawn to one grid - 24x24, stroke 1.8, round joins - and they take their
+     colour from the text around them, so they follow the theme.
+     -------------------------------------------------------------------------- */
+  var ICONS = {
+    play:   '<path d="M8.5 5.2v13.6L19 12z" fill="currentColor" stroke="none"/>',
+    pause:  '<path d="M9.2 5.5v13M14.8 5.5v13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    resume: '<path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M19.5 4.2v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    sun:    '<circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+            '<path d="M12 3.2v1.9M12 18.9v1.9M3.2 12h1.9M18.9 12h1.9M5.9 5.9l1.3 1.3M16.8 16.8l1.3 1.3M18.1 5.9l-1.3 1.3M7.2 16.8l-1.3 1.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    clock:  '<circle cx="12" cy="12" r="7.8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+            '<path d="M12 7.4V12l3.1 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    pen:    '<path d="M4.5 19.5h3.6L19.6 8a2.15 2.15 0 0 0-3-3L5 16.5v3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+            '<path d="M14.9 6.4l2.7 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    gear:   '<circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+            '<circle cx="12" cy="12" r="8.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.6 3.1"/>',
+    audio:  '<path d="M4.2 13.6v-1.4a7.8 7.8 0 0 1 15.6 0v1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<rect x="2.6" y="13.4" width="4" height="6.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+            '<rect x="17.4" y="13.4" width="4" height="6.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    video:  '<rect x="3.2" y="5.6" width="17.6" height="12.8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+            '<path d="M9.4 9.4v5.2L14 12z" fill="currentColor" stroke="none"/>',
+    music:  '<path d="M9.4 17.4V6.2l9.2-1.8v11.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+            '<circle cx="6.6" cy="17.6" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+            '<circle cx="15.8" cy="15.8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    chevD:  '<path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    chevR:  '<path d="M9.5 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    chevL:  '<path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    up:     '<path d="M12 19.5V5.2M6.3 11l5.7-5.8 5.7 5.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    down:   '<path d="M12 4.5v14.3M6.3 13l5.7 5.8 5.7-5.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    close:  '<path d="M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+    revert: '<path d="M4.6 11.4a7.6 7.6 0 1 1 1.6 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M4.4 5.6v5.2h5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    down2:  '<path d="M12 4.4v10.4M7.4 10.6L12 15.2l4.6-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M5 19.4h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+  };
+  /* an icon is a span, so it can sit inside text without becoming a block */
+  function ico(name, cls) {
+    var body = ICONS[name] || "";
+    return '<svg class="ico' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" width="1em" height="1em" ' +
+      'fill="none" aria-hidden="true" focusable="false">' + body + "</svg>";
+  }
+
   function renderStage(l) {
     state.editMode = editingNow();
     state._lastStage = l;
@@ -2923,9 +2971,9 @@
         var seg = nm.split(" - ");
         if (seg.length > 2) nm = seg.slice(2).join(" - ");          /* past the raag and the singer */
         nm = esc(nm);
-        if (m.missing) return '<button class="sk-mtab miss' + (i === state.mediaIdx ? " on" : "") + '" data-i="' + i + '">🎧 ' + nm + ' <b class="sk-mtag">no mp3</b></button>';
+        if (m.missing) return '<button class="sk-mtab miss' + (i === state.mediaIdx ? " on" : "") + '" data-i="' + i + '">' + ico("audio") + " " + nm + ' <b class="sk-mtag">no mp3</b></button>';
         return '<button class="sk-mtab' + (i === state.mediaIdx ? " on" : "") + '" data-i="' + i + '">' +
-          (m.kind === "video" ? "🎬 " : "🎧 ") + nm + "</button>";
+          (m.kind === "video" ? ico("video") + " " : ico("audio") + " ") + nm + "</button>";
       }).join("") + "</div>";
     }
     html += '<div class="sk-player' + (curVideo ? " vidstick" : "") + '" id="player"></div>';
@@ -2934,7 +2982,7 @@
     if (l.lines && l.lines.length) {
       html += '<div class="sk-stoprow">' +
         
-        (curVideo || !secHasLines || state.group === "Favourites" || !state.canEdit ? "" : '<span class="sk-hint">Tap <b>\u25b6</b> to play a line \u00b7 <b>\u23f1</b> to set its start.</span>') +
+        (curVideo || !secHasLines || state.group === "Favourites" || !state.canEdit ? "" : '<span class="sk-hint">Tap <b>\u25b6</b> to play a line \u00b7 <b>' + ico("clock") + '</b> to set its start.</span>') +
         (state.editMode ? ('<button class="sk-editbtn ghost' + (HISTORY.length ? "" : " off") + '" id="btnUndo" type="button"' +
         (HISTORY.length ? "" : " disabled") + ' title="' +
         (HISTORY.length ? "Put back: " + esc(HISTORY[HISTORY.length - 1].label) : "Nothing to put back yet") +
@@ -3008,7 +3056,7 @@
             '<span class="vtime" id="vTime">0:00 / 0:00</span>' +
           "</div>" +
         "</div>" +
-        '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">🎬 ' + esc(m.name) + "</div>";   // the file name is editing-only, like the audio one below
+        '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">' + ico("video") + " " + esc(m.name) + "</div>";   // the file name is editing-only, like the audio one below
       var vd = $("#vid"), ctl = $("#vctl"), vfill = $("#vFill"), vtime = $("#vTime"), vtr = $("#vTrack");
       /* A page showing a video must play that video and nothing else. Clearing the
          audio stops a line's play button from reaching for an mp3 left over from
@@ -3027,8 +3075,8 @@
         hideT = setTimeout(function () { ctl.classList.remove("on"); }, 2500);   /* fades quickly, so it does not sit over the picture */
       }
       $("#vPlay").onclick = function () { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); showCtl(); };
-      vd.addEventListener("play", function () { $("#vPlay").textContent = "\u275a\u275a"; vupd(); showCtl(); });
-      vd.addEventListener("pause", function () { $("#vPlay").textContent = "\u25b6"; showCtl(); });
+      vd.addEventListener("play", function () { $("#vPlay").innerHTML = ico("pause"); vupd(); showCtl(); });
+      vd.addEventListener("pause", function () { $("#vPlay").innerHTML = ico("play"); showCtl(); });
       vd.addEventListener("timeupdate", vupd);
       vd.addEventListener("loadedmetadata", vupd);
       vd.addEventListener("error", function () {      // can't play natively? fall back to Drive's player
@@ -3062,7 +3110,7 @@
     } else {
       p.innerHTML =
         '<div class="pl' + (state.editMode ? "" : " pl-hidden") + '">' +
-          '<button class="pl-btn" id="plPlay" type="button" aria-label="play">▶</button>' +
+          '<button class="pl-btn" id="plPlay" type="button" aria-label="play">' + ico("play") + '</button>' +
           '<button class="pl-btn sm" id="plBack" type="button">−5</button>' +
           '<span class="pl-time" id="plTime">0:00 / 0:00</span>' +
           '<button class="pl-btn sm" id="plFwd" type="button">+5</button>' +
@@ -3103,9 +3151,9 @@
         if (timeEl) timeEl.textContent = fmtTime(au.currentTime) + " / " + fmtTime(d);
       }
       playBtn.onclick = function () { if (au.paused) au.play().catch(function () {}); else au.pause(); };
-      au.addEventListener("play", function () { playBtn.textContent = "❚❚"; });
+      au.addEventListener("play", function () { playBtn.innerHTML = ico("pause"); });
       /* paused part-way shows a circular arrow — press it and it carries on from here */
-      au.addEventListener("pause", function () { if (!au.ended) playBtn.textContent = "↻"; });
+      au.addEventListener("pause", function () { if (!au.ended) playBtn.innerHTML = ico("resume"); });
       au.addEventListener("ended", function () { playBtn.textContent = "▶"; });
       au.addEventListener("timeupdate", upd);
       au.addEventListener("loadedmetadata", function () {
@@ -3167,7 +3215,7 @@
     });
     var b = document.createElement("button");
     b.type = "button"; b.className = "grp-h" + (open ? " open" : "");
-    b.innerHTML = '<span class="grp-car">' + (open ? "\u25be" : "\u25b8") + "</span>" +
+    b.innerHTML = '<span class="grp-car">' + (open ? ico("chevD") : ico("chevR")) + "</span>" +
       "<span>" + esc(g) + " " + esc(raagSectLabel(state.raagSect)) + "</span>" +
       '<span class="grp-n">' + n + "</span>";
     b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
@@ -3347,7 +3395,7 @@
         cb.type = "checkbox"; cb.className = "sk-file-cb"; cb.checked = !!f.view;
         cb.onchange = function () { f.view = cb.checked; saveFiles(); };
         var rm = document.createElement("button");
-        rm.type = "button"; rm.className = "sk-file-x"; rm.textContent = "\u2715";
+        rm.type = "button"; rm.className = "sk-file-x"; rm.innerHTML = ico("close");
         rm.title = "Remove this file";
         rm.onclick = function () {
           var _f = list[i] || {};
@@ -3461,7 +3509,7 @@
         inp.onchange = function () { renameBandish(l, nm, inp.value.trim()); };
         row.appendChild(inp);
         var del = document.createElement("button");
-        del.type = "button"; del.className = "bndx-x"; del.textContent = "\u2715";
+        del.type = "button"; del.className = "bndx-x"; del.innerHTML = ico("close");
         del.title = "Remove this bandish";
         del.onclick = function () { removeBandish(l, nm); };
         row.appendChild(del);
@@ -3568,7 +3616,7 @@
         if (state.canEdit && !line.bandish) {     // a bandish opens from its स्थाई / अंतरा heading
           var eb = document.createElement("button");
           eb.className = "ln-btn penb" + (state.editOpen[li] ? " on" : "");
-          eb.type = "button"; eb.textContent = "\u270e";
+          eb.type = "button"; eb.innerHTML = ico("pen");
           eb.title = state.editOpen[li] ? "Close the editor" : "Edit this line";
           eb.onclick = function () { state.editOpen[li] = !state.editOpen[li]; renderNotation(l); };
           ctl.appendChild(eb);
@@ -3576,14 +3624,14 @@
       }
       if (pageEditing(l) && !curIsVideo) {   // a clock on a video page has nothing it can time
         var mb = document.createElement("button");
-        mb.className = "ln-btn mark"; mb.type = "button"; mb.textContent = "⏱";
+        mb.className = "ln-btn mark"; mb.type = "button"; mb.innerHTML = ico("clock");
         mb.title = "Set this line's start at the current position";
         mb.onclick = function () { markLine(li); };
         ctl.appendChild(mb);
       }
       var sunb = document.createElement("button");
       sunb.className = "ln-btn sunb" + (favHas(l.id, secKey, li) ? " on" : "");   // this item
-      sunb.type = "button"; sunb.textContent = "\u2600";
+      sunb.type = "button"; sunb.innerHTML = ico("sun");
       sunb.title = "Add this line to favourites";
       sunb.onclick = function () { favToggle(l.id, secKey, li, state.mediaIdx); renderNotation(l); };
       /* A bandish part keeps its own row of four under the heading, so this lone sun is not
@@ -4048,7 +4096,7 @@
     if (!HISTORY.length) { ub.disabled = true; if (!/\boff\b/.test(ub.className)) ub.className += " off"; return; }
     ub.disabled = false;
     ub.className = ub.className.replace(/\s*off/, "");
-    ub.textContent = "\u21b6 Revert";
+    ub.innerHTML = ico("revert") + " Revert";
     ub.title = "Put back: " + HISTORY[HISTORY.length - 1].label;
   }
 
@@ -4296,7 +4344,7 @@
 
   function shrStop() {
     if (shrOsc) { try { shrOsc.stop(); } catch (e) {} shrOsc = null; }
-    if (shrBtnEl) { shrBtnEl.classList.remove("on"); shrBtnEl.textContent = "\u25b6"; shrBtnEl = null; }
+    if (shrBtnEl) { shrBtnEl.classList.remove("on"); shrBtnEl.innerHTML = ico("play"); shrBtnEl = null; }
   }
   function shrPlay(hz, btn) {
     try {
@@ -4315,8 +4363,8 @@
       o.connect(g); g.connect(shrCtx.destination);
       o.start(t); o.stop(t + 1.45);
       shrOsc = o; shrBtnEl = btn;
-      if (btn) { btn.classList.add("on"); btn.textContent = "\u275a\u275a"; }
-      o.onended = function () { if (btn) { btn.classList.remove("on"); btn.textContent = "\u25b6"; } };
+      if (btn) { btn.classList.add("on"); btn.innerHTML = ico("pause"); }
+      o.onended = function () { if (btn) { btn.classList.remove("on"); btn.innerHTML = ico("play"); } };
     } catch (e) {}
   }
   function shrutiFrac(ratio) {
@@ -4441,7 +4489,7 @@
       bf.onclick = function () { skipLine(5); };
       bctl.appendChild(bf);
       var bp = document.createElement("button");
-      bp.className = "ln-btn playb"; bp.type = "button"; bp.textContent = "\u25b6";
+      bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       bp.title = "Play or pause this part";
       bp.onclick = function () { toggleLine(li); };
       state.lineBtns[li] = bp;
@@ -4451,14 +4499,14 @@
          bandish page, and none were ever saved. It belongs here, with the other four. */
       if (state.canEdit && !state.video) {   /* editing on, and a page that can be timed */
         var bm = document.createElement("button");
-        bm.className = "ln-btn mark"; bm.type = "button"; bm.textContent = "\u23f1";
+        bm.className = "ln-btn mark"; bm.type = "button"; bm.innerHTML = ico("clock");
         bm.title = "Set this part's start at the current position";
         bm.onclick = function () { markLine(li); };
         bctl.appendChild(bm);
       }
       var bs = document.createElement("button");
       bs.className = "ln-btn sunb" + (favHas(l.id, state.raagSect, li) ? " on" : "");
-      bs.type = "button"; bs.textContent = "\u2600";
+      bs.type = "button"; bs.innerHTML = ico("sun");
       bs.title = "Add this part to favourites";
       bs.onclick = function () { favToggle(l.id, state.raagSect, li, state.mediaIdx); renderNotation(l); };
       bctl.appendChild(bs);
@@ -4650,21 +4698,21 @@
       var lab = laneLabel(trow !== null ? String(trow + 1) + "." : "\u0938\u094d\u0935\u0930");
       if (trow !== null) {                   // this tana is a row, so it keeps its own controls
         var rpb = document.createElement("button");
-        rpb.className = "ln-btn playb"; rpb.type = "button"; rpb.textContent = "\u25b6";
+        rpb.className = "ln-btn playb"; rpb.type = "button"; rpb.innerHTML = ico("play");
         rpb.title = "Play or pause this tana";
         rpb.onclick = function () { toggleLine(li); };
         state.lineBtns[li] = rpb;
         lab.appendChild(rpb);
         var rsn = document.createElement("button");
         rsn.className = "ln-btn sunb" + (favHas(l.id, state.raagSect, li) ? " on" : "");   // this tana
-        rsn.type = "button"; rsn.textContent = "\u2600";
+        rsn.type = "button"; rsn.innerHTML = ico("sun");
         rsn.title = "Add this tana to favourites";
         rsn.onclick = function () { favToggle(l.id, state.raagSect, li, state.mediaIdx); renderNotation(l); };
         lab.appendChild(rsn);
         if (state.canEdit) {
           var reb = document.createElement("button");
           reb.className = "ln-btn penb" + (state.editOpen[li] ? " on" : "");
-          reb.type = "button"; reb.textContent = "\u270e";
+          reb.type = "button"; reb.innerHTML = ico("pen");
           reb.title = state.editOpen[li] ? "Close the editor" : "Edit this tana";
           reb.onclick = function () { state.editOpen[li] = !state.editOpen[li]; renderNotation(l); };
           lab.appendChild(reb);
@@ -4673,7 +4721,7 @@
       if (editingNow() && tFirst) {
         /* in edit mode every row can be removed — this takes out that one row only */
         var del = document.createElement("button");
-        del.type = "button"; del.className = "bnd-del"; del.textContent = "\u2715";
+        del.type = "button"; del.className = "bnd-del"; del.innerHTML = ico("close");
         del.title = "Remove this line";
         del.onclick = function () {
           removeGridRow(l, li, ri);
@@ -5354,7 +5402,7 @@
       var live = vd || au;
       var playing = (state.playingLine === +k && live && !live.paused);
       var held = (state.playingLine === +k && live && live.paused && !live.ended);
-      b.textContent = playing ? "\u275a\u275a" : (held ? "\u21bb" : "▶");
+      b.innerHTML = playing ? ico("pause") : (held ? ico("resume") : ico("play"));
       b.classList.toggle("on", !!playing);
     });
   }
@@ -6213,6 +6261,11 @@
     b.setAttribute("aria-pressed", on ? "true" : "false");
     b.title = on ? "Editing is on \u2014 tap to stop" : "Switch editing on";
   }
+  /* the two marks in the header, drawn rather than typed */
+  try {
+    var lg = $("#skLogo"); if (lg) lg.innerHTML = ico("music");
+    var gr = $("#skGear"); if (gr) gr.innerHTML = ico("gear");
+  } catch (e) {}
   var editBtn = $("#btnEdit");
   if (editBtn) editBtn.onclick = function () { applyEditToggle(!state.canEdit); paintEditBtn(); };
   paintEditBtn();

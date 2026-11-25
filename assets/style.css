@@ -1576,3 +1576,12 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 .sk-stale{margin:0 0 12px; font-size:12.5px; align-items:center}
 .sk-stale span{color:inherit; opacity:.9}
 .sk-stale b{white-space:nowrap}
+
+/* ---------- the flat icon set ---------- */
+.ico{display:inline-block; vertical-align:-0.14em; flex:0 0 auto; overflow:visible}
+.sk-logo .ico{width:1.35em; height:1.35em; color:var(--saffron)}
+.sk-gear .ico, #skGear .ico{width:1.15em; height:1.15em}
+.ln-btn .ico, .mm-btn .ico, .bnd-ctl .ico{width:1.02em; height:1.02em}
+.sk-mtab .ico{width:0.95em; height:0.95em; opacity:.85}
+.mn-play .ico{width:1.1em; height:1.1em}
+.car .ico{width:0.85em; height:0.85em; opacity:.8}
