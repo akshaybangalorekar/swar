@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.1.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.2.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4267,8 +4267,11 @@
   }
   var editTimer = 0, editPushing = false, editDirty = false;
   function scheduleEditsPush(delay) {
-    if (!getToken()) return;
+    /* The flag is set BEFORE the token check. It used to be after, so a change made while no
+       token was configured was saved to this browser and then forgotten: when a token appeared
+       later the app had no record that anything was owed, and the change never left the device. */
     editDirty = true;
+    if (!getToken()) return;
     if (editTimer) return;
     editTimer = setTimeout(function () { editTimer = 0; flushEdits(); }, delay || 1500);
   }
@@ -5677,8 +5680,8 @@
 
   var pushTimer = 0, pushing = false, dirty = false;
   function schedulePush(delay) {
+    dirty = true;                    /* same reason as the edits flag above */
     if (!getToken()) return;
-    dirty = true;
     if (pushTimer) return;
     pushTimer = setTimeout(function () { pushTimer = 0; flushPush(); }, delay || 2000);
   }
@@ -6087,6 +6090,10 @@
       pullMarks(function (pr) {
         if (pr !== "ok") { $("#setMsg").textContent = "Could not read marks with this token \u2014 check the token and its access to this repo."; updateMarksMsg("fail"); return; }
         dirty = true;
+        /* everything edited before this token existed is still owed, so send it now rather
+           than waiting for the next change to remind the app */
+        editDirty = true;
+        try { flushEdits(); } catch (e) {}
         pushMarks(function (r, st) {
           $("#setMsg").textContent = r === "ok"
             ? "Connected \u2014 marks now save automatically"
