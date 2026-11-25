@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.1.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.1.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5944,7 +5944,7 @@
     var tok = getToken();
     if (!tok) {
       say("No token is saved in this browser at all. That is why nothing can be saved. " +
-          "Paste it below and press Save token.", true);
+          "Paste it below and press Save.", true);
       return;
     }
     var tail = tok.slice(-4), head = tok.slice(0, 4);
@@ -6070,7 +6070,8 @@
       '<div class="set-msg" id="setMsg"></div>' +
       '<p class="set-note">Scope: the <b>riyaz</b> repo only, permission <b>Contents: Read and write</b>. Marks load and save automatically.</p>' +
       '<p class="set-note">Status: <span id="setStatus"></span></p>' +
-      '<p class="set-note dim">Lock this again by closing Settings \u2014 the PIN is asked each time it is opened.</p>' +
+      '<p class="set-note dim">The token is kept in this browser only, and is never sent anywhere except GitHub. ' +
+        'Closing Settings keeps it.</p>' +
       (storageOK() ? '' : '<p class="set-warn">\u26a0 This browser is blocking local storage, so the token and your marks cannot be kept. Leave Private Browsing (or allow cookies for this site), then enter the token again.</p>') +
       '<p class="set-note dim">Build ' + APP_VER + '</p>';
     var m = $("#skSettings"); if (m) m.classList.add("on");
@@ -6149,7 +6150,7 @@
       cb.type = "checkbox"; cb.className = "set-editcb"; cb.id = "setCanEdit"; cb.checked = !!state.canEdit;
       var lab = document.createElement("label");
       lab.className = "set-editlab"; lab.htmlFor = "setCanEdit";
-      lab.textContent = "Allow editing \u2014 show the \u270e Edit notation button on each page. " +
+      lab.textContent = "Allow editing \u2014 the Edit switch in the header turns it on and off. " +
         "Leave this off and nothing on a page can be changed by accident.";
       /* no PIN here: the lock at the top of Settings already asked for it, and this
          switch only exists on the far side of that lock */
