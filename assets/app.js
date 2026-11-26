@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.5.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.5.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3794,8 +3794,13 @@
         if (+k < 1000) return;                                  // base-line edits are fine
         if (v.label) return;                                    // it has a name
         if (v.t || v.b || v.bd) return;                          // it has real content
-        byKey[k] = { del: true, at: Date.now() };                // nothing in it: tombstone it
-        changed = true;
+        /* It looks empty - but "looks empty here" is not proof it is empty everywhere.
+           This used to write a tombstone, and a tombstone outranks the real entry on every
+           later merge because it carries a newer timestamp. That is how a bandish, which
+           arrived on one device without its label, was deleted in the cloud and could not
+           come back. An empty added line renders as nothing anyway, so leaving it alone
+           costs a few bytes and cannot destroy anything. */
+        changed = false;
       });
     });
     if (changed) { try { saveEdits(); scheduleEditsPush(); } catch (e) {} }
