@@ -1,0 +1,40 @@
+# Deploy to Cloudflare on every push to main.
+#
+# Why this exists: the Cloudflare project was not building when the repository changed, so
+# every update needed someone to press a button in the dashboard. This makes the deploy part
+# of the repository, so a push is all it takes - and it shows up in the Actions tab, where a
+# failure is visible instead of silent.
+#
+# It needs two repository secrets, added once at
+#   github.com/akshaybangalorekar/riyaz/settings/secrets/actions
+#     CLOUDFLARE_API_TOKEN   - a token with the "Edit Cloudflare Workers" template
+#     CLOUDFLARE_ACCOUNT_ID  - the account id from the Cloudflare dashboard URL
+
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # so it can be run by hand from the Actions tab
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Use Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Deploy with wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
