@@ -1,0 +1,13 @@
+# Cloudflare Workers static assets.
+#
+# This app has no build step: the repository root IS the website. This file says exactly
+# that, so `npx wrangler deploy` has something to deploy instead of failing with
+# "no configuration file found".
+#
+# The Pages workflow does not need this file. It is here so either route works.
+
+name = "riyaz"
+compatibility_date = "2026-11-26"
+
+[assets]
+directory = "./"
