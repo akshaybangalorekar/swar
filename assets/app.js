@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.7.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.7.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3619,7 +3619,9 @@
          favourite already starts that line, so the button would only repeat it. On the
          lesson's own page the button stays. */
       var fromFav = state.group === "Favourites";
-      var timed = pageHasOffsets(l);
+      /* Hidden only on an untimed page in view mode. In edit mode they stay: that is when
+         you are setting the times up, and play is how you find where a line starts. */
+      var timed = pageHasOffsets(l) || state.canEdit;
       if (!curIsVideo && !fromFav && timed) {
         var bw = document.createElement("button");
         bw.className = "ln-btn sk5"; bw.type = "button"; bw.textContent = "\u22125";
@@ -4512,7 +4514,7 @@
         ot.title = "This part's offset";
         bctl.appendChild(ot);
       }
-      var bTimed = pageHasOffsets(l);
+      var bTimed = pageHasOffsets(l) || state.canEdit;
       var bb = document.createElement("button");
       bb.className = "ln-btn sk5"; bb.type = "button"; bb.textContent = "\u22125";
       if (!bTimed) bb.style.display = "none";
