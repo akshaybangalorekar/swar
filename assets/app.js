@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.5.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.6.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5524,12 +5524,38 @@
     if (!s && off) s = { t: off.t };
     if (!au || !s) return;
     var stop = l ? endForLine(l, li) : 1e9;
-    seekTo(au, s.t);
-    state.segPlay = { line: li, start: s.t, end: stop, loop: state.segLoop };
-    ensureLoop();
-    au.play().catch(function () {});
-    highlightLine(li);
-    syncLineBtns();
+
+    function go() {
+      seekTo(au, s.t);
+      state.segPlay = { line: li, start: s.t, end: stop, loop: state.segLoop };
+      ensureLoop();
+      au.play().catch(function () {});
+      highlightLine(li);
+      syncLineBtns();
+    }
+
+    /* A cold file cannot be seeked: until the browser has read the header, currentTime
+       refuses the value and playback starts at zero. That is why the first press played the
+       whole recording from the top and later presses behaved - the second time the file was
+       already in the browser's cache.
+       So wait until it can be seeked, then seek and start. A short fallback keeps the button
+       from feeling dead on a slow connection; the loop below corrects the position if the
+       file arrives late. */
+    if (au.readyState >= 1) { go(); return; }
+    var started = false;
+    function once() {
+      if (started) return;
+      started = true;
+      au.removeEventListener("loadedmetadata", once);
+      au.removeEventListener("canplay", once);
+      au.removeEventListener("loadeddata", once);
+      go();
+    }
+    au.addEventListener("loadedmetadata", once);
+    au.addEventListener("canplay", once);
+    au.addEventListener("loadeddata", once);
+    try { au.load(); } catch (e) {}
+    setTimeout(function () { if (!started) once(); }, 2500);
   }
 
   function mkMsg(t) { var e = $("#mkMsg"); if (e) e.textContent = t || ""; }
@@ -6327,10 +6353,12 @@
     // per-line segment: loop it, or stop at its end
     if (state.segPlay) {
       var sp = state.segPlay;
-      if (au.readyState >= 1 && sp.start > 0.5 && t < sp.start - 0.75 && !sp._fixed) {
-        sp._fixed = true;                  // a dropped seek left us at the top; go back
-        try { au.currentTime = sp.start; } catch (e) {}
-        return;
+      /* If playback is still before where the line starts, put it back. This used to fire
+         once only, so a file that finished loading after that single attempt stayed at the
+         top for the rest of the play. */
+      if (au.readyState >= 1 && sp.start > 0.5 && t < sp.start - 0.75) {
+        sp.fixes = (sp.fixes || 0) + 1;
+        if (sp.fixes <= 12) { try { au.currentTime = sp.start; } catch (e) {} return; }
       }
       if (t >= sp.end - 0.03) {
         if (sp.loop) { try { au.currentTime = sp.start; } catch (e) {} }
