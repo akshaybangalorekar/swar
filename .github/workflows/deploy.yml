@@ -58,3 +58,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: aac7fa71fd9de8df23806d32c729756f
 
 # triggered: verify the deploy once CLOUDFLARE_ACCOUNT_ID is in place
+
+# triggered: confirm the updated API token deploys
