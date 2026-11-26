@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.4.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.5.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5892,9 +5892,23 @@
      the app can overwrite. This saves one, and puts one back.
      -------------------------------------------------------------------------- */
   function timingBackup() {
+    /* A FULL copy of this device, not just the timings.
+       Each web address has its own storage, so moving from github.io to a new address leaves
+       everything behind: the bandishes you added, the raags you created, the recordings you
+       attached, the photos. The first version of this saved only timings, which is why a
+       bandish could not be carried across. */
     var payload = {
-      app: "riyaz", kind: "timings", saved: new Date().toISOString(),
-      version: APP_VERSION, marks: state.sharedMarks || {}, local: state.segments || {}
+      app: "riyaz", kind: "full", saved: new Date().toISOString(),
+      version: APP_VERSION,
+      marks: state.sharedMarks || {},
+      local: state.segments || {},
+      edits: state.edits || {},
+      raags: (function () { try { return userRaags(); } catch (e) { return []; } })(),
+      mediaEdit: state.mediaEdit || {},
+      photos: state.photos || {},
+      noAudio: (function () { try { return JSON.parse(localStorage.getItem("sk_noaudio") || "{}") || {}; } catch (e) { return {}; } })(),
+      manch: state.manch || [],
+      fav: state.fav || []
     };
     var blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
     var a = document.createElement("a");
@@ -5913,6 +5927,56 @@
       if (!j || !j.marks) { if (msgEl) msgEl.textContent = "That does not look like a timings file."; return; }
       var before = timingCount();
       state.sharedMarks = mergeMarks(state.sharedMarks || {}, normalizeAll(j.marks));
+      /* the rest of the device: bandishes, raags, attached recordings, photos, manch */
+      try { if (j.edits) { state.edits = mergeEdits(state.edits || {}, j.edits); saveEdits(); } } catch (e) {}
+      try {
+        if (j.raags && j.raags.length) {
+          var have = {}; userRaags().forEach(function (r) { have[r.id] = 1; });
+          var list = userRaags();
+          j.raags.forEach(function (r) { if (r && r.id && !have[r.id]) { list.push(r); have[r.id] = 1; } });
+          saveUserRaags(list);
+        }
+      } catch (e) {}
+      try {
+        if (j.mediaEdit) {
+          state.mediaEdit = state.mediaEdit || {};
+          Object.keys(j.mediaEdit).forEach(function (k) {
+            if (!state.mediaEdit[k]) { state.mediaEdit[k] = j.mediaEdit[k]; return; }
+            var a = state.mediaEdit[k], b = j.mediaEdit[k];
+            a.hidden = a.hidden || []; a.added = a.added || [];
+            (b.hidden || []).forEach(function (id) { if (a.hidden.indexOf(id) < 0) a.hidden.push(id); });
+            (b.added || []).forEach(function (m) {
+              if (!a.added.some(function (x) { return x.id === m.id; })) a.added.push(m);
+            });
+            if (b.renamed) { a.renamed = a.renamed || {}; Object.keys(b.renamed).forEach(function (id) { a.renamed[id] = b.renamed[id]; }); }
+          });
+          mediaEditSave();
+        }
+      } catch (e) {}
+      try { if (j.photos) { state.photos = state.photos || {}; Object.keys(j.photos).forEach(function (k) { if (!state.photos[k]) state.photos[k] = j.photos[k]; }); photoSaveLocal(); } } catch (e) {}
+      try {
+        if (j.noAudio) {
+          var na = JSON.parse(localStorage.getItem("sk_noaudio") || "{}") || {};
+          Object.keys(j.noAudio).forEach(function (k) { na[k] = j.noAudio[k]; });
+          localStorage.setItem("sk_noaudio", JSON.stringify(na));
+        }
+      } catch (e) {}
+      try {
+        if (j.manch && j.manch.length) {
+          state.manch = state.manch || [];
+          var mh = {}; state.manch.forEach(function (m) { mh[m.id || m.name] = 1; });
+          j.manch.forEach(function (m) { if (m && !mh[m.id || m.name]) state.manch.push(m); });
+        }
+      } catch (e) {}
+      try {
+        if (j.fav && j.fav.length) {
+          state.fav = state.fav || [];
+          j.fav.forEach(function (f) {
+            var k = (f.id || "") + "|" + (f.sect || "") + "|" + (f.li);
+            if (!state.fav.some(function (x) { return ((x.id || "") + "|" + (x.sect || "") + "|" + (x.li)) === k; })) state.fav.push(f);
+          });
+        }
+      } catch (e) {}
       if (j.local && typeof j.local === "object") {
         Object.keys(j.local).forEach(function (k) { state.segments[k] = j.local[k]; });
       }
