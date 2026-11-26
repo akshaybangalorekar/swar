@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.7.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.8.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2025,11 +2025,24 @@
     }
     return problems;
   }
+
+  /* Tab names in Devanagari, with the internal key left alone.
+     state.group is compared to these English words all through the app, so changing the key
+     would break navigation; only the visible word changes. */
+  var GROUP_LABEL = {
+    "Favourites": "\u092a\u0938\u0902\u0926\u0940\u0926\u093e",      // पसंदीदा
+    "\u092e\u0902\u091a": "\u092e\u0902\u091a",                       // मंच
+    "Alankar": "\u0905\u0932\u0902\u0915\u093e\u0930",                // अलंकार
+    "Taal": "\u0924\u093e\u0932",                                     // ताल
+    "Raag": "\u0930\u093e\u0917"                                      // राग
+  };
+  function groupLabel(g) { return GROUP_LABEL[g] || g; }
+
   /* ---------- chrome ---------- */
   function renderTabs() {
     var el = $("#tabs");
     el.innerHTML = TABS.map(function (g) {
-      return '<button class="sk-tab' + (g === state.group ? " on" : "") + '" data-g="' + g + '">' + g + "</button>";
+      return '<button class="sk-tab' + (g === state.group ? " on" : "") + '" data-g="' + g + '">' + groupLabel(g) + "</button>";
     }).join("");
     Array.prototype.forEach.call(el.children, function (b) {
       b.onclick = function () {
@@ -2926,6 +2939,16 @@
     return false;
   }
 
+
+  /* The taal subtitle is data - "16 matra · 4 khand" - so the words are translated at the
+     point of display rather than edited in eight places in data.js. */
+  function devSub(x) {
+    return String(x == null ? "" : x)
+      .replace(/\bmatras?\b/gi, "\u092e\u093e\u0924\u094d\u0930\u093e")
+      .replace(/\bkhand\b/gi, "\u0916\u0902\u0921")
+      .replace(/\bvibhag\b/gi, "\u0935\u093f\u092d\u093e\u0917");
+  }
+
   function renderStage(l) {
     state.editMode = editingNow();
     state._lastStage = l;
@@ -2946,7 +2969,7 @@
     var head = l.title, meta = [];
     if (l.group === "Taal" && l.taal) {          // taal name big, matras + file name small
       head = l.taal;
-      if (l.sub) meta.push(l.sub);
+      if (l.sub) meta.push(devSub(l.sub));
       if (fname && state.canEdit) meta.push(fname);   /* editing only */
     } else if (l.group === "Alankar" || l.group === "Raag") {
       var bnm = (l.group === "Raag") ? bandishNameOfKey(l, state.raagSect) : "";
@@ -2959,7 +2982,7 @@
       (state.canEdit && mcur.id ? ' <a class="sk-drive" href="https://drive.google.com/file/d/' + mcur.id +
         '/view" target="_blank" rel="noopener" title="Open this file in Google Drive">\u2197 Drive</a>' : "") +
       "</div>";
-    if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
+    if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(devSub(l.sub)) + "</div>";
     try { html += syncStaleBanner(); } catch (e) {}
     try { html += audioBanner(l); } catch (e) {}
 
@@ -5850,7 +5873,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
 
   function showPinGate(box) {
     box.innerHTML =
-      '<div class="set-h">Settings</div>' +
+      '<div class="set-h">\u0938\u0947\u091f\u093f\u0902\u0917\u094d\u0938</div>' +
       '<div class="set-lab">Enter the PIN to open settings.</div>' +
       '<input id="setPin" class="set-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">' +
       '<div class="set-actions">' +
@@ -5858,7 +5881,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         '<button class="sk-btn" id="setPinClose">Close</button>' +
       '</div>' +
       '<div class="set-msg" id="setPinMsg"></div>' +
-      '<p class="set-note dim">Build ' + APP_VER + '</p>';
+      '<p class="set-note dim">\u092c\u093f\u0932\u094d\u0921 ' + APP_VER + '</p>';
     var m = $("#skSettings"); if (m) m.classList.add("on");
     var f = $("#setPin");
     function go() {
@@ -6127,7 +6150,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
        reachable without one. */
     if (false && !settingsOK) {
       box.innerHTML =
-        '<div class="set-h">Settings</div>' +
+        '<div class="set-h">\u0938\u0947\u091f\u093f\u0902\u0917\u094d\u0938</div>' +
         themePicker() +
         /* read-only, and the first thing anyone wants when timings go missing, so it sits
            above the lock rather than behind it */
@@ -6141,8 +6164,8 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           '</div>' +
           '<div class="set-msg" id="setPinMsg"></div>' +
         '</div>' +
-        '<div class="set-actions"><button class="sk-btn" id="setClose">Close</button></div>' +
-        '<p class="set-note dim">Build ' + APP_VER + '</p>';
+        '<div class="set-actions"><button class="sk-btn" id="setClose">\u092c\u0902\u0926 \u0915\u0930\u0947\u0902</button></div>' +
+        '<p class="set-note dim">\u092c\u093f\u0932\u094d\u0921 ' + APP_VER + '</p>';
       var sv = $("#setSaveMarks"); if (sv) sv.onclick = timingBackup;
       var rs = $("#setRestoreMarks");
       if (rs) rs.onchange = function () {
@@ -6185,20 +6208,20 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     /* One switch, then everything else folded away. Settings had grown to a wall of buttons
        and notes, most of which are looked at once and never again. */
     box.innerHTML =
-      '<div class="set-h">Settings</div>' +
+      '<div class="set-h">\u0938\u0947\u091f\u093f\u0902\u0917\u094d\u0938</div>' +
 
       '<label class="set-switch">' +
-        '<span class="set-switch-l">Allow editing</span>' +
+        '<span class="set-switch-l">\u0938\u0902\u092a\u093e\u0926\u0928 \u091a\u093e\u0932\u0942 \u0915\u0930\u0947\u0902</span>' +
         '<input type="checkbox" id="setCanEdit"' + (state.canEdit ? ' checked' : '') + '>' +
         '<span class="set-switch-t" aria-hidden="true"></span>' +
       '</label>' +
 
-      '<details class="set-sec"><summary>Sync</summary>' +
+      '<details class="set-sec"><summary>\u0938\u093f\u0902\u0915</summary>' +
         timingPanel() +
         '<p class="set-note">Status: <span id="setStatus"></span></p>' +
       '</details>' +
 
-      '<details class="set-sec"><summary>GitHub token</summary>' +
+      '<details class="set-sec"><summary>\u0917\u093f\u091f\u0939\u092c \u091f\u094b\u0915\u0928</summary>' +
         '<input id="setToken" class="set-input" type="password" autocomplete="off" placeholder="github_pat_\u2026">' +
         '<div class="set-actions">' +
           '<button class="sk-btn" id="setSave">Save</button>' +
@@ -6211,16 +6234,16 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           'Kept in this browser only \u2014 closing Settings keeps it.</p>' +
       '</details>' +
 
-      '<details class="set-sec"><summary>Appearance</summary>' + themePicker() + '</details>' +
+      '<details class="set-sec"><summary>\u0930\u0942\u092a-\u0930\u0902\u0917</summary>' + themePicker() + '</details>' +
 
-      '<details class="set-sec"><summary>Help \u2014 how to write the notation</summary>' +
+      '<details class="set-sec"><summary>\u0938\u0939\u093e\u092f\u0924\u093e \u2014 \u0938\u094d\u0935\u0930\u0932\u093f\u092a\u093f \u0915\u0948\u0938\u0947 \u0932\u093f\u0916\u0947\u0902</summary>' +
         '<div id="setHelpSlot" class="set-help"></div>' +
       '</details>' +
 
       (storageOK() ? '' : '<p class="set-warn">\u26a0 This browser is blocking local storage, so the token and your marks cannot be kept. Leave Private Browsing (or allow cookies for this site), then enter the token again.</p>') +
 
-      '<div class="set-actions"><button class="sk-btn" id="setClose">Close</button></div>' +
-      '<p class="set-note dim">Build ' + APP_VER + '</p>';
+      '<div class="set-actions"><button class="sk-btn" id="setClose">\u092c\u0902\u0926 \u0915\u0930\u0947\u0902</button></div>' +
+      '<p class="set-note dim">\u092c\u093f\u0932\u094d\u0921 ' + APP_VER + '</p>';
     var m = $("#skSettings"); if (m) m.classList.add("on");
     var ti = $("#setToken");
     if (getToken()) ti.placeholder = "Token saved (enter a new one to replace)";
@@ -6317,7 +6340,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     d.className = "set-prompt";
     var sm = document.createElement("summary");
     sm.className = "set-prompt-s";
-    sm.textContent = "History \u2014 put back anything, up to 100 steps";
+    sm.textContent = "\u0907\u0924\u093f\u0939\u093e\u0938 \u2014 100 \u0915\u0926\u092e \u0924\u0915 \u0915\u0941\u091b \u092d\u0940 \u0935\u093e\u092a\u0938 \u0932\u093e\u090f\u0901";
     d.appendChild(sm);
     var b = document.createElement("div");
     b.className = "set-prompt-b";
@@ -6338,7 +6361,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     if (!txt) return;
     var d = document.createElement("details"); d.className = "set-prompt";
     var s = document.createElement("summary"); s.className = "set-prompt-s";
-    s.textContent = "Project prompt \u2014 copy this to start a new chat";
+    s.textContent = "\u092a\u094d\u0930\u094b\u091c\u0947\u0915\u094d\u091f \u092a\u094d\u0930\u0949\u092e\u094d\u092a\u094d\u091f \u2014 \u0928\u0908 \u092c\u093e\u0924\u091a\u0940\u0924 \u0936\u0941\u0930\u0942 \u0915\u0930\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0907\u0938\u0947 \u0915\u0949\u092a\u0940 \u0915\u0930\u0947\u0902";
     d.appendChild(s);
     var body = document.createElement("div"); body.className = "set-prompt-b";
     var p = document.createElement("div"); p.className = "set-lab";
