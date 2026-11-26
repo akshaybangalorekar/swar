@@ -43,7 +43,7 @@ jobs:
             echo "::error::CLOUDFLARE_API_TOKEN is empty. Add it at Settings > Secrets and variables > Actions, on the Secrets tab (not Variables)."
             exit 1
           fi
-          echo "Token present (${#CLOUDFLARE_API_TOKEN} characters), account ${CLOUDFLARE_ACCOUNT_ID}."
+          echo "Token present (${#CLOUDFLARE_API_TOKEN} characters). The account id is set in the deploy step below."
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
