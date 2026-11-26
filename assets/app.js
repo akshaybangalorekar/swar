@@ -5,11 +5,11 @@
   "use strict";
   var D = window.SANGEET || { lessons: [] };
   var GROUPS = ["Alankar", "Taal", "Raag"];
-  var TABS = ["मंच"].concat(GROUPS);   // the Favourites tab is gone
+  var TABS = ["मंच"].concat(GROUPS);
 
   var state = {
-    /* A stored group that no longer exists - "Favourites" was removed - would leave the app
-       with no tab selected and an empty rail, so anything not in TABS falls back to Alankar. */
+    /* A stored group that is not one of the tabs would leave the app with nothing selected
+       and an empty rail, so anything not in TABS falls back to Alankar. */
     group: (function () {
       var g = "Alankar";
       try { g = localStorage.getItem("sk_group") || "Alankar"; } catch (e) {}
@@ -40,8 +40,6 @@
     grp: {},           // which Sthayi / Antara headings are folded away
     raagSect: null,    // which part of a raag is showing (aaroh / mukt / …)
     raagOpen: {},      // which raags are expanded in the rail
-    fav: [],           // favourites: { id, m, sect, line } in the order you lined them up
-    favAt: 0,          // when the list was last changed (for cross-device sync)
     playingLine: -1,   // which line the play button is currently running
     lineBtns: {}       // lineIndex -> its play button
   };
@@ -51,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.8.4";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.9.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -464,7 +462,7 @@
   }
   /* ---------- मंच: the performance record ----------
      Each entry is one past performance: { id (the YouTube video), name, by, date, place, at }.
-     Stored on this device and pushed to the repo exactly like the favourites, so it reaches
+     Stored on this device and pushed to the repo, so it reaches
      every device and survives a cleared browser. */
   var MANCH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/manch.json";
   function manchLoad() {
@@ -2036,7 +2034,6 @@
      state.group is compared to these English words all through the app, so changing the key
      would break navigation; only the visible word changes. */
   var GROUP_LABEL = {
-    "Favourites": "\u092a\u0938\u0902\u0926\u0940\u0926\u093e",      // पसंदीदा
     "\u092e\u0902\u091a": "\u092e\u0902\u091a",                       // मंच
     "Alankar": "\u0905\u0932\u0902\u0915\u093e\u0930",                // अलंकार
     "Taal": "\u0924\u093e\u0932",                                     // ताल
@@ -2057,136 +2054,12 @@
         renderTabs();
         renderList();
         if (state.group === "मंच") { renderManchStage(); return; }
-        if (state.group === "Favourites") { renderFavStage(); return; }
         var first = lessonsOf(state.group)[0];
         if (first) open(first.id);
       };
     });
   }
   function lessonsOf(g) { return D.lessons.filter(function (l) { return l.group === g; }); }
-
-  /* ---------- favourites (the programme line-up) ---------- */
-  /* A favourite is either a PAGE (the heading sun: id + part, no line) or a single ITEM
-     (a row sun: id + part + that line). The empty line is what marks the whole page. */
-  function favKey(e) { return e.id + "|" + (e.sect || "") + "|" + (e.line == null ? "" : e.line); }
-  var FAVS = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/favs.json";
-  function favLoad() {
-    try {
-      var raw = JSON.parse(localStorage.getItem("sk_fav") || "null");
-      if (raw && raw.list) { state.fav = raw.list || []; state.favAt = raw.at || 0; }
-      else if (Array.isArray(raw)) { state.fav = raw; state.favAt = 0; }
-      else { state.fav = []; state.favAt = 0; }
-    } catch (e) { state.fav = []; state.favAt = 0; }
-  }
-  function favWriteLocal() {
-    try { localStorage.setItem("sk_fav", JSON.stringify({ at: state.favAt, list: state.fav })); } catch (e) {}
-  }
-  function favSave() { state.favAt = Date.now(); favWriteLocal(); favSchedulePush(); }
-  var favTimer = 0;
-  function favSchedulePush() {
-    if (!getToken() || favTimer) return;
-    favTimer = setTimeout(function () { favTimer = 0; favPush(); }, 2500);
-  }
-  function favPush(cb) {
-    var tok = getToken();
-    if (!tok) { if (cb) cb("no-token"); return; }
-    ghGet(tok, FAVS).then(function (cur) {
-      if (!cur.ok) { if (cb) cb("unreadable"); return; }
-      var body = { message: "Update favourites", branch: "main",
-        content: b64(JSON.stringify({ at: state.favAt || Date.now(), list: state.fav }, null, 1)) };
-      if (cur.sha) body.sha = cur.sha;
-      var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      return fetch(FAVS, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
-    }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
-      .catch(function () { if (cb) cb("net"); });
-  }
-  function favPull(cb) {
-    var tok = getToken();
-    var p = tok ? ghGet(tok, FAVS).then(function (c) { return c.data; })
-                : fetchPublic("favs.json?t=" + Date.now());
-    p.then(function (j) {
-      if (!j || typeof j !== "object" || !j.list) { if (cb) cb("fail"); return; }
-      noteSavedAt(j.at);
-      if ((j.at || 0) > (state.favAt || 0)) {          // the other device has the newer list
-        state.fav = j.list || []; state.favAt = j.at || 0;
-        favWriteLocal();
-        renderList();
-        if (state.group === "मंच") renderManchStage();
-        if (state.group === "Favourites") renderFavStage();
-      }
-      if (cb) cb("ok");
-    }).catch(function () { if (cb) cb("fail"); });
-  }
-  function favIdx(id, sect, line) {
-    var k = id + "|" + (sect || "") + "|" + line;
-    for (var i = 0; i < state.fav.length; i++) if (favKey(state.fav[i]) === k) return i;
-    return -1;
-  }
-  function favHas(id, sect, line) { return favIdx(id, sect, line) >= 0; }
-  function favLine(l, li) { return (l.lines && l.lines[li] ? l.lines[li].label : "") || ""; }
-  function favLabel(e) {
-    var l = lesson(e.id); if (!l) return e.id;
-    var bits = [l.title];
-    if (e.sect) bits.push(raagSectLabel(e.sect));
-    if (e.line != null) { var ln = favLine(l, e.line); if (ln) bits.push(ln); }
-    return bits.join(" \u00b7 ");
-  }
-  function favFirstAudio(l, sect) {
-    if (sect) { var p = raagSectParts(l, sect); if (p.media.length) return p.media[0]; }
-    var ms = l.media || [];
-    for (var i = 0; i < ms.length; i++) if (ms[i].kind === "audio") return i;
-    return ms.length ? 0 : -1;
-  }
-  function favToggle(id, sect, line, m) {
-    var i = favIdx(id, sect, line);
-    if (i >= 0) state.fav.splice(i, 1);
-    else state.fav.push({ id: id, m: m, sect: sect || null, line: (line == null ? null : line) });
-    favSave(); renderList();
-  }
-  function favClear() { state.fav = []; favSave(); renderList(); }
-  // every line under a rail heading
-  function scopeLines(scope) {
-    var out = [];
-    function addLines(l, sect, m) {
-      var idxs = [];
-      if (sect) idxs = raagSectParts(l, sect).lines;
-      else (l.lines || []).forEach(function (_, i) { idxs.push(i); });
-      idxs.forEach(function (li) { out.push({ id: l.id, m: m, sect: sect || null, line: li }); });
-    }
-    if (scope.kind === "raag") {
-      var l = lesson(scope.id);
-      raagSections(l).forEach(function (x) { addLines(l, x.k, favFirstAudio(l, x.k)); });
-    } else if (scope.kind === "part") {
-      var l2 = lesson(scope.id);
-      addLines(l2, scope.sect, favFirstAudio(l2, scope.sect));
-    } else if (scope.kind === "taal") {
-      lessonsOf("Taal").filter(function (x) { return (x.taal || "Taal") === scope.key; })
-        .forEach(function (x) { addLines(x, null, favFirstAudio(x, null)); });
-    } else if (scope.kind === "alankarSec") {
-      lessonsOf("Alankar").forEach(function (x) {
-        var m = mediaIdxFor(x, scope.key);
-        if (m >= 0) addLines(x, null, m);
-      });
-    }
-    return out;
-  }
-  function scopeAllFav(scope) {
-    var list = scopeLines(scope);
-    if (!list.length) return false;
-    return list.every(function (e) { return favHas(e.id, e.sect, e.line); });
-  }
-  /* The heading sun adds the PAGE itself, as one entry. A row sun adds that one item. */
-  function favToggleScope(scope) {
-    var list = scopeLines(scope);
-    if (!list.length) return;
-    var head = list[0];
-    var e = { id: head.id, m: head.m, sect: head.sect || null, line: null };
-    var k = favKey(e), i = -1;
-    for (var j = 0; j < state.fav.length; j++) { if (favKey(state.fav[j]) === k) { i = j; break; } }
-    if (i >= 0) state.fav.splice(i, 1);
-    else state.fav.push(e);
-    favSave(); renderList();
-  }
 
   /* ---------- raag parts ---------- */
   var RAAG_SECS = [
@@ -2350,10 +2223,6 @@
     return hit ? hit.t : "";
   }
 
-  function sunHTML(on, cls, attrs) {
-    return '<button class="sun' + (on ? " on" : "") + (cls ? " " + cls : "") + '" type="button" ' + (attrs || "") +
-      ' title="' + (on ? "Remove from favourites" : "Add to favourites") + '">' + ico("sun") + '</button>';
-  }
   /* FINAL TANAS — the fifteen tanas of Raag भैरवी are settled and signed off.
      Nothing in them is provisional any more, so no tana line carries a review
      note. Do not change them without being asked. */
@@ -2414,30 +2283,6 @@
   function renderList() {
     var el = $("#list");
     if (state.group === "मंच") { renderManchRail(); return; }
-    if (state.group === "Favourites") {
-      el.classList.add("sections");
-      if (!state.fav.length) {
-        el.innerHTML = '<div class="sk-sec"><div class="sk-empty" style="padding:24px 8px">Nothing lined up yet.<br>' +
-          '<span class="sk-dim">Tap a \u2600 beside a heading in the rail, or beside a line on the page.</span></div></div>';
-      } else {
-        el.innerHTML = '<div class="sk-sec">' +
-          '<div class="sk-favbar"><span class="sk-sec-h" style="margin:0">Programme (' + state.fav.length + ')</span>' +
-          '<button class="sk-btn" id="favClear">Clear all</button></div>' +
-          state.fav.map(function (e, i) {
-            var on = (e.id === state.lessonId && (e.sect || null) === (state.raagSect || null)) ? " on" : "";
-            return '<div class="sk-row"><button class="sk-item' + on + '" data-fi="' + i + '">' + esc(favLabel(e)) + "</button>" +
-              sunHTML(true, "rail", 'data-fi="' + i + '"') + "</div>";
-          }).join("") + "</div>";
-        var cb = $("#favClear"); if (cb) cb.onclick = favClear;
-        Array.prototype.forEach.call(el.querySelectorAll(".sk-item"), function (b) {
-          b.onclick = function () { openFav(+b.dataset.fi); };
-        });
-        Array.prototype.forEach.call(el.querySelectorAll(".sun"), function (b) {
-          b.onclick = function (ev) { ev.stopPropagation(); state.fav.splice(+b.dataset.fi, 1); favSave(); renderList(); };
-        });
-      }
-      return;
-    }
     if (state.group === "Alankar") {
       el.classList.add("sections");
       var secs = [{ k: "komal", h: "Komal" }, { k: "shuddha", h: "Shuddha" }, { k: "video", h: "Alankar + Taal" }];
@@ -2449,7 +2294,7 @@
         if (!items.length) return;
         var sc = { kind: "alankarSec", key: sec.k };
         html += '<div class="sk-sec"><div class="sk-sec-h"><span>' + sec.h + "</span>" +
-          sunHTML(scopeAllFav(sc), "rail", 'data-scope="' + sec.k + '" data-kind="alankarSec"') + '</div><div class="sk-grid">' +
+          '</div><div class="sk-grid">' +
           items.map(function (l) {
             var i = mediaIdxFor(l, sec.k);
             var on = (l.id === state.lessonId && state.mediaIdx === i) ? " on" : "";
@@ -2461,7 +2306,6 @@
         b.onclick = function () { open(b.dataset.id, +b.dataset.m); };
       });
       Array.prototype.forEach.call(el.querySelectorAll(".sun"), function (b) {
-        b.onclick = function (e) { e.stopPropagation(); favToggleScope({ kind: b.dataset.kind, key: b.dataset.scope }); };
       });
       return;
     }
@@ -2486,7 +2330,7 @@
         }
         var sc2 = { kind: "taal", key: k };
         return '<div class="sk-sec"><div class="sk-sec-h"><span>' + esc(k) + "</span>" +
-          sunHTML(scopeAllFav(sc2), "rail", 'data-scope="' + esc(k) + '" data-kind="taal"') + "</div>" +   // several: one heading
+          "</div>" +
           g.map(function (l) {
             return '<button class="sk-item' + (l.id === state.lessonId ? " on" : "") + '" data-id="' + l.id + '">' +
               esc(l.title) + (l.sub ? '<span class="sk-sub">' + esc(l.sub) + "</span>" : "") + "</button>";
@@ -2496,7 +2340,6 @@
         b.onclick = function () { open(b.dataset.id); };
       });
       Array.prototype.forEach.call(el.querySelectorAll(".sun"), function (b) {
-        b.onclick = function (e) { e.stopPropagation(); favToggleScope({ kind: "taal", key: b.dataset.scope }); };
       });
       return;
     }
@@ -2509,7 +2352,6 @@
           '<div class="sk-raagh">' +
           '<button class="sk-sec-h raag raagtoggle" data-r="' + l.id + '">' +
             '<span class="car">' + (open ? ico("chevD") : ico("chevR")) + "</span>" + esc(l.title) + "</button>" +
-          sunHTML(scopeAllFav({ kind: "raag", id: l.id }), "rail", 'data-scope="' + l.id + '" data-kind="raag"') +
           '<span class="sk-move">' +
             /* Export belongs on EVERY raag and in both modes: it only reads, it changes
                nothing, and wanting the notes on paper is not an editing job. */
@@ -2525,9 +2367,7 @@
             var on = (l.id === state.lessonId && state.raagSect === x.k) ? " on" : "";
             return '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") + '"><button class="sk-item' + on +
               (x.sub ? " sub" : "") + '" data-id="' + l.id + '" data-s="' + x.k + '">' +
-              esc(x.t) + "</button>" +
-              sunHTML(scopeAllFav({ kind: "part", id: l.id, sect: x.k }), "rail",
-                'data-scope="' + l.id + '" data-sect="' + x.k + '" data-kind="part"') + "</div>";
+              esc(x.t) + "</button></div>";
           }).join("") : "") + "</div>";
       }).join("");
       if (editingNow()) {                        // adding a raag is an editing job
@@ -2558,7 +2398,6 @@
       Array.prototype.forEach.call(el.querySelectorAll(".sun"), function (b) {
         b.onclick = function (e) {
           e.stopPropagation();
-          favToggleScope({ kind: b.dataset.kind, id: b.dataset.scope, sect: b.dataset.sect, key: b.dataset.scope });
         };
       });
       return;
@@ -2680,26 +2519,6 @@
   function toggleRail() {
     var m = document.querySelector(".sk-main");
     setRail(!(m && m.classList.contains("rail-hidden")));
-  }
-
-  function renderFavStage() {
-    var st = $("#stage");
-    if (!st) return;
-    st.innerHTML = '<div class="sk-h1">Favourites</div>' +
-      '<div class="sk-dim" style="margin-top:6px">' +
-      (state.fav.length
-        ? state.fav.length + " item" + (state.fav.length > 1 ? "s" : "") +
-          " lined up. Tap one in the rail to open that page. Nothing plays here."
-        : "Nothing lined up yet \u2014 tap a \u2600 beside a heading in the rail, or beside a line on the page.") +
-      "</div>";
-  }
-
-  function openFav(i) {
-    var e = state.fav[i];
-    if (!e) return;
-    /* The programme is a running order, not a rehearsal: opening an entry takes you to
-       the page and plays NOTHING. */
-    open(e.id, e.m, e.sect);
   }
 
   function open(id, mIdx, sect) {
@@ -3026,7 +2845,7 @@
     if (l.lines && l.lines.length) {
       html += '<div class="sk-stoprow">' +
         
-        (curVideo || !secHasLines || state.group === "Favourites" || !state.canEdit ? "" : '<span class="sk-hint">Tap <b>\u25b6</b> to play a line \u00b7 <b>' + ico("clock") + '</b> to set its start.</span>') +
+        (curVideo || !secHasLines || !state.canEdit ? "" : '<span class="sk-hint">Tap <b>\u25b6</b> to play a line \u00b7 <b>' + ico("clock") + '</b> to set its start.</span>') +
         (state.editMode ? ('<button class="sk-editbtn ghost' + (HISTORY.length ? "" : " off") + '" id="btnUndo" type="button"' +
         (HISTORY.length ? "" : " disabled") + ' title="' +
         (HISTORY.length ? "Put back: " + esc(HISTORY[HISTORY.length - 1].label) : "Nothing to put back yet") +
@@ -3636,14 +3455,10 @@
       /* On a page whose recording is a video there is no per-line play button.
          Drive serves those videos through its own player, which cannot be seeked
          from here, so a play button would only promise something it cannot do. */
-      /* No play button when the page was opened from the Favourites list: tapping a
-         favourite already starts that line, so the button would only repeat it. On the
-         lesson's own page the button stays. */
-      var fromFav = state.group === "Favourites";
       /* Hidden only on an untimed page in view mode. In edit mode they stay: that is when
          you are setting the times up, and play is how you find where a line starts. */
       var timed = pageHasOffsets(l) || state.canEdit;
-      if (!curIsVideo && !fromFav && timed) {
+      if (!curIsVideo && timed) {
         var bw = document.createElement("button");
         bw.className = "ln-btn sk5"; bw.type = "button"; bw.textContent = "\u22125";
         bw.title = "Back 5 seconds";
@@ -3678,16 +3493,10 @@
         mb.onclick = function () { markLine(li); };
         ctl.appendChild(mb);
       }
-      var sunb = document.createElement("button");
-      sunb.className = "ln-btn sunb" + (favHas(l.id, secKey, li) ? " on" : "");   // this item
-      sunb.type = "button"; sunb.innerHTML = ico("sun");
-      sunb.title = "Add this line to favourites";
-      sunb.onclick = function () { favToggle(l.id, secKey, li, state.mediaIdx); renderNotation(l); };
       /* A bandish part keeps its own row of four under the heading, so this lone sun is not
          needed there - it was the only one of the line's buttons that showed, and it sat on
          its own under the स्थाई heading. */
       var _bl = (l.lines || [])[li] || {};
-      if (tanaRowOf(l, li) === null && !_bl.bandish) ctl.appendChild(sunb);
       var seg = !curIsVideo ? segsOf()[li] : null;   // a video page shows no times at all
       if (!curIsVideo) {
         /* The row shows its offset and nothing else. The recording a line is timed against is
@@ -4116,13 +3925,13 @@
 
      The old undo was a stack of bare snapshots: it covered line edits only, kept
      twenty-five, and could not tell you what it was about to restore. This keeps
-     everything a delete can destroy - the edits, the favourites, the performance
+     everything a delete can destroy - the edits, the performances
      record, the files list and the user's own raags - and names each step.
      ========================================================================== */
   var HISTORY = [], HISTORY_MAX = 100;
 
   function snapState() {
-    var o = { edits: state.edits || {}, fav: state.fav || [], manch: state.manch || [],
+    var o = { edits: state.edits || {}, manch: state.manch || [],
               files: state.files || null, raags: null, photos: state.photos || {} };
     try { o.raags = JSON.parse(localStorage.getItem("sk_raags") || "[]"); } catch (e) {}
     try { return JSON.stringify(o); } catch (e) { return null; }
@@ -4157,13 +3966,11 @@
   function restoreState(json) {
     var o; try { o = JSON.parse(json); } catch (e) { return false; }
     if (o.edits) state.edits = o.edits;
-    if (o.fav) state.fav = o.fav;
     if (o.manch) state.manch = o.manch;
     if (o.files) state.files = o.files;
     if (o.raags) { try { localStorage.setItem("sk_raags", JSON.stringify(o.raags)); } catch (e) {} }
     if (o.photos) { state.photos = o.photos; photoSaveLocal(); }
     try { saveEdits(); scheduleEditsPush(); } catch (e) {}
-    try { favWriteLocal(); favSchedulePush(); } catch (e) {}
     try { manchWriteLocal(); manchSchedulePush(); } catch (e) {}
     try { saveFiles(); } catch (e) {}
     try { mergeUserRaags(); } catch (e) {}
@@ -4565,12 +4372,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         bm.onclick = function () { markLine(li); };
         bctl.appendChild(bm);
       }
-      var bs = document.createElement("button");
-      bs.className = "ln-btn sunb" + (favHas(l.id, state.raagSect, li) ? " on" : "");
-      bs.type = "button"; bs.innerHTML = ico("sun");
-      bs.title = "Add this part to favourites";
-      bs.onclick = function () { favToggle(l.id, state.raagSect, li, state.mediaIdx); renderNotation(l); };
-      bctl.appendChild(bs);
       wrap.appendChild(bctl);
     }
 
@@ -4764,12 +4565,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         rpb.onclick = function () { toggleLine(li); };
         state.lineBtns[li] = rpb;
         lab.appendChild(rpb);
-        var rsn = document.createElement("button");
-        rsn.className = "ln-btn sunb" + (favHas(l.id, state.raagSect, li) ? " on" : "");   // this tana
-        rsn.type = "button"; rsn.innerHTML = ico("sun");
-        rsn.title = "Add this tana to favourites";
-        rsn.onclick = function () { favToggle(l.id, state.raagSect, li, state.mediaIdx); renderNotation(l); };
-        lab.appendChild(rsn);
         if (state.canEdit) {
           var reb = document.createElement("button");
           reb.className = "ln-btn penb" + (state.editOpen[li] ? " on" : "");
@@ -4937,7 +4732,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       ["तान", "ONE grid for the page. Each तान is a row, with its number, play button and sun on that row. No lyric lane."],
       ["बंदिश index", "A list only - the bandish names, renaming, and Add a bandish, all while editing. No player."],
       ["बंदिश page", "Heading reads 'Raag <raag>: <name>'. Two collapsibles, स्थाई and अंतरा, both closed. Each holds one row of four buttons with its offset, then the taal heading, then the grid."],
-      ["On every page", "Video plays in both modes, audio only while editing. No Drive link or file name while viewing. Nothing plays in Favourites. Editing switches off after fifteen minutes."],
+      ["On every page", "Video plays in both modes, audio only while editing. No Drive link or file name while viewing. Editing switches off after fifteen minutes."],
       ["Which recording a line uses", "Decided by the range in the recording's own name - 'मुक्त आलाप 1-10' holds 1 to 10, '... 11-14' holds 11 to 14. Times on the wrong recording are moved to the right one whenever the app opens."],
       ["दुर्गा is final", "दुर्गा's pages, notation and offsets are finished and are not changed. Only तान and लयकारी will be added, when Atharva's guru teaches them."]
     ];
@@ -4972,9 +4767,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       "The rail on the left lists everything; the tabs across the top pick a group. " +
       "Inside a raag each part \u2014 \u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939 \u00b7 \u092a\u0915\u0921, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936 \u2014 is its own page. " +
       "Where a part has a heading with a \u25b8 beside it, tap to open it."));
-    box.appendChild(helpSection("Favourites",
-      "The \u2600 beside a line, or beside a heading in the rail, adds it to your Favourites tab. " +
-      "Open that tab to see your list; tap an item and it opens at that line and starts playing."));
     box.appendChild(helpSection("Writing notation",
       "Press <b>Edit notation</b> on a page to open the editors. A sung line has one box for the swar; " +
       "a bandish grid has two boxes per row \u2014 the swar, and the song\u2019s letters."));
@@ -5990,7 +5782,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       photos: state.photos || {},
       noAudio: (function () { try { return JSON.parse(localStorage.getItem("sk_noaudio") || "{}") || {}; } catch (e) { return {}; } })(),
       manch: state.manch || [],
-      fav: state.fav || []
     };
     var blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
     var a = document.createElement("a");
@@ -6048,15 +5839,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           state.manch = state.manch || [];
           var mh = {}; state.manch.forEach(function (m) { mh[m.id || m.name] = 1; });
           j.manch.forEach(function (m) { if (m && !mh[m.id || m.name]) state.manch.push(m); });
-        }
-      } catch (e) {}
-      try {
-        if (j.fav && j.fav.length) {
-          state.fav = state.fav || [];
-          j.fav.forEach(function (f) {
-            var k = (f.id || "") + "|" + (f.sect || "") + "|" + (f.li);
-            if (!state.fav.some(function (x) { return ((x.id || "") + "|" + (x.sect || "") + "|" + (x.li)) === k; })) state.fav.push(f);
-          });
         }
       } catch (e) {}
       if (j.local && typeof j.local === "object") {
@@ -6427,13 +6209,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     var tm = /[?&]tool=([^&#]+)/.exec(location.search);
     if (tm) { state.vadyaOpen = true; }
   })();
-  favLoad();
   manchLoad();
   photoLoad();
   mediaEditLoad();
   try { tidyJunkEdits(); } catch (e) {}
   try { tidyMarks(); } catch (e) {}
-  favLoad();
   loadAllLocal();
   loadSharedCache();
   loadEdits();
@@ -6442,12 +6222,12 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   renderSyncNote();
   renderTabs();
   pullMarks();
-  favPull(); manchPull();;
+  manchPull();
   pullEdits();
   setInterval(autoSaveTick, 60000);    // background save + push every minute
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "hidden") { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); favPush(); }
-    else { pullMarks(); favPull(); pullEdits(); }
+    if (document.visibilityState === "hidden") { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); }
+    else { pullMarks(); pullEdits(); }
   });
   window.addEventListener("pagehide", function () { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); });
   window.addEventListener("online", function () { flushPush(); });
@@ -6596,7 +6376,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   showVersion();
   renderList();
   if (state.group === "मंच") { renderList(); renderManchStage(); }
-  if (state.group === "Favourites") { renderList(); renderFavStage(); }
   else {
     var start = state.lessonId && lesson(state.lessonId) ? state.lessonId : (lessonsOf(state.group)[0] || {}).id;
     var lastSect = null;
