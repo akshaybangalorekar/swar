@@ -12,7 +12,7 @@
 # Needs two repository secrets, added once at
 #   github.com/akshaybangalorekar/riyaz/settings/secrets/actions
 #     CLOUDFLARE_API_TOKEN   - from the "Edit Cloudflare Workers" template
-#     CLOUDFLARE_ACCOUNT_ID  - the account id in the Cloudflare dashboard URL
+# (the account id is written into the file below - it is an identifier, not a secret)
 
 name: Deploy to Cloudflare
 
@@ -40,22 +40,21 @@ jobs:
       - name: Check the token is present
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is empty. Add it at Settings > Secrets and variables > Actions."
+            echo "::error::CLOUDFLARE_API_TOKEN is empty. Add it at Settings > Secrets and variables > Actions, on the Secrets tab (not Variables)."
             exit 1
           fi
-          if [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
-            echo "::error::CLOUDFLARE_ACCOUNT_ID is empty. It is the hex string in the Cloudflare dashboard URL."
-            exit 1
-          fi
-          echo "Both secrets are present (token ${#CLOUDFLARE_API_TOKEN} characters, account ${#CLOUDFLARE_ACCOUNT_ID} characters)."
+          echo "Token present (${#CLOUDFLARE_API_TOKEN} characters), account ${CLOUDFLARE_ACCOUNT_ID}."
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Deploy with wrangler
         run: npx --yes wrangler@4 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # The account id is not a secret: it is the identifier in every Cloudflare dashboard
+          # URL. Keeping it here rather than in a repository secret removes a step that kept
+          # going wrong - a secret that was never added, or added on the Variables tab, reads as
+          # empty and looks exactly like a bad token.
+          CLOUDFLARE_ACCOUNT_ID: aac7fa71fd9de8df23806d32c729756f
 
 # triggered: verify the deploy once CLOUDFLARE_ACCOUNT_ID is in place
