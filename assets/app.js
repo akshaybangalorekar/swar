@@ -45,7 +45,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.6.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.7.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2903,6 +2903,29 @@
       'fill="none" aria-hidden="true" focusable="false">' + body + "</svg>";
   }
 
+
+  /* Does anything on this page have a time?
+     A play button, and -5/+5, promise to move around inside a recording. On a page where no
+     line has a time there is nothing to move to: pressing play only produced "no time set".
+     So the transport controls are shown only where there is something to transport. The clock
+     stays, because it is how the first time gets set. */
+  function pageHasOffsets(l) {
+    if (!l) return false;
+    var idx = [];
+    try {
+      if (l.group === "Raag" && state.raagSect) {
+        var p = raagSectParts(l, state.raagSect);
+        idx = (p && p.lines) || [];
+      } else {
+        idx = (l.lines || []).map(function (_, i) { return i; });
+      }
+    } catch (e) { idx = (l.lines || []).map(function (_, i) { return i; }); }
+    for (var i = 0; i < idx.length; i++) {
+      try { if (offsetForLine(l, idx[i])) return true; } catch (e) {}
+    }
+    return false;
+  }
+
   function renderStage(l) {
     state.editMode = editingNow();
     state._lastStage = l;
@@ -3596,7 +3619,8 @@
          favourite already starts that line, so the button would only repeat it. On the
          lesson's own page the button stays. */
       var fromFav = state.group === "Favourites";
-      if (!curIsVideo && !fromFav) {
+      var timed = pageHasOffsets(l);
+      if (!curIsVideo && !fromFav && timed) {
         var bw = document.createElement("button");
         bw.className = "ln-btn sk5"; bw.type = "button"; bw.textContent = "\u22125";
         bw.title = "Back 5 seconds";
@@ -4488,18 +4512,22 @@
         ot.title = "This part's offset";
         bctl.appendChild(ot);
       }
+      var bTimed = pageHasOffsets(l);
       var bb = document.createElement("button");
       bb.className = "ln-btn sk5"; bb.type = "button"; bb.textContent = "\u22125";
+      if (!bTimed) bb.style.display = "none";
       bb.title = "Back 5 seconds";
       bb.onclick = function () { skipLine(-5); };
       bctl.appendChild(bb);
       var bf = document.createElement("button");
-      bf.className = "ln-btn sk5"; bf.type = "button"; bf.textContent = "+5";
+      if (!bTimed) bf.style.display = "none";
+bf.className = "ln-btn sk5"; bf.type = "button"; bf.textContent = "+5";
       bf.title = "Forward 5 seconds";
       bf.onclick = function () { skipLine(5); };
       bctl.appendChild(bf);
       var bp = document.createElement("button");
-      bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
+      if (!bTimed) bp.style.display = "none";
+bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       bp.title = "Play or pause this part";
       bp.onclick = function () { toggleLine(li); };
       state.lineBtns[li] = bp;
