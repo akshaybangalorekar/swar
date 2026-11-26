@@ -15,3 +15,5 @@ migrations
 
 # the deploy config itself
 wrangler.toml
+
+# triggered: verify the deploy after excluding .git
