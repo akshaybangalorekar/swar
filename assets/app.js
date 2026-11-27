@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.18.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.18.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3268,6 +3268,10 @@
      --------------------------------------------------------------------------- */
   function sectWritten(l) {
     if (!(l.group === "Raag" && state.raagSect)) return true;
+    /* The बंदिश page is an INDEX of bandishes, not notation, so it has no lines of its own -
+       treating that as "nothing written" put the banner on the one page that always has
+       something on it. A bandish SUB page ("bandish:2") is notation and is checked normally. */
+    if (state.raagSect === "bandish") return true;
     var p = raagSectParts(l, state.raagSect);
     if (!p.lines.length) return false;
     /* raagSectParts returns INDICES, not line objects. Reading .text off a number gave
