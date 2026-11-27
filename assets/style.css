@@ -1963,6 +1963,16 @@ body::before, body::after { background: none !important; }
    collides with the line above or the one below.
    ============================================================================ */
 .sk-sw.kan-below{padding-top:0 !important; padding-bottom:30px}
-.sk-sw .kan.below{top:auto; bottom:2px; padding-bottom:0; padding-top:6px}
 .bnd-swar .sk-sw.kan-below, .bnd-lyr .sk-sw.kan-below{padding-top:0 !important; padding-bottom:26px}
-.bnd-swar .sk-sw .kan.below, .bnd-lyr .sk-sw .kan.below{bottom:0}
+
+/* These selectors carry as many classes as the rules that put the kan on top
+   (.sk-notation .bnd-lyr .sk-sw .kan has four), or they lose the cascade and the
+   below-note jumps back above the swar inside a grid. */
+.sk-sw .kan.below,
+.sk-notation .sk-sw .kan.below,
+.bnd-swar .sk-sw .kan.below,
+.bnd-lyr .sk-sw .kan.below,
+.sk-notation .bnd-swar .sk-sw .kan.below,
+.sk-notation .bnd-lyr .sk-sw .kan.below{
+  top:auto; bottom:0; padding-bottom:0; padding-top:5px;
+}
