@@ -1,0 +1,66 @@
+# -*- coding: utf-8 -*-
+import io, json, subprocess, re, html as H, os, sys
+
+APP = '/scratch/work/bv/index.html'
+SEED = ('<script>try{localStorage.clear();'
+        'localStorage.setItem("sk_gh_token","test-token");'
+        'localStorage.setItem("sk_can_edit","%s");'
+        'localStorage.setItem("sk_seen","1");'
+        'localStorage.setItem("sk_group","%s");'
+        'localStorage.setItem("sk_lesson","%s");'
+        'localStorage.setItem("sk_sect","%s");'
+        'localStorage.setItem("sk_last_push", String(Date.now()));'
+        'localStorage.setItem("sk_shared_marks", %s);'
+        'localStorage.setItem("sk_shared_at","1");'
+        'localStorage.setItem("sk_edits", %s);'
+        'localStorage.setItem("sk_manch", %s);'
+        'localStorage.removeItem("sk_theme");'
+        'window.__ERR=[];'
+        'window.onerror=function(m,s2,l){window.__ERR.push(m+" @"+l);};'
+        '}catch(e){}</script>\n')
+
+HELPERS = r"""
+<script>
+window.__R = [];
+function chk(name, fn){
+  try { var v = fn(); window.__R.push((v === true || v === undefined) ? ('PASS  ' + name)
+        : ('FAIL  ' + name + '  -> ' + v)); }
+  catch (e) { window.__R.push('FAIL  ' + name + '  -> threw: ' + (e && e.message)); }
+}
+function $(s){ return document.querySelector(s); }
+function $$(s){ return [].slice.call(document.querySelectorAll(s)); }
+function txt(s){ var e=$(s); return e? e.textContent.trim() : ''; }
+function has(s){ return !!$(s); }
+function n(s){ return $$(s).length; }
+function tabs(){ return $$('.sk-tab').map(function(b){return b.textContent.trim();}); }
+function tabTo(name){ var b=$$('.sk-tab').filter(function(x){return x.textContent.trim()===name;})[0]; if(b) b.click(); return !!b; }
+function expandAll(){ $$('summary,.grp-h').forEach(function(h){ try{h.click();}catch(e){} }); }
+function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R)); }
+</script>
+"""
+
+def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000, marks=None, edits=True):
+    s = io.open(APP, encoding='utf-8').read()
+    mk = marks if marks is not None else json.load(open('/scratch/work/bv/marks.json', encoding='utf-8'))
+    ed = json.load(open('/scratch/work/bv/edits.json', encoding='utf-8')) if edits else {}
+    mc = json.load(open('/scratch/work/bv/manch.json', encoding='utf-8'))
+    seed = SEED % ('1' if edit else '0', group, lesson, sect,
+                   json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)))
+    s = s.replace('<script src="assets/data.js', seed + '<script src="assets/data.js', 1)
+    i = s.index('</body>')
+    page = s[:i] + HELPERS + '<script>\nsetTimeout(function(){ try{\n' + body + '\n}catch(e){ window.__R.push("FAIL  scenario threw -> "+(e&&e.message)); } done(); }, 5000);\n</script>' + s[i:]
+    p = '/scratch/work/bv/__qa.html'
+    io.open(p,'w',encoding='utf-8').write(page)
+    out = subprocess.run(['chromium','--headless=new','--disable-gpu','--no-sandbox',
+        '--allow-file-access-from-files','--hide-scrollbars','--virtual-time-budget=%d'%budget,
+        '--window-size=1400,900','--dump-dom','file://'+p],
+        capture_output=True, text=True, timeout=200).stdout
+    m = re.search(r'data-qa="(.*?)"', out, re.S)
+    if not m:
+        return ['FAIL  page produced no result (did not boot)']
+    return json.loads(H.unescape(m.group(1)))
+
+def report(title, lines):
+    print("\n=== %s ===" % title)
+    for l in lines: print("  " + l)
+    return sum(1 for l in lines if l.startswith('PASS')), sum(1 for l in lines if l.startswith('FAIL'))

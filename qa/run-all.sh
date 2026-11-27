@@ -1,0 +1,21 @@
+#!/bin/sh
+# Full regression suite. Each scenario drives the real UI in a headless browser and reports
+# PASS or FAIL per check, so a feature is never called working on a description alone.
+#
+#   sh qa/run-all.sh
+#
+# Needs chromium on PATH and a checkout with assets/ beside the generated page - the harness
+# writes its page into the repo root for exactly that reason.
+set -e
+cd "$(dirname "$0")/.."
+TOTAL_P=0; TOTAL_F=0
+for t in qa/t1.py qa/t2.py qa/t3.py qa/t4.py; do
+  OUT=$(python3 "$t" 2>&1)
+  echo "$OUT" | grep -E '^=== |^  (PASS|FAIL)' || true
+  S=$(echo "$OUT" | grep SUBTOTAL | tail -1)
+  P=$(echo "$S" | sed -n 's/.*pass=\([0-9]*\).*/\1/p'); F=$(echo "$S" | sed -n 's/.*fail=\([0-9]*\).*/\1/p')
+  TOTAL_P=$((TOTAL_P + ${P:-0})); TOTAL_F=$((TOTAL_F + ${F:-0}))
+done
+echo
+echo "TOTAL pass=$TOTAL_P fail=$TOTAL_F"
+[ "$TOTAL_F" -eq 0 ] || exit 1

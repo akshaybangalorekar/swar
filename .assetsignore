@@ -17,3 +17,4 @@ migrations
 wrangler.toml
 
 # triggered: verify the deploy after excluding .git
+qa
