@@ -33,6 +33,7 @@
    "t": "सा ~ग(म) म(प) प | म प ~ग(म) ~ग(म) म प | {प म ~ग म प ~ध} | प | नी ध(नी) प | प ~ग म | ~ग म रे(ग) | सा "
   },
   "10": {
+   "label": "Bandish महादेव महेश्वर (Sthayi)",
    "b": {
     "0": {
      "swar": [
@@ -187,10 +188,9 @@
      ]
     }
    },
-   "label": "Bandish महादेव महेश्वर (Sthayi)"
+   "at": 1795783117098
   },
   "11": {
-   "label": "Bandish महादेव महेश्वर (Antara)",
    "b": {
     "0": {
      "swar": [
@@ -383,7 +383,7 @@
      ]
     }
    },
-   "at": 1795773708734
+   "label": "Bandish महादेव महेश्वर (Antara)"
   },
   "12": {
    "t": "सा ~ग म ध | ~प म ~ग म | ~रे ~रे सा सा | ~रे सा"
@@ -1176,9 +1176,18 @@
    "label": "Mukt Aalap 10",
    "sect": "mukt"
   },
-  "1003": {},
-  "1004": {},
-  "1005": {},
+  "1003": {
+   "del": true,
+   "at": 1795783117097
+  },
+  "1004": {
+   "del": true,
+   "at": 1795783117098
+  },
+  "1005": {
+   "del": true,
+   "at": 1795783117099
+  },
   "1006": {
    "t": "",
    "label": "Bandish करण मोरि लागी (Sthayi)",
@@ -1355,6 +1364,7 @@
    "at": 1792839714012
   },
   "17": {
+   "label": "Bandish सखी मोरी (Sthayi)",
    "b": {
     "0": {
      "swar": [
@@ -1409,9 +1419,10 @@
      ]
     }
    },
-   "label": "Bandish सखी मोरी (Sthayi)"
+   "at": 1795783117095
   },
   "18": {
+   "label": "Bandish सखी मोरी (Antara)",
    "b": {
     "0": {
      "swar": [
@@ -1492,7 +1503,10 @@
      ]
     }
    },
-   "label": "Bandish सखी मोरी (Antara)"
+   "bd": {
+    "rows": 3
+   },
+   "at": 1795774661220
   },
   "19": {
    "t": "sa -- | _dha -- sa | ma -- | re -- sa",
@@ -1505,40 +1519,35 @@
      ],
      "lyric": []
     }
-   },
-   "at": 1795780116440
+   }
   },
   "21": {
    "t": "sa re | _dha -- sa | ma -- | re -- sa",
    "at": 1795780137390
   },
   "22": {
-   "t": "sa re | ma -- pa | ma -- | re re sa ",
-   "at": 1795780173190
+   "t": "sa re | ma -- pa | ma -- | re re sa "
   },
   "23": {
    "t": "re -- | ma -- pa | dha pa | ma re sa",
    "at": 1795780208290
   },
   "24": {
-   "t": "re ma | pa dha pa | dha pa | ma re sa",
-   "at": 1795780257741
+   "t": "re ma | pa dha pa | dha pa | ma re sa"
   },
   "25": {
    "t": "re -- | ma -- pa | {dha sa} {dha pa} | ma re sa",
    "at": 1795780347994
   },
   "26": {
-   "t": "sa -- | re ma pa | {sa sa } {dha pa} | ma re pa",
-   "at": 1795780444874
+   "t": "sa -- | re ma pa | {sa sa } {dha pa} | ma re pa"
   },
   "27": {
    "t": "ma -- | pa -- dha | sa sa | dha -- pa",
    "at": 1795780631626
   },
   "28": {
-   "t": "pa dha | sa -- dha | ma pa | dha -- pa",
-   "at": 1795780597057
+   "t": "pa dha | sa -- dha | ma pa | dha -- pa"
   },
   "29": {
    "t": "sa dha | sa dha pa | re ma | {re ma} {pa dha} pa",
@@ -1549,18 +1558,24 @@
    "at": 1795783508557
   },
   "31": {
-   "t": "pa ni ~dha pa | ga ma {nidha} pa | pa _dha _ni sa | ~ni ~dha ^pacha vadana"
+   "t": "pa ni ~dha pa | ga ma {nidha} pa | pa _dha _ni sa | ~ni ~dha ^pacha vadana",
+   "at": 1795784163168
   },
   "32": {
    "t": "ni dha pa pa | {gama} {padha} {nidha} pa | pa dha ni {sani} | {sani} ~dha ^pacha vadana",
    "at": 1795784147722
   },
   "33": {
-   "t": "sa _re _ga pa | dha ni dha pa | {padha} {nisa} {resa} {nidha} | {sani} ~dha ^pacha vadana"
+   "t": "sa _re _ga pa | dha ni dha pa | {padha} {nisa} {resa} {nidha} | {sani} ~dha ^pacha vadana",
+   "at": 1795784124400
   },
   "34": {
    "t": "~ga pa ~dha sa | ~re ^~ga ~re sa | {sa_ni} {resa} {_ga_re} sa | ~ni ~dha ^pacha vadana",
    "at": 1795784185869
+  },
+  "35": {
+   "t": "sa ~re ~ga pa | dha sa _re sa | {^_re^_ga} {^_re^_ga} ^_re sa | dha dha ^pa",
+   "at": 1795807861054
   },
   "54": {
    "b": {
@@ -1804,19 +1819,58 @@
     }
    }
   },
-  "1000": {},
-  "1001": {},
-  "1002": {},
-  "1003": {},
-  "1004": {},
-  "1005": {},
-  "1006": {},
-  "1007": {},
-  "1008": {},
-  "1009": {},
-  "1010": {},
-  "1011": {},
-  "1012": {},
+  "1000": {
+   "del": true,
+   "at": 1795783117088
+  },
+  "1001": {
+   "del": true,
+   "at": 1795783117088
+  },
+  "1002": {
+   "del": true,
+   "at": 1795783117089
+  },
+  "1003": {
+   "del": true,
+   "at": 1795783117090
+  },
+  "1004": {
+   "del": true,
+   "at": 1795783117090
+  },
+  "1005": {
+   "del": true,
+   "at": 1795783117091
+  },
+  "1006": {
+   "del": true,
+   "at": 1795783117092
+  },
+  "1007": {
+   "del": true,
+   "at": 1795783117092
+  },
+  "1008": {
+   "del": true,
+   "at": 1795783117093
+  },
+  "1009": {
+   "del": true,
+   "at": 1795783117094
+  },
+  "1010": {
+   "del": true,
+   "at": 1795783117095
+  },
+  "1011": {
+   "del": true,
+   "at": 1795783117095
+  },
+  "1012": {
+   "del": true,
+   "at": 1795783117096
+  },
   "1013": {
    "t": "ma pa | dha dha sa | {sa sa} {dha pa} | {re ma} {re ma} | {pa dha}",
    "label": "Sthayi Laikari 11",
@@ -1838,12 +1892,14 @@
   "1016": {
    "t": "sa dha | saare saasaa {dha pa} | ma pa | mapa dhasa dhapa",
    "label": "Sthayi Laikari 14",
-   "sect": "laikari"
+   "sect": "laikari",
+   "at": 1795783262414
   },
   "1017": {
    "t": "mare pama | dhapa dhasaa dhapa | ma pa | saasaa dhapa mama",
    "label": "Sthayi Laikari 15",
-   "sect": "laikari"
+   "sect": "laikari",
+   "at": 1795783363538
   }
  },
  "rg_bhimpalasi": {
@@ -1887,8 +1943,12 @@
       ""
      ]
     }
-   }
+   },
+   "at": 1795783115043
   },
-  "1000": {}
+  "1000": {
+   "del": true,
+   "at": 1795783115043
+  }
  }
 }
