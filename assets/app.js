@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.12.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.13.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2891,6 +2891,7 @@
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
     try { html += syncStaleBanner(); } catch (e) {}
     try { html += audioBanner(l); } catch (e) {}
+    try { html += pageTaalBar(l); } catch (e) {}
 
     // media tabs — an alankar page shows no Komal/Shuddha tabs (the rail picks those)
     /* The tabs are taken from the same list the page itself uses to find a section's
@@ -2975,8 +2976,13 @@
           if (added > 0) setTimeout(function () { renderStage(l); }, 1200);
         });
       };
+
       inp.click();
     };
+
+    /* the taal of this whole page - a grid is meaningless without it */
+    var pt = $("#pageTaal");
+    if (pt) pt.onchange = function () { setPageTaal(l, pt.value); };
 
     // wire media tabs
     Array.prototype.forEach.call(s.querySelectorAll(".sk-mtab"), function (b) {
@@ -3492,6 +3498,72 @@
     });
     applyAdds(); renderList(); renderStage(l);
     mkMsg("Taal set to " + taalName + " \u2014 " + m + " matras.");
+  }
+
+
+  /* ---------- the taal of a whole page ----------
+     A तान page and a बंदिश sub-page are grids, and a grid is meaningless without its taal. The
+     taal is chosen on the page itself, and every grid on that page is reshaped to it, so the
+     swar can then be written into the right number of matras. A new raag starts in तीन ताल and
+     is corrected here in one go rather than line by line. */
+  function gridLinesForPage(l) {
+    var out = [];
+    if (!l) return out;
+    var sect = state.raagSect || "";
+    (l.lines || []).forEach(function (ln, i) {
+      if (!ln || !ln.bandish) return;
+      if (sect && lineSection(l, ln.label) !== sect) return;
+      out.push({ li: i, key: (typeof ln.idx === "number") ? String(ln.idx) : String(i), line: ln });
+    });
+    return out;
+  }
+  function pageTaalOf(l) {
+    var ls = gridLinesForPage(l);
+    for (var i = 0; i < ls.length; i++) {
+      var b = ls[i].line.bandish;
+      if (b && b.taal) return b.taal;
+    }
+    return "";
+  }
+  function setPageTaal(l, taalName) {
+    var t = taalByName(taalName);
+    if (!t) return;
+    var ls = gridLinesForPage(l);
+    if (!ls.length) return;
+    var m = t.m, v = t.v.slice();
+    pushHistory("set the taal of this page to " + taalName);
+    histQuiet(function () {
+      ls.forEach(function (x) {
+        var cur = (state.edits[l.id] || {})[x.key] || {};
+        var row = (cur.b && cur.b["0"]) ? cur.b["0"]
+                : (x.line.bandish && x.line.bandish.rows && x.line.bandish.rows[0]) || {};
+        var sw = (row.swar || []).slice(0, m), ly = (row.lyric || []).slice(0, m);
+        while (sw.length < m) sw.push("-");
+        while (ly.length < m) ly.push("");
+        setLineEdit(l.id, x.key, {
+          bd: { taal: taalName, matras: m, vibhag: v.slice() },
+          b: { "0": { swar: sw, lyric: ly } }
+        });
+      });
+    });
+    applyAdds(); renderList(); renderStage(l);
+    mkMsg("This page is now in " + taalName + " \u2014 " + m + " matras.");
+  }
+
+  /* The control itself, shown above a page whose lines are grids. */
+  function pageTaalBar(l) {
+    if (!state.canEdit) return "";
+    if (!l || l.group !== "Raag") return "";
+    var ls = gridLinesForPage(l);
+    if (!ls.length) return "";
+    var curRaw = pageTaalOf(l);
+    var curT = curRaw ? taalByName(curRaw) : null;
+    var cur = curT ? curT.n : curRaw;
+    return '<div class="sk-taalbar">' +
+      '<label class="sk-taalbar-l" for="pageTaal">\u0924\u093e\u0932</label>' +
+      '<select id="pageTaal" class="sk-taalbar-s">' + taalOptions(cur) + '</select>' +
+      '<span class="sk-taalbar-n">' + ls.length + (ls.length > 1 ? " lines" : " line") +
+      ' \u00b7 changes every grid on this page</span></div>';
   }
 
   function bandishIndex(l) {

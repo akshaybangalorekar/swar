@@ -1667,3 +1667,22 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
   .bndx-td-t{width:130px}
   .bndx-t th,.bndx-t td{padding:6px 6px}
 }
+
+/* The taal of a page: a grid is meaningless without it, so it sits above the grids and applies
+   to all of them at once. Editing only - choosing a taal reshapes the page. */
+.sk-taalbar{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin:10px 0 4px; padding:8px 12px;
+  background:var(--panel2); border:1px solid var(--line); border-radius:8px;
+}
+.sk-taalbar-l{
+  font-family:var(--font-m,inherit); font-size:11px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--faint); font-weight:600;
+}
+.sk-taalbar-s{
+  font:inherit; font-size:13.5px; color:var(--ink);
+  background:var(--panel); border:1px solid var(--line2); border-radius:6px;
+  padding:4px 8px; cursor:pointer; min-width:150px;
+}
+.sk-taalbar-s:hover{border-color:var(--saffron)}
+.sk-taalbar-n{font-size:12.5px; color:var(--faint)}
