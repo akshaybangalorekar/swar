@@ -1,4 +1,35 @@
 {
- "at": 0,
- "list": []
+ "at": 1795771494552,
+ "list": [
+  {
+   "id": "sd1",
+   "head": "om kar",
+   "note": "warm up the voice"
+  },
+  {
+   "id": "sd2",
+   "head": "आरोह · अवरोह",
+   "note": "the raag, in tune"
+  },
+  {
+   "id": "sd3",
+   "head": "मुक्त आलाप",
+   "note": "let it unfold"
+  },
+  {
+   "id": "sd4",
+   "head": "लयकारी",
+   "note": "stay with the taal"
+  },
+  {
+   "id": "sd5",
+   "head": "तान",
+   "note": "speed, and land on sam"
+  },
+  {
+   "id": "sd6",
+   "head": "बंदिश",
+   "note": "the composition"
+  }
+ ]
 }
