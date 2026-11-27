@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.17.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.18.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3259,6 +3259,43 @@
 
 
 
+  /* ---------------------------------------------------------------------------
+     IS THIS PAGE WRITTEN YET?
+
+     दुर्गा and भीमपलसी were given लयकारी and तान pages before the guru taught them, so they are
+     empty by design. Empty is a real state, not a fault - but a page of bare labels reads as
+     broken, so it says which it is.
+     --------------------------------------------------------------------------- */
+  function sectWritten(l) {
+    if (!(l.group === "Raag" && state.raagSect)) return true;
+    var p = raagSectParts(l, state.raagSect);
+    if (!p.lines.length) return false;
+    /* raagSectParts returns INDICES, not line objects. Reading .text off a number gave
+       undefined for every line, so every page was declared unwritten - including भैरवी's
+       लयकारी, which is fully written. */
+    return p.lines.map(function (i) { return l.lines[i] || {}; }).some(function (ln) {
+      if (ln.bandish) {
+        var rows = ln.bandish.rows || [];
+        return rows.some(function (r) {
+          return (r.swar || []).some(function (x) {
+            var t = String(x || "").replace(/\s+/g, "");
+            return t && t !== "-" && t !== "--";
+          });
+        });
+      }
+      return (ln.text || "").trim().length > 0;
+    });
+  }
+  function notWrittenBanner(l) {
+    if (sectWritten(l)) return "";
+    return '<div class="sk-notyetbar">' +
+      '<b>Not written yet</b> \u2014 ' +
+      (state.canEdit
+        ? "switch to the pencil on a line and write it in."
+        : "the guru has not taught this page yet. Switch editing on in Settings to write it.") +
+      "</div>";
+  }
+
   function renderStage(l) {
     state.editMode = editingNow();
     state._lastStage = l;
@@ -3295,6 +3332,7 @@
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
     try { html += syncStaleBanner(); } catch (e) {}
     try { html += audioBanner(l); } catch (e) {}
+    try { html += notWrittenBanner(l); } catch (e) {}
     try { html += pageTaalBar(l); } catch (e) {}
 
     // media tabs — an alankar page shows no Komal/Shuddha tabs (the rail picks those)
@@ -4251,6 +4289,17 @@
           if ((tk.mkClose || tk.mdClose) && mk) mk = null;   // the last swar of the group is inside it
         } else if ((tk.mkClose || tk.mdClose) && mk) { mk = null; }
       });
+      /* A line with nothing written on it used to show its label and then blank space - which
+         reads as "the content has gone missing". A page the guru has not taught yet is a normal
+         state, so say so plainly instead. */
+      if (!run.textContent.replace(/\u2014/g, "").trim()) {
+        var notYet = document.createElement("span");
+        notYet.className = "sk-notyet";
+        notYet.textContent = state.canEdit
+          ? "not written yet \u2014 press the pencil to write it"
+          : "not written yet";
+        run.appendChild(notYet);
+      }
       box.appendChild(row);
       if (lineEditOpen(l, li)) box.appendChild(notationEditor(l, li));
     });
