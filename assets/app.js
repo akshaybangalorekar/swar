@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.30.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.31.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3609,7 +3609,9 @@
     b.type = "button"; b.className = "grp-h" + (open ? " open" : "");
     b.innerHTML = '<span class="grp-car">' + (open ? ico("chevD") : ico("chevR")) + "</span>" +
       "<span>" + esc(g) + " " + esc(raagSectLabel(state.raagSect)) + "</span>" +
-      '<span class="grp-n">' + n + "</span>";
+      /* no count on the heading - the number of lines is not something you act on, and it
+         took a column away from the card. */
+      "";
     b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
     /* No "Edit" button on the heading. Every line under it already has its own pencil, so a
        second one here was a third way to start editing - the Settings switch, this, and the
@@ -4159,7 +4161,11 @@
            so the line's own English label is not repeated inside */
         /* a bandish part and a merged तान row both say which they are in their own place,
            so the line's label is not repeated above the grid */
-        if (/^bandish:/.test(secKey || "") || tanaRowOf(l, li) !== null) lb.style.display = "none";
+        /* A heading that already says Sthayi or Antara makes the line label redundant, and on a
+           phone that column was eating a third of the card. This covered a bandish sub page and a
+           merged tana row; a kanth song has the same headings but no "bandish:" section key, so
+           its English label still showed. */
+        if (/^bandish:/.test(secKey || "") || tanaRowOf(l, li) !== null || (useGroups && grp)) lb.style.display = "none";
         row.appendChild(lb);
       }
       if (l.group === "Taal") {           // a taal gets its own lane: marks, matra numbers, bols
