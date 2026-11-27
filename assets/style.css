@@ -52,7 +52,7 @@ html[data-theme="light"] .sk-editbtn.on{ color:var(--on-accent) }
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;padding:0;background:var(--bg)}
 body{
-  font-family:'Noto Sans Devanagari','Baloo 2',system-ui,-apple-system,sans-serif;
+  font-family:"Noto Sans Devanagari","Baloo 2",system-ui,-apple-system,sans-serif;
   background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
   overflow-x:hidden; min-height:100vh; min-height:100dvh;
   -webkit-tap-highlight-color:rgba(232,166,62,.25);
@@ -69,7 +69,7 @@ body{
 }
 .sk-brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--head-ink);min-height:44px}
 .sk-logo{font-size:21px}
-.sk-title{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:21px;letter-spacing:.3px}
+.sk-title{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:21px;letter-spacing:.3px}
 .sk-guru{font-size:13px;opacity:.9;flex:1 1 100%;order:3}
 @media(min-width:620px){.sk-guru{flex:0 1 auto;order:0;font-size:14px}}
 
@@ -80,7 +80,7 @@ body{
   font:inherit; font-size:13px; padding:6px 11px; border-radius:9px; cursor:pointer; min-height:36px;
 }
 .sk-editbtn.on{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron); font-weight:700}
-.sk-stoprow{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+
 
 .bnd{
   margin:10px 0 4px; padding:10px 12px 12px; border:1px solid var(--line); border-radius:12px;
@@ -141,7 +141,7 @@ body{
 .ed-btn.ghost{background:transparent; color:var(--saffron)}
 .ed-tip{display:block; flex:1 1 100%; font-size:12.5px; color:var(--dim); line-height:1.55; margin-top:2px}
 .ed-tip-lead{color:var(--ink); margin-bottom:7px}
-.ed-tip-h{color:var(--saffron); font-weight:700; margin-bottom:5px}
+
 .ed-tip-line{margin-bottom:4px}
 .ed-tip code{background:var(--bg2); border:1px solid var(--line); border-radius:5px; padding:1px 5px;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--saffron)}
@@ -161,9 +161,9 @@ body{
 .bnd-swar .sk-sw.kan-host{padding-top:32px}
 .bnd-swar .sk-sw .kan{font-size:13.5px}
 .sk-sw .kan.komal{text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:2px}
-.sk-sw .kan.oct1::after{content:"\2022"; position:absolute; left:50%; transform:translateX(-50%);
+.sk-sw .kan.oct1::after{content:"•"; position:absolute; left:50%; transform:translateX(-50%);
   top:-9px; font-size:.62em; line-height:1}
-.sk-sw .kan.octm::before{content:"\2022"; position:absolute; left:50%; transform:translateX(-50%);
+.sk-sw .kan.octm::before{content:"•"; position:absolute; left:50%; transform:translateX(-50%);
   bottom:0; font-size:.62em; line-height:1}
 
 /* a note telling you which lines want a second look */
@@ -174,18 +174,14 @@ body{
 .bnd-review b{color:var(--saffron)}
 
 /* the three mark buttons in the editor */
-.ed-tools{display:inline-flex; gap:6px; flex-wrap:wrap}
+
 
 
 
 /* the swar pad in the editor */
-.ed-swarrow{flex:1 1 100%}
-.ed-sw{
-  border:1px solid var(--line); background:var(--bg2); color:var(--ink);
-  font:inherit; font-size:17px; font-weight:700; padding:6px 12px; border-radius:9px;
-  cursor:pointer; min-height:44px; min-width:48px; line-height:1;
-}
-.ed-sw:active{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron)}
+
+
+
 .ed-sw.alt{color:var(--saffron); font-size:15px; min-width:42px}
 
 
@@ -212,7 +208,7 @@ body{
 
 /* ---------- shruti: the 22 microtones ---------- */
 .sk-banner.shruti{background:var(--panel);border-bottom:2px solid var(--saffron)}
-.shr-head{font-family:'Baloo 2',sans-serif;font-size:20px;font-weight:800;color:var(--saffron);margin-bottom:8px}
+.shr-head{font-family:"Baloo 2",sans-serif;font-size:20px;font-weight:800;color:var(--saffron);margin-bottom:8px}
 .shr-intro{color:var(--dim);font-size:13.5px;line-height:1.65;margin-bottom:12px}
 .shr-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .shr-bar label{color:var(--ink);font-size:14px}
@@ -260,7 +256,7 @@ body{
 }
 .sk-tab{
   border:1px solid var(--line); background:var(--panel); color:var(--saffron);
-  font-family:'Baloo 2',sans-serif; font-weight:700; font-size:16px;
+  font-family:"Baloo 2",sans-serif; font-weight:700; font-size:16px;
   padding:10px 20px; min-height:44px; border-radius:999px; cursor:pointer; transition:.15s;
 }
 .sk-tab:active{transform:scale(.97)}
@@ -303,7 +299,7 @@ body{
 @media(max-width:520px){ .sk-stage{padding:14px 14px} }
 .sk-empty{text-align:center; color:var(--dim); padding:50px 10px; font-size:17px}
 .sk-dim{color:var(--dim)}
-.sk-h1{font-family:'Baloo 2',sans-serif; font-size:clamp(23px,6vw,31px); font-weight:800;
+.sk-h1{font-family:"Baloo 2",sans-serif; font-size:clamp(23px,6vw,31px); font-weight:800;
   color:var(--saffron); margin:0 0 2px; line-height:1.25}
 .sk-hsub{color:var(--dim); font-size:14px; margin-bottom:14px}
 
@@ -324,8 +320,7 @@ body{
 .sk-mtab.on{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron)}
 
 /* ---------- controls ---------- */
-.sk-controls{display:flex; align-items:center; gap:12px; flex-wrap:wrap;
-  background:var(--bg2); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+
 .sk-btn{
   border:1px solid var(--saffron); background:transparent; color:var(--saffron);
   font-family:inherit; font-weight:700; border-radius:10px; padding:11px 16px;
@@ -334,14 +329,14 @@ body{
 .sk-btn:active{transform:scale(.97)}
 .sk-btn.on{background:var(--saffron); color:var(--on-accent)}
 .sk-btn.tap{background:var(--gold); border-color:var(--gold); color:var(--on-accent)}
-.sk-ctl{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--dim); flex:1 1 210px; min-width:190px}
-.sk-ctl label{flex:0 0 auto; color:var(--ink)}
-.sk-ctl input[type=range]{flex:1 1 auto; min-width:110px; height:34px; accent-color:var(--saffron)}
-.sk-rate{font-variant-numeric:tabular-nums; flex:0 0 auto; color:var(--saffron); font-weight:600}
+
+
+
+
 @media(max-width:520px){
-  .sk-controls{gap:10px}
+  
   .sk-btn{flex:1 1 auto; text-align:center}
-  .sk-ctl{flex:1 1 100%}
+  
 }
 
 /* ---------- notation ---------- */
@@ -384,15 +379,12 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   padding:8px 10px;font-family:inherit;font-size:15px;min-height:42px;max-width:100%}
 
 /* ---- सुर पेटी ---- */
-.sp-bar,.tb-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-  background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 14px}
-.sp-lab,.tb-lab{color:var(--dim);font-size:15px;display:flex;align-items:center;gap:8px}
-.sp-note{color:var(--saffron);font-weight:700;margin-left:auto;font-size:15px}
-.sp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px}
-.sp-keys{position:relative;display:flex;height:190px;min-width:680px;
-  user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.sp-key{position:relative;display:flex;align-items:flex-end;justify-content:center;
-  padding-bottom:9px;cursor:pointer;font-weight:600;transition:background .05s}
+
+
+
+
+
+
 .sp-key.white{background:linear-gradient(#fdf8ef,#e7dac5);color:#3a2a1a;
   border:1px solid #c9b79c;border-radius:0 0 9px 9px;font-size:15px}
 .sp-key.white.on{background:linear-gradient(#ffd79a,#eeb058)}
@@ -404,23 +396,22 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sp-key .tivra{border-top:2px solid currentColor;padding-top:1px;line-height:1.05}
 .sp-key span.up::after{content:"•";font-size:.62em;vertical-align:super;margin-left:1px}
 .sp-key span.dn::after{content:"•";font-size:.62em;vertical-align:sub;margin-left:1px}
-.sp-hint{color:var(--dim);font-size:13px;margin-top:12px}
+
 
 /* ---- तबला ---- */
-.tb-now{font-size:20px;color:var(--saffron);font-weight:700;margin:4px 0 12px;min-height:28px}
-.tb-grid{display:flex;flex-direction:column;gap:8px}
-.tb-vibhag{display:flex;gap:6px;flex-wrap:wrap}
-.tb-cell{flex:1 1 0;min-width:62px;border:1px solid var(--line);border-radius:10px;
-  padding:8px 4px;background:var(--bg2);text-align:center;transition:background .1s,border-color .1s}
-.tb-cell .tb-num{display:block;font-size:11px;color:var(--dim);margin-bottom:2px}
-.tb-cell .tb-bol{display:block;font-size:17px;color:var(--ink);line-height:1.3}
+
+
+
+
+
+
 .tb-cell.sam{border-color:var(--saffron);box-shadow:inset 0 0 0 1px var(--saffron)}
 .tb-cell.khali .tb-bol{color:var(--dim)}
 .tb-cell.cur{background:var(--saffron);border-color:var(--saffron)}
 .tb-cell.cur .tb-bol,.tb-cell.cur .tb-num{color:var(--on-accent);font-weight:700}
-.tb-legend{display:flex;gap:16px;margin-top:14px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+
 .lg.sam{color:var(--saffron);font-weight:700}
-@media(max-width:520px){ .tb-cell{min-width:52px} .tb-cell .tb-bol{font-size:15px} }
+@media(max-width:520px){   }
 
 
 /* ============================================================================
@@ -452,10 +443,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .ln-btn.mark{color:var(--saffron)}   /* the accent, not the old gold */
 .sk-line.marked .ln-btn.mark{background:var(--saffron);color:var(--on-accent);border-color:var(--saffron)}
 .ln-time{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:2px}
-.ln-other{border:1px dashed var(--line);background:transparent;color:var(--dim);
-  font-family:inherit;font-size:11.5px;line-height:1.2;padding:3px 7px;border-radius:20px;
-  margin-left:3px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ln-other:hover,.ln-other:focus-visible{border-color:var(--saffron);color:var(--saffron)}
+
+
 .pl-hidden{display:none !important}
 .ln-note{font-size:11.5px;color:var(--saffron);margin-left:6px;font-style:italic}
 .sk-line.ln-flash{box-shadow:inset 0 0 0 1px var(--saffron)}
@@ -472,10 +461,9 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 @media(max-width:520px){ .ln-btn{width:38px;height:38px} .ln-ctl{margin-right:6px} }
 
 /* ---------- shared marks bar ---------- */
-.marks-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
-.mk-token{flex:1 1 240px;min-width:180px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);
-  border-radius:9px;padding:9px 11px;font-family:inherit;font-size:14px;min-height:42px}
-.mk-msg{color:var(--saffron);font-size:13px}
+
+
+
 
 /* ---------- compact audio player ---------- */
 .pl{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);
@@ -485,9 +473,9 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0}
 .pl-btn:active{transform:scale(.95)}
 .pl-btn.sm{width:40px;height:40px;border-radius:11px;font-size:12.5px;border-color:var(--line);color:var(--ink)}
-.pl-track{flex:1 1 auto;min-width:64px;height:34px;display:flex;align-items:center;cursor:pointer;touch-action:none}
-.pl-bar{position:relative;width:100%;height:8px;background:#3a2f27;border-radius:6px;overflow:hidden}
-.pl-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--saffron);border-radius:6px}
+
+
+
 .pl-time{flex:0 0 auto;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:76px;text-align:center}
 @media(max-width:430px){ .pl{gap:6px;padding:7px 8px}
   .pl-btn{width:42px;height:42px} .pl-btn.sm{width:36px;height:36px;font-size:11.5px}
@@ -503,7 +491,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-modal.on{display:flex}
 .sk-modal-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
   width:100%;max-width:520px;margin:auto 0}
-.set-h{font-family:'Baloo 2',sans-serif;font-size:22px;font-weight:800;color:var(--saffron);margin-bottom:12px}
+.set-h{font-family:"Baloo 2",sans-serif;font-size:22px;font-weight:800;color:var(--saffron);margin-bottom:12px}
 .set-lab{color:var(--dim);font-size:14px;margin-bottom:6px}
 .set-input{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--ink);
   border-radius:10px;padding:11px 12px;font-family:inherit;font-size:15px;min-height:44px;margin-bottom:12px}
@@ -525,26 +513,24 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-banner .set-actions{margin-bottom:8px}
 
 /* ---------- vadya (instruments) ---------- */
-.sk-vadya{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;
-  border:1px solid var(--saffron);background:transparent;color:var(--saffron);
-  font-family:'Baloo 2',sans-serif;font-weight:700;font-size:15px;cursor:pointer}
+
 .sk-vadya.on{background:var(--saffron);color:var(--on-accent)}
 .sk-banner.vadya{background:var(--panel);border-bottom:2px solid var(--saffron)}
-.v-head{font-family:'Baloo 2',sans-serif;font-size:20px;font-weight:800;color:var(--saffron);margin-bottom:10px}
-.v-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.v-card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px}
-.v-title{font-family:'Baloo 2',sans-serif;font-weight:700;color:var(--ink);font-size:16px;margin-bottom:8px}
-.v-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;color:var(--dim)}
-.v-row label{flex:0 0 auto;min-width:74px;color:var(--ink)}
+
+
+
+
+
+
 .v-sel{flex:1 1 auto;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
   border-radius:9px;padding:7px 9px;font-family:inherit;font-size:14px;min-height:38px;min-width:0}
-.v-row input[type=range]{flex:1 1 auto;min-width:80px;accent-color:var(--saffron)}
-.v-vol{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-top:4px}
-.v-vol input[type=range]{flex:1 1 auto;accent-color:var(--saffron)}
-.v-pct{color:var(--saffron);font-variant-numeric:tabular-nums;font-size:12.5px;min-width:56px;text-align:right}
-.v-note{color:var(--dim);font-size:12.5px;margin-top:10px}
-@media(max-width:430px){ .v-row label{min-width:64px} }
-.v-card-wide{grid-column:1 / -1}
+
+
+
+
+
+@media(max-width:430px){  }
+
 .sk-banner.vadya .sp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
 .sk-banner.vadya .sp-keys{position:relative;display:flex;min-width:660px;height:132px;
   background:#0e0b08;border-radius:10px;overflow:hidden;touch-action:manipulation;user-select:none}
@@ -623,11 +609,11 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-stoprow .sk-hint{margin:0}
 
 /* ---------- rail: big names, taal/raag typography ---------- */
-.sk-big{font-family:'Baloo 2',sans-serif; font-size:17px; font-weight:800; color:var(--ink);
+.sk-big{font-family:"Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
   letter-spacing:.2px}
 .sk-dash{color:var(--dim); margin:0 5px}
 .sk-small{font-size:12.5px; color:var(--dim)}
-.sk-sec-h.raag{font-family:'Baloo 2',sans-serif; font-size:17px; font-weight:800; color:var(--ink);
+.sk-sec-h.raag{font-family:"Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
   text-transform:none; letter-spacing:.2px; margin:4px 4px 7px}
 
 /* ---------- per-row stop button + sticky video ---------- */
@@ -640,8 +626,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   margin-left:9px; letter-spacing:.2px; white-space:nowrap; vertical-align:middle}
 /* the marks in that chip are read at 13px, where a 1.8 stroke goes thin: give them a touch
    more weight and a little more room so the headphones stay a headphone and not a smudge */
-.sk-file .ico{width:1.12em; height:1.12em; vertical-align:-0.16em}
-.sk-file .ico path, .sk-file .ico rect, .sk-file .ico circle{stroke-width:2.1}
+
+
 
 /* ---------- collapsible raag heading ---------- */
 .sk-sec-h.raag{display:flex; align-items:center; gap:6px; width:100%; text-align:left;
@@ -689,44 +675,41 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   font-family:inherit; padding:0 6px; flex:0 0 auto}
 .sun.on{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron)}
 .sun.rail{align-self:center}
-.sk-favbar{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px}
+
 .sk-favbar .sk-btn{min-height:34px; padding:0 12px; font-size:13px}
 .ln-btn.sunb{color:var(--dim)}
 .ln-btn.sunb.on{color:var(--saffron); border-color:var(--saffron)}
 
 /* ---------- Swar: hear what is being sung ---------- */
 .sk-banner.swar{background:#141b17;border-bottom:2px solid var(--saffron)}
-.sw-head{font-family:'Baloo 2',sans-serif;font-size:20px;font-weight:800;color:var(--saffron);margin-bottom:8px}
-.sw-intro{color:var(--dim);font-size:13.5px;line-height:1.65;margin-bottom:12px}
-.sw-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.sw-bar label{color:var(--ink);font-size:14px}
-.sw-on{border:1px solid var(--saffron);background:transparent;color:var(--saffron);font:inherit;
-  font-size:13.5px;font-weight:700;padding:8px 16px;border-radius:9px;cursor:pointer;min-height:40px}
+
+
+
+
+
 .sw-on.on{background:var(--saffron);color:var(--on-accent)}
-.sw-msg{color:var(--saffron);font-size:13px}
-.sw-stage{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.sw-now{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-height:56px}
-.sw-swar{font-size:40px;line-height:1.1;font-weight:700;color:var(--ink)}
-.sw-glyph{position:relative;display:inline-block;padding:8px 3px 9px}
+
+
+
+
+
 .sw-glyph.komal{border-bottom:3px solid currentColor}
 .sw-glyph.tivra{border-top:3px solid currentColor}
-.sw-glyph.taar::after{content:"";position:absolute;left:50%;top:0;width:5px;height:5px;border-radius:50%;
-  background:currentColor;transform:translateX(-50%)}
+
 .sw-glyph.mandra::after{content:"";position:absolute;left:50%;bottom:0;width:5px;height:5px;border-radius:50%;
   background:currentColor;transform:translateX(-50%)}
-.sw-flav{color:var(--saffron);font-size:14px;font-weight:600}
-.sw-tune{display:flex;align-items:baseline;gap:14px;margin-top:4px;flex-wrap:wrap}
-.sw-hz{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
-.sw-cents{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dim)}
+
+
+
+
 .sw-cents.good{color:#8fd18f}
 .sw-cents.near{color:var(--gold)}
 .sw-cents.off{color:#e08a6a}
-.sw-needle{position:relative;height:12px;margin:12px 0 6px;background:#2a2119;border-radius:7px;overflow:hidden}
-.sw-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--line);transform:translateX(-50%)}
-.sw-mark{position:absolute;top:1px;bottom:1px;width:12px;margin-left:-6px;border-radius:6px;
-  background:var(--saffron);transition:left .08s linear}
+
+
+
 .sw-mark.good{background:#8fd18f}
-.sw-hint{color:var(--dim);font-size:13px;min-height:18px}
+
 
 /* a murki over the small notes themselves — र({गरे}) — so the curve sits under the
    kan, not under the whole swar */
@@ -758,8 +741,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   color:var(--ink); display:flex; align-items:center; gap:7px}
 .hp-t::-webkit-details-marker{display:none}
 .hp-t::marker{content:""}
-.hp-t::before{content:"\25b8"; color:var(--saffron); font-size:11px; line-height:1}
-.hp-sec[open] > .hp-t::before{content:"\25be"}
+.hp-t::before{content:"▸"; color:var(--saffron); font-size:11px; line-height:1}
+.hp-sec[open] > .hp-t::before{content:"▾"}
 .hp-t-big{font-size:15px; color:var(--saffron); padding:8px 2px}
 .hp-b{font-size:13px; line-height:1.6; color:var(--dim); padding:0 2px 9px 18px}
 .hp-b code{background:var(--bg2); border:1px solid var(--line); border-radius:5px; padding:0 4px; color:var(--ink)}
@@ -776,8 +759,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-sw{position:relative}                                   /* so marks can sit on it */
 .sk-sw.tivra::before{content:""; position:absolute; left:3px; right:3px; top:-3px;
   height:2px; background:currentColor; border-radius:2px}
-.sk-sw.oct1.oct2::after{content:"\2022\2022"; letter-spacing:2px; top:-9px}   /* ati-tar */
-.sk-sw.octm.octm2::before{content:"\2022\2022"; letter-spacing:2px; bottom:-11px}  /* ati-mandra */
+.sk-sw.oct1.oct2::after{content:"••"; letter-spacing:2px; top:-9px}   /* ati-tar */
+.sk-sw.octm.octm2::before{content:"••"; letter-spacing:2px; bottom:-11px}  /* ati-mandra */
 .sk-sw.orn-host{padding-top:15px}
 .sk-sw .orn{position:absolute; left:50%; transform:translateX(-50%); top:-3px;
   font-size:10px; line-height:1; color:var(--saffron); white-space:nowrap; opacity:.95}
@@ -826,7 +809,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .bnd-lyr .bnd-cell.mk-e{border-bottom-right-radius:100% 12px}
 
 /* ---------- the lane labels: स्वर on the top line, बोल on the words ---------- */
-.bnd-rowb{display:flex; align-items:flex-end}
+
 .bnd-lab{font-size:10.5px; color:var(--dim); text-align:right; padding-right:6px;
   align-self:center; letter-spacing:.2px}
 .bnd-lab-gap{}   /* the gap column is the same width as the label, so rows line up */
@@ -838,8 +821,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   display:flex; align-items:center; gap:7px; padding:2px 0}
 .set-prompt-s::-webkit-details-marker{display:none}
 .set-prompt-s::marker{content:""}
-.set-prompt-s::before{content:"\25b8"; font-size:11px; line-height:1}
-.set-prompt[open] > .set-prompt-s::before{content:"\25be"}
+.set-prompt-s::before{content:"▸"; font-size:11px; line-height:1}
+.set-prompt[open] > .set-prompt-s::before{content:"▾"}
 .set-prompt-b{margin-top:9px}
 .set-prompt-ta{width:100%; min-height:170px; max-height:320px; font-family:inherit; font-size:12px;
   line-height:1.5; color:var(--ink); background:var(--bg2); border:1px solid var(--line);
@@ -856,19 +839,18 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   box-shadow:inset 0 0 0 1px rgba(220,162,76,.45); animation:bndfresh 1.6s ease-out}
 
 /* ---------- the per-page file links ---------- */
-.sk-files{margin:14px 0 4px; padding-top:10px; border-top:1px solid var(--line)}
-.sk-files-h{font-size:11px; font-weight:700; color:var(--dim); text-transform:uppercase; letter-spacing:.6px; margin-bottom:6px}
-.sk-file-row{display:flex; align-items:center; gap:7px; margin-bottom:6px}
+
+
+
 .sk-file-in{flex:1 1 auto; min-width:0; font-family:inherit; font-size:13px; color:var(--ink);
   background:var(--bg2); border:1px solid var(--line); border-radius:8px; padding:6px 9px}
-.sk-file-lab{font-size:11px; color:var(--dim)}
-.sk-file-cb{width:15px; height:15px; accent-color:var(--saffron); cursor:pointer}
-.sk-file-x{padding:0 4px; border:0; background:none; cursor:pointer; font-size:11px; color:var(--dim)}
-.sk-file-x:hover{color:var(--maroon)}
-.sk-file-add{margin-top:2px; font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
-  color:var(--saffron); background:none; border:1px dashed var(--line); border-radius:8px; padding:6px 11px}
-.sk-file-link{display:block; font-size:13.5px; color:var(--saffron); text-decoration:none; margin:4px 0}
-.sk-file-link:hover{text-decoration:underline}
+
+
+
+
+
+
+
 
 /* ---------- the kan-swar: one distance everywhere, and the same size as the swar ----------
    It sits just above the swar it leans on, at 1em, so kan, plain and mandra swar all read the
@@ -886,10 +868,9 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-sw.has-mark, .sk-sw.kan-host{font-size:1em}
 
 /* ---------- the editing switch in Settings ---------- */
-.set-editrow{display:flex; align-items:flex-start; gap:9px; margin:16px 0 2px;
-  padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg2)}
-.set-editcb{width:17px; height:17px; margin-top:1px; accent-color:var(--saffron); cursor:pointer; flex:0 0 auto}
-.set-editlab{font-size:12.5px; line-height:1.5; color:var(--dim); cursor:pointer}
+
+
+
 
 /* ---------- the "when to use it" column in the marks table ---------- */
 .ed-syn-when{font-size:12px; line-height:1.45; color:var(--dim)}
@@ -897,9 +878,9 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .hp-marks .ed-syn-name{font-size:11.5px}
 
 /* ---------- the backlog list in Settings ---------- */
-.set-back{margin:0 0 9px}
-.set-back b{font-size:12.5px; color:var(--ink)}
-.set-back-p{font-size:12px; line-height:1.5; color:var(--dim); padding-left:16px}
+
+
+
 
 /* ---------- the undo button ---------- */
 .sk-editbtn.ghost{background:none; color:var(--dim); border:1px solid var(--line)}
@@ -909,7 +890,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 
 /* ---------- page 5: the बंदिश index ---------- */
 .bndx{margin:6px 0 4px}
-.bndx-row{display:flex; align-items:center; gap:9px; margin-bottom:7px}
+
 .bndx-open{font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; color:var(--saffron);
   background:none; border:1px solid var(--line); border-radius:9px; padding:8px 13px; text-align:left; flex:0 0 auto}
 .bndx-open:hover{border-color:var(--saffron)}
@@ -925,31 +906,25 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-row-sub{padding-left:22px; margin-left:0; border-left:2px solid var(--gold);
   background:rgba(217,164,65,.06); border-radius:0 8px 8px 0}
 .sk-item.sub{font-size:13px; font-weight:600; color:var(--gold); letter-spacing:.2px}
-.sk-item.sub.on{color:var(--saffron)}
-.sk-item.sub::before{content:"\2514 "; opacity:.55}
+
+.sk-item.sub::before{content:"└"; opacity:.55}
 
 /* ---------- the tick that saves a bandish name ---------- */
-.bndx-ok{flex:0 0 auto; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;
-  color:var(--on-accent); background:var(--saffron); border:1px solid var(--saffron);
-  border-radius:8px; padding:7px 11px; line-height:1}
-.bndx-ok:hover{background:var(--gold)}
+
+
 
 /* ---------- the ✕ that removes a bandish, and the ✓ that saves a name ---------- */
 .bndx-x{flex:0 0 auto; font-family:inherit; font-size:12px; cursor:pointer; color:var(--dim);
   background:none; border:1px solid var(--line); border-radius:8px; padding:8px 10px; line-height:1}
 .bndx-x:hover{color:var(--maroon); border-color:var(--maroon)}
-.bndx-ok{flex:0 0 auto; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;
-  color:var(--on-accent); background:var(--saffron); border:1px solid var(--saffron);
-  border-radius:8px; padding:7px 11px; line-height:1}
-.bndx-ok:hover{background:var(--gold)}
+
+
 .sk-item.sub{color:var(--ink); font-size:14px; font-weight:500}
 .sk-item.sub.on{color:var(--saffron); font-weight:700}
 
 /* ---------- the pen that opens one page's editor ---------- */
-.sk-pen{margin-left:8px; font-family:inherit; font-size:13px; line-height:1; cursor:pointer;
-  color:var(--saffron); background:none; border:1px solid var(--line); border-radius:999px;
-  padding:5px 9px; vertical-align:middle}
-.sk-pen:hover{border-color:var(--saffron)}
+
+
 .sk-pen.on{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron); font-weight:700}
 
 /* ---------- five seconds either way, beside a line's play button ---------- */
@@ -1009,14 +984,14 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .bnd.merged .bnd-row{padding-top:0; padding-bottom:0; min-height:0; align-items:center}
 .bnd.merged .bnd-swar .bnd-cell{padding-top:0; padding-bottom:0; line-height:1.35}
 .bnd.merged .bnd-lab{line-height:1.05}
-.bnd.merged .bnd-row + .bnd-row{margin-top:0}
+
 .bnd.merged .bnd-swar{min-height:0}
 
 /* the rules that spaced the bandish rows out do not apply inside a merged तान table */
 .bnd.merged .bnd-row + .bnd-row{padding-top:0; margin-top:0}
 .bnd.merged .bnd-cell{padding-top:0; padding-bottom:0}
-.bnd.merged .bnd-nums .bnd-cell{padding-bottom:2px}
-.bnd.merged .bnd-marks .bnd-cell{padding-bottom:1px}
+
+
 .bnd.merged .bnd-swar .bnd-cell{font-size:17px}
 
 /* ---------- every main swar starts at the same height ----------
@@ -1052,9 +1027,9 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .bnd.merged .bnd-nums, .bnd.merged .bnd-marks{margin-bottom:6px}
 
 /* ---------- Save files, beside Add a file ---------- */
-.sk-file-save{border-color:var(--saffron); color:var(--saffron); font-weight:700}
-.sk-file-save:hover{background:var(--saffron); color:var(--on-accent)}
-.sk-file-row + .sk-file-row{margin-top:4px}
+
+
+
 
 /* ---------- a line's controls: play and sun above, five-second buttons below ----------
    Two short rows instead of one long strip, so the line needs less width and the notation
@@ -1143,7 +1118,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   .sk-h1 { font-size: 19px; }
 
   /* tables and grids scroll sideways rather than squashing the swars */
-  .sk-tblwrap, .tb-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  
 
   /* the sticky video gets a sensible height on a phone */
   .vidwrap { max-height: 46vh; }
@@ -1186,7 +1161,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .mn-vid{position:relative;width:100%;max-width:820px;aspect-ratio:16/9;margin:10px 0;
   border-radius:12px;overflow:hidden;background:#000}
 .mn-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.mn-sort{display:flex;align-items:center;gap:6px;margin:10px 0;font-size:13px;color:var(--saffron)}
+
 .mn-sort .sk-btn{padding:4px 10px;font-size:13px}
 .mn-sort .sk-btn.on{background:var(--saffron);color:var(--on-accent);border-color:var(--saffron)}
 .mn-now{color:var(--lyric);font-size:14px;margin:4px 0 10px}
@@ -1194,10 +1169,10 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .mn-in{flex:1 1 240px;min-width:150px}
 .mn-sm{flex:0 1 150px}
 .mn-hint{font-size:12px;margin-bottom:10px}
-.mn-row{display:flex;align-items:center;gap:6px}
-.mn-row .mn-open{flex:1 1 auto;text-align:left}
-.mn-by{color:var(--lyric);font-size:12px}
-.mn-meta{color:var(--saffron);font-size:12px;opacity:.85}
+
+
+
+
 
 /* ---------- bandish: ONE line of four buttons, under the heading, inside the collapsible ---
    Everything here is forced, because the shared line-button styles lay their buttons out in a
@@ -1278,8 +1253,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .ph-sum{cursor:pointer; padding:10px 14px; font-size:13px; color:var(--saffron);
   font-weight:600; list-style:none; user-select:none}
 .ph-sum::-webkit-details-marker{display:none}
-.ph-sum::before{content:"\25b8 "; opacity:.7}
-.ph-sec[open] .ph-sum::before{content:"\25be "}
+.ph-sum::before{content:"▸"; opacity:.7}
+.ph-sec[open] .ph-sum::before{content:"▾"}
 .ph-body{padding:0 14px 14px}
 .ph-img{display:block; width:100%; max-width:760px; height:auto; border-radius:8px;
   border:1px solid var(--line); margin-bottom:10px}
@@ -1356,8 +1331,8 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .mm-sum{cursor:pointer; padding:10px 14px; font-size:13px; color:var(--saffron); font-weight:600;
   list-style:none; user-select:none}
 .mm-sum::-webkit-details-marker{display:none}
-.mm-sum::before{content:"\25b8 "; opacity:.7}
-.mm-sec[open] .mm-sum::before{content:"\25be "}
+.mm-sum::before{content:"▸"; opacity:.7}
+.mm-sec[open] .mm-sum::before{content:"▾"}
 .mm-body{padding:2px 14px 14px}
 .mm-row{display:flex; align-items:center; gap:9px; padding:7px 0; border-bottom:1px solid var(--line)}
 .mm-row:last-of-type{border-bottom:0}
@@ -1383,15 +1358,14 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .ex-note b{color:var(--ink)}
 
 /* ---------- first-run card and editing badge ---------- */
-.fr-card{border:1px solid var(--saffron); border-radius:13px; background:var(--panel);
-  padding:16px 18px; margin:0 0 16px}
-.fr-h{font-family:'Baloo 2',sans-serif; font-size:17px; font-weight:800; color:var(--saffron); margin-bottom:10px}
-.fr-b{display:flex; flex-direction:column; gap:7px}
-.fr-i{font-size:13.5px; color:var(--dim); line-height:1.55}
-.fr-i b{color:var(--ink); font-weight:600}
-.fr-go{margin-top:14px; background:var(--saffron); color:var(--on-accent); border-color:var(--saffron); font-weight:700}
+
+
+
+
+
+
 .edit-badge{position:fixed; right:14px; bottom:14px; z-index:70;
-  background:var(--saffron); color:var(--on-accent); font-family:'Noto Sans Devanagari',system-ui,sans-serif;
+  background:var(--saffron); color:var(--on-accent); font-family:"Noto Sans Devanagari",system-ui,sans-serif;
   font-size:11.5px; font-weight:700; letter-spacing:.04em; padding:6px 11px; border-radius:20px;
   box-shadow:0 3px 14px rgba(0,0,0,.4); pointer-events:none; opacity:.94}
 @media (max-width:640px){ .edit-badge{right:10px; bottom:calc(10px + var(--safe-b))} }
@@ -1437,16 +1411,13 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .theme-btn.on{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron); font-weight:700}
 
 /* ---------- the PIN row, shown only when editing is switched on ---------- */
-.set-pinrow{margin:10px 0 4px; padding:11px 13px; border:1px solid var(--line);
-  border-radius:10px; background:var(--bg2)}
-.set-pinline{display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin-top:7px}
+
+
 .set-pinline .set-input{flex:1 1 110px; min-width:0; margin:0}
 
 /* ---------- the lock panel: editing and the token ---------- */
-.set-lock{margin:4px 0 14px; padding:13px 15px; border:1px solid var(--line);
-  border-radius:11px; background:var(--bg2)}
-.set-lockh{font-size:13px; font-weight:700; color:var(--saffron); margin-bottom:6px;
-  letter-spacing:.02em}
+
+
 .set-lock .set-lab{margin-bottom:9px}
 
 /* ============================================================================
@@ -1454,7 +1425,7 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
    ============================================================================ */
 .mn-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px;
   flex-wrap:wrap; margin-bottom:14px}
-.mn-h1{font-family:'Baloo 2',sans-serif; font-size:26px; font-weight:800; color:var(--saffron);
+.mn-h1{font-family:"Baloo 2",sans-serif; font-size:26px; font-weight:800; color:var(--saffron);
   letter-spacing:-.01em; line-height:1.1}
 .mn-count{font-size:12.5px; color:var(--faint); font-variant-numeric:tabular-nums}
 
@@ -1479,7 +1450,7 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 
 /* the shelf */
 .mn-sec{margin:0 0 22px}
-.mn-yr-h{font-family:'Azeret Mono',monospace; font-size:11px; letter-spacing:.16em;
+.mn-yr-h{font-family:"Azeret Mono",monospace; font-size:11px; letter-spacing:.16em;
   color:var(--faint); font-weight:500; margin:0 0 10px; padding-bottom:6px;
   border-bottom:1px solid var(--line)}
 .mn-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(232px,1fr)); gap:12px}
@@ -1567,7 +1538,7 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
    ground already does. Removed, so every surface is one flat colour and the notation is
    the only thing with contrast. */
 body::before, body::after { background: none !important; }
-header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none !important; }
+
 .sk-banner-in, .sk-panel, .sk-card, .bnd, .sk-video, .sk-iframe { box-shadow: none !important; }
 
 /* the Edit switch in the header */
@@ -1661,12 +1632,8 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 .bndx-td-x{width:44px; text-align:right}
 .bndx-t .bndx-open{display:block; margin-bottom:5px}
 .bndx-t .bndx-name{width:100%; max-width:340px}
-.bndx-taal{
-  width:100%; font:inherit; font-size:13.5px; color:var(--ink);
-  background:var(--panel2); border:1px solid var(--line2); border-radius:6px;
-  padding:5px 8px; cursor:pointer;
-}
-.bndx-taal:hover{border-color:var(--saffron)}
+
+
 @media (max-width:560px){
   .bndx-td-t{width:130px}
   .bndx-t th,.bndx-t td{padding:6px 6px}
@@ -1789,7 +1756,7 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
   color:var(--faint); font-weight:600; margin-bottom:6px;
 }
 .sd-h1{font-size:26px; font-weight:700; letter-spacing:-.02em; color:var(--ink); line-height:1.15}
-.sd-raag{font-size:14px; color:var(--saffron); margin-top:4px; font-weight:600}
+
 
 .sd-bar{
   height:4px; background:var(--line); border-radius:99px; overflow:hidden; margin:16px 0 8px;
@@ -1818,11 +1785,7 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 .sd-tick svg{width:14px; height:14px}
 .sd-row.on .sd-tick{background:var(--sage); border-color:var(--sage); color:#fff}
 
-.sd-go{
-  flex:1 1 auto; min-width:0; text-align:left;
-  background:transparent; border:0; padding:2px 0; cursor:pointer; font:inherit;
-  display:flex; flex-direction:column; gap:1px;
-}
+
 .sd-t{font-size:15.5px; font-weight:600; color:var(--ink); letter-spacing:-.005em}
 .sd-s{font-size:12.5px; color:var(--faint)}
 .sd-row.on .sd-t{color:var(--dim); text-decoration:line-through; text-decoration-thickness:1px}
