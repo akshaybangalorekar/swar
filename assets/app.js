@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.9.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.9.3";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2139,7 +2139,15 @@
     var idx = names.indexOf(nm);
     return "bandish:" + (idx < 0 ? 1 : idx + 1);
   }
+  /* A line called "Note" is prose. raagSect() files anything it does not recognise under
+     "bandish", which dragged भीमपलसी's note - "No written notation for this raag — only a
+     video recording." - onto the बंदिश page and drew it as sargam, where the transliterator
+     turned it into णो रि न नो न f ओर थिऽ राग ... A note belongs with the first page. */
+  function isNoteLine(label) {
+    return /^\s*(note|notes|\u0928\u094b\u091f)\s*$/i.test(label || "");
+  }
   function lineSection(l, label) {
+    if (isNoteLine(label)) return "aaroh";
     var k = bandishKey(label, bandishNames(l));
     if (k) return k;
     /* a bandish line whose name cannot be read still belongs to bandish 1 */
@@ -2650,6 +2658,7 @@
   }
   function audioBanner(l) {
     if (!l || l.group !== "Raag") return "";
+    if (state.raagSect === "bandish") return "";   // page 5 is an index: no player, no audio
     var st = pageAudioState(l);
     if (st.audio > 0) return "";                       // it has one; say nothing
     if (noAudioAck(l)) {
@@ -2845,7 +2854,7 @@
     if (l.lines && l.lines.length) {
       html += '<div class="sk-stoprow">' +
         
-        (curVideo || !secHasLines || !state.canEdit ? "" : '<span class="sk-hint">Tap <b>\u25b6</b> to play a line \u00b7 <b>' + ico("clock") + '</b> to set its start.</span>') +
+        (curVideo || !secHasLines || !state.canEdit || state.raagSect === "bandish" ? "" : '<span class="sk-hint">Tap <b>\u25b6</b> to play a line \u00b7 <b>' + ico("clock") + '</b> to set its start.</span>') +
         (state.editMode ? ('<button class="sk-editbtn ghost' + (HISTORY.length ? "" : " off") + '" id="btnUndo" type="button"' +
         (HISTORY.length ? "" : " disabled") + ' title="' +
         (HISTORY.length ? "Put back: " + esc(HISTORY[HISTORY.length - 1].label) : "Nothing to put back yet") +
@@ -2856,7 +2865,7 @@
     // notation (shown right under the player, so it is visible while listening)
     if (l.lines && l.lines.length && secHasLines) {
       html += '<div class="sk-notation" id="notation"></div>';
-    } else {
+    } else if (state.raagSect !== "bandish") {
       html += '<div class="sk-dim" style="margin-top:10px">No written notation for this part — listen to the recording.</div>';
     }
 
@@ -2889,9 +2898,12 @@
       b.onclick = function () { state.mediaIdx = +b.dataset.i; renderList(); renderStage(l); };
     });
 
-    renderPlayer(l);
+    /* The बंदिश page is an index of bandishes: no lines to play and no recording of its own,
+       so no player and no recordings panel - only the list, the add button and the photo. */
+    var isIndex = (state.raagSect === "bandish");
+    if (!isIndex) renderPlayer(l);
     try { appendPhotoSection(l); } catch (e) {}
-    try { appendMediaManager(l); } catch (e) {}
+    if (!isIndex) { try { appendMediaManager(l); } catch (e) {} }
     if (l.lines && l.lines.length && secHasLines) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
     /* each line carries its own ✎, so there is no page-level one */
     var ubtn = $("#btnUndo");
@@ -3449,6 +3461,14 @@
       if (useGroups && grp && !grpOpen(l, grp)) return;   // this heading is folded away
       var row = document.createElement("div");
       row.className = "sk-line";
+      if (isNoteLine(line.label)) {          // prose, not music: no swar run, no controls
+        var prose = document.createElement("div");
+        prose.className = "sk-note-prose";
+        prose.textContent = line.text || "";
+        row.appendChild(prose);
+        box.appendChild(row);
+        return;
+      }
       state.lineRows[li] = row;
       var ctl = document.createElement("span");
       ctl.className = "ln-ctl";
