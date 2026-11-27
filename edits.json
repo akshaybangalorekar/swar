@@ -33,7 +33,6 @@
    "t": "सा ~ग(म) म(प) प | म प ~ग(म) ~ग(म) म प | {प म ~ग म प ~ध} | प | नी ध(नी) प | प ~ग म | ~ग म रे(ग) | सा "
   },
   "10": {
-   "label": "Bandish महादेव महेश्वर (Sthayi)",
    "b": {
     "0": {
      "swar": [
@@ -188,10 +187,9 @@
      ]
     }
    },
-   "at": 1795773708734
+   "label": "Bandish महादेव महेश्वर (Sthayi)"
   },
   "11": {
-   "label": "Bandish महादेव महेश्वर (Antara)",
    "b": {
     "0": {
      "swar": [
@@ -384,7 +382,7 @@
      ]
     }
    },
-   "at": 1795773708734
+   "label": "Bandish महादेव महेश्वर (Antara)"
   },
   "12": {
    "t": "सा ~ग म ध | ~प म ~ग म | ~रे ~रे सा सा | ~रे सा"
@@ -1365,6 +1363,7 @@
    "at": 1792839714012
   },
   "17": {
+   "label": "Bandish सखी मोरी (Sthayi)",
    "b": {
     "0": {
      "swar": [
@@ -1419,9 +1418,10 @@
      ]
     }
    },
-   "label": "Bandish सखी मोरी (Sthayi)"
+   "at": 1795774661219
   },
   "18": {
+   "label": "Bandish सखी मोरी (Antara)",
    "b": {
     "0": {
      "swar": [
@@ -1502,7 +1502,10 @@
      ]
     }
    },
-   "label": "Bandish सखी मोरी (Antara)"
+   "bd": {
+    "rows": 3
+   },
+   "at": 1795774661220
   },
   "19": {
    "t": "sa -- | _dha -- sa | ma -- | re -- sa",
@@ -1515,40 +1518,35 @@
      ],
      "lyric": []
     }
-   },
-   "at": 1795780116440
+   }
   },
   "21": {
    "t": "sa re | _dha -- sa | ma -- | re -- sa",
    "at": 1795780137390
   },
   "22": {
-   "t": "sa re | ma -- pa | ma -- | re re sa ",
-   "at": 1795780173190
+   "t": "sa re | ma -- pa | ma -- | re re sa "
   },
   "23": {
    "t": "re -- | ma -- pa | dha pa | ma re sa",
    "at": 1795780208290
   },
   "24": {
-   "t": "re ma | pa dha pa | dha pa | ma re sa",
-   "at": 1795780257741
+   "t": "re ma | pa dha pa | dha pa | ma re sa"
   },
   "25": {
    "t": "re -- | ma -- pa | {dha sa} {dha pa} | ma re sa",
    "at": 1795780347994
   },
   "26": {
-   "t": "sa -- | re ma pa | {sa sa } {dha pa} | ma re pa",
-   "at": 1795780444874
+   "t": "sa -- | re ma pa | {sa sa } {dha pa} | ma re pa"
   },
   "27": {
    "t": "ma -- | pa -- dha | sa sa | dha -- pa",
    "at": 1795780631626
   },
   "28": {
-   "t": "pa dha | sa -- dha | ma pa | dha -- pa",
-   "at": 1795780597057
+   "t": "pa dha | sa -- dha | ma pa | dha -- pa"
   },
   "29": {
    "t": "sa dha | sa dha pa | re ma | {re ma} {pa dha} pa",
@@ -1869,8 +1867,7 @@
   "1016": {
    "t": "",
    "label": "Sthayi Laikari 14",
-   "sect": "laikari",
-   "at": 1795780994924
+   "sect": "laikari"
   }
  },
  "rg_bhimpalasi": {
@@ -1915,11 +1912,11 @@
      ]
     }
    },
-   "at": 1795774863731
+   "at": 1795781655528
   },
   "1000": {
    "del": true,
-   "at": 1795774863731
+   "at": 1795781655528
   }
  }
 }
