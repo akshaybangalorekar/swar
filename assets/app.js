@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.26.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.27.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4696,8 +4696,31 @@
     if (obj) {
       // merge, so saving the swar of an added line keeps its label and section
       var cur = (e[k] && !e[k].del) ? e[k] : {}, m = {};
-      ["t", "label", "sect", "b", "bd"].forEach(function (f) { if (cur[f] !== undefined) m[f] = cur[f]; });
-      Object.keys(obj).forEach(function (f) { m[f] = obj[f]; });
+      /* b and bd are merged FIELD BY FIELD, not swapped wholesale. Saving a bandish grid
+         used to write bd:{rows:n} and take the taal, matras and vibhag with it, so
+         the taal chosen on the page vanished the next time the grid was saved. */
+      ["t", "label", "sect"].forEach(function (f) { if (cur[f] !== undefined) m[f] = cur[f]; });
+      /* b and bd are merged FIELD BY FIELD when both sides have them, and taken whole
+         otherwise. Written the first way round, a field the entry did not yet have was
+         dropped entirely - so choosing a taal on a line that had no bd yet stored nothing. */
+      ["b", "bd"].forEach(function (f) {
+        var ov = obj[f], cv = cur[f];
+        var mergeable = ov && cv && typeof ov === "object" && typeof cv === "object" &&
+                        !Array.isArray(ov) && !Array.isArray(cv);
+        if (!mergeable) {
+          if (ov !== undefined) m[f] = ov;
+          else if (cv !== undefined) m[f] = cv;
+          return;
+        }
+        var mm = {};
+        Object.keys(cv).forEach(function (x) { mm[x] = cv[x]; });
+        Object.keys(ov).forEach(function (x) { mm[x] = ov[x]; });
+        m[f] = mm;
+      });
+      Object.keys(obj).forEach(function (f) {
+        if (f === "b" || f === "bd") return;      // already merged above, field by field
+        m[f] = obj[f];
+      });
       m.at = Date.now();
       e[k] = m;
     } else {
@@ -4732,6 +4755,17 @@
           if (ks.length) { m.b = {}; ks.forEach(function (ri) { m.b[ri] = vb[ri] || pb[ri]; }); }
           if (prev.label || v.label) m.label = v.label || prev.label;
           if (prev.sect || v.sect) m.sect = v.sect || prev.sect;
+          /* The grid’s taal and shape travel in bd. This branch did not carry it, so when two
+             copies of an edit had the same timestamp the taal was dropped in the merge — which is
+             how a chosen taal could come back as the raag’s original after a pull. */
+          var pbd = prev.bd, vbd = v.bd;
+          if (pbd || vbd) {
+            if (pbd && vbd) {
+              m.bd = {};
+              Object.keys(pbd).forEach(function (x) { m.bd[x] = pbd[x]; });
+              Object.keys(vbd).forEach(function (x) { m.bd[x] = vbd[x]; });
+            } else { m.bd = vbd || pbd; }
+          }
           out[k][li] = m;
         });
       });
@@ -5525,7 +5559,14 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       for (var i = 0; i < n; i++) {
         b[String(i)] = { swar: splitMatras(swL[i] || ""), lyric: splitMatras(lyL[i] || "") };
       }
-      flashSaved(l, sv, li, { b: b, bd: { rows: n } });
+      var curBd = ((state.edits[l.id] || {})[li] || {}).bd || {};
+      var lineBd = line.bandish || {};
+      flashSaved(l, sv, li, { b: b, bd: {
+        taal: curBd.taal || lineBd.taal,
+        matras: curBd.matras || lineBd.matras,
+        vibhag: curBd.vibhag || lineBd.vibhag,
+        rows: n
+      } });
     };
     var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
     rs.onclick = function () { setLineEdit(l.id, li, null); renderNotation(l); };
