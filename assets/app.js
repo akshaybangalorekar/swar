@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.22.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.22.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4080,7 +4080,10 @@
       /* A bandish draws its own row of four inside its grid box (see bandishView), so the
          line's control column must not be added as well - that is what put two sets of
          play / -5 / +5 / sun on the same part, one on the left and one above the taal. */
-      if (tanaRowOf(l, li) === null && !line.bandish) row.appendChild(ctl);   // a merged तान row keeps its own line clean
+      /* Only if it holds something. In view mode on a page with no offsets the box is empty,
+         and appending it anyway reserved its 150px on every line - which is why the notation
+         started that far in from the left edge. */
+      if (tanaRowOf(l, li) === null && !line.bandish && ctl.children.length) row.appendChild(ctl);   // a merged तान row keeps its own line clean
       if (line.label) {
         var lb = document.createElement("span");
         lb.className = "sk-lbl"; lb.textContent = displayLabel(line.label);

@@ -1921,3 +1921,14 @@ body::before, body::after { background: none !important; }
 /* the same inside a grid cell, where the type is smaller */
 .bnd-swar .sk-sw-grp > .sk-sw:first-child, .bnd-lyr .sk-sw-grp > .sk-sw:first-child{padding-left:4px}
 .bnd-swar .sk-sw-grp > .sk-sw:last-child, .bnd-lyr .sk-sw-grp > .sk-sw:last-child{padding-right:4px}
+
+/* ============================================================================
+   AN EMPTY CONTROL BOX TAKES NO ROOM
+
+   The control block is a fixed 150px wide so the buttons sit in the same place
+   on every line. In view mode on a page with no offsets there are no buttons at
+   all - but the empty box still held its 150px, and every line started that far
+   in from the edge. An empty control box now collapses and the notation starts
+   at the page's own left edge.
+   ============================================================================ */
+.ln-ctl:empty{display:none}
