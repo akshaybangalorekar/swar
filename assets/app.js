@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.19.6";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.19.9";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -903,11 +903,11 @@
 
     wizardOpen(
       '<div class="set-h">Add a bandish</div>' +
-      '<div class="set-lab">Name it, and say which taal it is set to.</div>' +
+      '<div class="set-lab">It is numbered for you \u2014 change the name if you like.</div>' +
       '<label class="wiz-l">Name</label>' +
-      '<input id="wizName" class="set-input" type="text" placeholder="e.g. Sakhi Mori" autocomplete="off">' +
+      '<input id="wizName" class="set-input" type="text" value="' + esc(nextBandishName(l)) + '" placeholder="e.g. Sakhi Mori" autocomplete="off">' +
       '<label class="wiz-l">Taal</label>' +
-      '<select id="wizTaal" class="set-input">' + taalOptions(startTaal) + "</select>" +
+      '<select id="wizTaal" class="set-input">' + taalOptions(t.n) + "</select>" +
       '<div class="wiz-row">' +
         '<div><label class="wiz-l">Matras</label>' +
         '<input id="wizMatras" class="set-input" type="number" min="2" max="64" value="' + m + '"></div>' +
@@ -935,7 +935,8 @@
       var mm = parseInt($("#wizMatras").value, 10) || 0;
       var vv = parseVibhag($("#wizVibhag").value);
       var msg = $("#wizMsg");
-      if (!nm) { msg.textContent = "Give the bandish a name first."; return; }
+      /* numbered by default, so an empty box is not an error */
+      if (!nm) nm = nextBandishName(l);
       if (mm < 2) { msg.textContent = "The matra count must be at least 2."; return; }
       if (vv.sum !== mm) {
         msg.textContent = "The vibhag adds up to " + vv.sum + ", but you said " + mm + " matras.";
@@ -3870,10 +3871,16 @@
   }
 
   /* ---------- page 5: the बंदिश index ---------- */
+  /* A new bandish is named by the next free number, in Marathi, so each one added takes the
+     next number: 1, 2, 3 ... Names given by hand are left alone, and a number already used -
+     in either script, since older bandishes were stored with Latin digits - is skipped. */
   function nextBandishName(l) {
     var names = bandishNames(l), n = names.length + 1;
-    while (names.indexOf(String(n)) >= 0) n++;
-    return String(n);
+    function taken(k) {
+      return names.indexOf(String(k)) >= 0 || names.indexOf(marathiNum(k)) >= 0;
+    }
+    while (taken(n)) n++;
+    return marathiNum(n);
   }
   function addBandish(l) {
     var nm = nextBandishName(l), sib = null;
