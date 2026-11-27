@@ -1909,3 +1909,34 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
   font-size:13px; color:var(--faint); font-style:italic;
   font-family:inherit;
 }
+
+/* ============================================================================
+   The offset sits UNDER the buttons, not beside them.
+
+   Inline, "0:47 - 1:10" took about 70px of every line's width - on a page of
+   twelve lines that is a whole word of sargam pushed off the right edge. The
+   control block is now two rows: the buttons, then the time centred beneath
+   them. Same information, and the notation gets the width back.
+   ============================================================================ */
+.ln-ctl{
+  flex-wrap:wrap;
+  align-items:center;
+  width:150px;                /* the five buttons on one row; the time wraps beneath */
+  justify-content:flex-start;
+  row-gap:2px;
+}
+.ln-ctl .ln-time{
+  flex:0 0 100%;
+  max-width:100%;
+  order:99;                   /* always last, so it wraps to its own row */
+  margin:1px 0 0;
+  text-align:center;
+  line-height:1.15;
+  white-space:nowrap;
+}
+/* the label and the swar sit against the top of the taller block */
+.sk-line{align-items:flex-start}
+
+@media (max-width:640px){
+  .ln-ctl{width:172px}       /* the touch-sized buttons are wider */
+}
