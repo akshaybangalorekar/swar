@@ -1903,3 +1903,21 @@ body::before, body::after { background: none !important; }
 @media (max-width:640px){
   .ln-ctl{width:172px}       /* the touch-sized buttons are wider */
 }
+
+/* ============================================================================
+   TWO SWAR IN ONE MATRA
+
+   Written with no space between them - "saapa", "gama" - the tokeniser puts them in
+   one .sk-sw-grp, so they already count as one beat. But each swar kept the 7px side
+   padding it needs to stand apart from the NEXT beat, so a joined pair still looked
+   like two separate matras. Inside a group the inner edges are pulled together and
+   only the outer edges keep the normal gap: the pair reads as one beat, and the beat
+   still sits clear of its neighbours.
+   ============================================================================ */
+.sk-sw-grp{display:inline-flex; align-items:flex-start; white-space:nowrap}
+.sk-sw-grp > .sk-sw{padding-left:1px; padding-right:1px}
+.sk-sw-grp > .sk-sw:first-child{padding-left:7px}
+.sk-sw-grp > .sk-sw:last-child{padding-right:7px}
+/* the same inside a grid cell, where the type is smaller */
+.bnd-swar .sk-sw-grp > .sk-sw:first-child, .bnd-lyr .sk-sw-grp > .sk-sw:first-child{padding-left:4px}
+.bnd-swar .sk-sw-grp > .sk-sw:last-child, .bnd-lyr .sk-sw-grp > .sk-sw:last-child{padding-right:4px}
