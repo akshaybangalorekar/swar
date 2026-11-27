@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.13.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.13.3";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2616,7 +2616,11 @@
     if (l.group === "Raag") {                          // one part per page, never the whole raag
       var rs = raagSections(l);
       /* a section remembered from last time is only honoured if this raag really has it */
-      if (state.raagSect && !rs.some(function (x) { return x.k === state.raagSect; })) state.raagSect = null;
+      /* A बंदिश sub page is "bandish:N". At boot the bandishes added by an edit may not be
+         assembled yet, so its name is not in the list - but the section is still valid,
+         and rejecting it sent the page back to आरोह, losing your place on refresh. */
+      if (state.raagSect && !rs.some(function (x) { return x.k === state.raagSect; }) &&
+          !/^bandish:\d+$/.test(state.raagSect)) state.raagSect = null;
       if (!state.raagSect && rs.length) state.raagSect = rs[0].k;
     }
     state.mediaIdx = 0;
@@ -6657,6 +6661,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     var start = state.lessonId && lesson(state.lessonId) ? state.lessonId : (lessonsOf(state.group)[0] || {}).id;
     var lastSect = null;
     try { lastSect = localStorage.getItem("sk_sect") || null; } catch (e) {}
+    /* The saved part is checked against raagSections(), and a बंदिश sub page only exists there
+       once its bandish is known. A bandish added by an edit is not known until applyAdds() has
+       run, so "bandish:2" was rejected at boot and the page fell back to आरोह - refreshing
+       while on a second bandish lost your place. Assemble the added lines first. */
+    try { applyAdds(); } catch (e) {}
     if (start) open(start, null, lastSect);   // open() drops it if this raag has no such part
   }
 })();
