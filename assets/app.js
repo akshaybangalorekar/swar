@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.19.9";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.20.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -479,38 +479,26 @@
     try { localStorage.setItem("sk_manch", JSON.stringify({ at: state.manchAt, list: state.manch })); } catch (e) {}
   }
   function manchSave() { state.manchAt = Date.now(); manchWriteLocal(); manchSchedulePush(); }
-  var manchTimer = 0;
-  function manchSchedulePush() {
-    if (!getToken() || manchTimer) return;
-    manchTimer = setTimeout(function () { manchTimer = 0; manchPush(); }, 2500);
+  /* one debounce shared by all three list files */
+  var listTimers = {};
+  function listSchedulePush(key, fn) {
+    if (!getToken() || listTimers[key]) return;
+    listTimers[key] = setTimeout(function () { listTimers[key] = 0; fn(); }, 2500);
   }
+
+  function manchSchedulePush() { listSchedulePush("manch", manchPush); }
   function manchPush(cb) {
-    var tok = getToken();
-    if (!tok) { if (cb) cb("no-token"); return; }
-    ghGet(tok, MANCH).then(function (cur) {
-      if (!cur.ok) { if (cb) cb("unreadable"); return; }
-      var body = { message: "Update मंच", branch: "main",
-        content: b64(JSON.stringify({ at: state.manchAt || Date.now(), list: state.manch }, null, 1)) };
-      if (cur.sha) body.sha = cur.sha;
-      var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      return fetch(MANCH, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
-    }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
-      .catch(function () { if (cb) cb("net"); });
+    listPush(MANCH, "Update \u092e\u0902\u091a", function () { return state.manch || []; }, cb);
   }
   function manchPull(cb) {
-    var tok = getToken();
-    var p = tok ? ghGet(tok, MANCH).then(function (c) { return c.data; })
-                : fetchPublic("manch.json?t=" + Date.now());
-    p.then(function (j) {
-      if (!j || typeof j !== "object" || !j.list) { if (cb) cb("fail"); return; }
-      noteSavedAt(j.at);
-      if ((j.at || 0) > (state.manchAt || 0)) {
-        state.manch = j.list || []; state.manchAt = j.at || 0;
-        manchWriteLocal();
-          if (state.group === "मंच") { renderList(); renderManchStage(); }
-      }
-      if (cb) cb("ok");
-    }).catch(function () { if (cb) cb("fail"); });
+    listPull(MANCH, "manch.json", function (j) {
+    noteSavedAt(j.at);
+    if ((j.at || 0) > (state.manchAt || 0)) {
+    state.manch = j.list || []; state.manchAt = j.at || 0;
+    manchWriteLocal();
+    if (state.group === "\u092e\u0902\u091a") { renderList(); renderManchStage(); }
+  }
+    }, cb);
   }
 
 
@@ -572,38 +560,7 @@
     var m = String(e.date || "").match(/(\d{4})/);
     return m ? m[1] : "";
   }
-  function manchSortKey(e) {
-    if (state.manchSort === "place") return (e.place || "").toLowerCase() + "|" + (e.date || "");
-    return (e.date || "9999") + "|" + (e.name || "").toLowerCase();
-  }
-  function manchSorted() {
-    return state.manch.slice().sort(function (a, b) {
-      var ka = manchSortKey(a), kb = manchSortKey(b);
-      if (ka < kb) return -1; if (ka > kb) return 1; return 0;
-    });
-  }
   /* grouped by year, newest first when sorting by date */
-  function manchGroups() {
-    var list = manchSorted(), out = [], seen = {};
-    list.forEach(function (e) {
-      var y = manchYear(e) || "—";
-      if (!seen[y]) { seen[y] = { year: y, items: [] }; out.push(seen[y]); }
-      seen[y].items.push(e);
-    });
-    if (state.manchSort === "date") out.sort(function (a, b) { return (a.year < b.year) ? 1 : -1; });
-    return out;
-  }
-  function manchSetSort(how) {
-    state.manchSort = how;
-    try { localStorage.setItem("sk_manch_sort", how); } catch (e) {}
-    renderList(); renderManchStage();
-  }
-  function manchAdd(link, name, by, date, place) {
-    var id = ytId(link);
-    if (!id) { mkMsg("That does not look like a YouTube link."); return; }
-    state.manch.push({ id: id, name: name || "", by: by || "", date: date || "", place: place || "", at: Date.now() });
-    manchSave(); renderList(); renderManchStage();
-  }
   function manchRemove(i) {
     var e = state.manch[i] || {};
     askConfirm("Remove the performance \u201c" + (e.name || "this one") + "\u201d?\n\nYou can put it back with Revert.",
@@ -612,10 +569,6 @@
         state.manch.splice(i, 1); manchSave(); renderList(); renderManchStage();
         mkMsg("Removed \u201c" + (e.name || "that performance") + "\u201d \u2014 press Revert to put it back.");
       });
-  }
-  function manchSet(i, field, val) {
-    var e = state.manch[i]; if (!e) return;
-    e[field] = val; manchSave();
   }
   /* ask YouTube for the title and the channel - it allows this app's address to read them */
   function manchFetchTitle(id, then) {
@@ -2009,34 +1962,6 @@
       if (b && b.dataset && b.dataset.theme) { ev.preventDefault(); setTheme(b.dataset.theme); }
     });
   } catch (e) {}
-  function wireThemePicker() {
-    var i = document.getElementById("themePick");
-    if (!i) return;
-    [].slice.call(i.querySelectorAll("button")).forEach(function (b) {
-      b.onclick = function () { setTheme(b.dataset.theme); };
-    });
-  }
-
-  function firstRunSeen() { try { return localStorage.getItem("sk_seen") === "1"; } catch (e) { return true; } }
-  function firstRunDone() { try { localStorage.setItem("sk_seen", "1"); } catch (e) {} }
-
-  function showFirstRun() {
-    if (firstRunSeen()) return;
-    var st = $("#stage"); if (!st) return;
-    var d = document.createElement("div");
-    d.className = "fr-card";
-    d.innerHTML =
-      '<div class="fr-h">Welcome to Riyaz</div>' +
-      '<div class="fr-b">' +
-        '<div class="fr-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +
-        '<div class="fr-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. <b>' + ico("sun") + '</b> adds it to your programme.</div>' +
-        '<div class="fr-i"><b>3.</b> To change anything, open <b>' + ico("gear") + ' Settings</b> and switch editing on. It switches itself off after fifteen idle minutes.</div>' +
-        '<div class="fr-i"><b>4.</b> The <b>\u2913</b> beside a raag exports all of it as a PDF you can save or share.</div>' +
-      '</div>' +
-      '<button class="sk-btn fr-go" type="button">Got it</button>';
-    st.insertBefore(d, st.firstChild);
-    d.querySelector(".fr-go").onclick = function () { firstRunDone(); d.remove(); };
-  }
 
   /* a quiet pill that says edit mode is on, and how long is left */
   function editBadge() {
@@ -2674,38 +2599,18 @@
     renderList();
     try { sadhanaSchedulePush(); } catch (e) {}
   }
-  var sadhanaTimer = 0;
-  function sadhanaSchedulePush() {
-    if (!getToken() || sadhanaTimer) return;
-    sadhanaTimer = setTimeout(function () { sadhanaTimer = 0; sadhanaPush(); }, 2500);
-  }
+  function sadhanaSchedulePush() { listSchedulePush("sadhana", sadhanaPush); }
   function sadhanaPush(cb) {
-    var tok = getToken();
-    if (!tok) { if (cb) cb("no-token"); return; }
-    ghGet(tok, SADHANA).then(function (cur) {
-      if (!cur.ok) { if (cb) cb("unreadable"); return; }
-      var body = { message: "Update साधना", branch: "main",
-        content: b64(JSON.stringify({ at: Date.now(), list: sadhanaList() }, null, 1)) };
-      if (cur.sha) body.sha = cur.sha;
-      var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      return fetch(SADHANA, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
-    }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
-      .catch(function () { if (cb) cb("net"); });
+    listPush(SADHANA, "Update \u0938\u093e\u0927\u0928\u093e", sadhanaList, cb);
   }
   function sadhanaPull(cb) {
-    var tok = getToken();
-    var p = tok ? ghGet(tok, SADHANA).then(function (c) { return c.data; })
-                : fetchPublic("sadhana.json?t=" + Date.now());
-    p.then(function (j) {
-      if (!j || typeof j !== "object" || !Array.isArray(j.list)) { if (cb) cb("fail"); return; }
-      /* An empty file on the server must not wipe the lines this device already has - the
-         seeded defaults are the starting list, not a placeholder to be overwritten by nothing. */
-      var mine = sadhanaList();
-      if (!j.list.length && mine.length) { if (cb) cb("ok"); return; }
-      try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: j.at || Date.now(), list: j.list })); } catch (e) {}
-      if (state.group === DAILY) { renderList(); renderDailyStage(); }
-      if (cb) cb("ok");
-    }).catch(function () { if (cb) cb("fail"); });
+    listPull(SADHANA, "sadhana.json", function (j) {
+    /* the seeded defaults are a starting list, not a placeholder to be overwritten by nothing */
+    var mine = sadhanaList();
+    if (!j.list.length && mine.length) return;
+    try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: j.at || Date.now(), list: j.list })); } catch (e) {}
+    if (state.group === DAILY) { renderList(); renderDailyStage(); }
+    }, cb);
   }
   function sadhanaAdd() {
     var list = sadhanaList();
@@ -2756,11 +2661,6 @@
       else break;
     }
     return n;
-  }
-  function dailyRaag() {
-    var l = lesson(state.lessonId);
-    if (l && l.group === "Raag") return l;
-    return lessonsOf("Raag")[0] || null;
   }
   var sdOpen = {};        // which daily lines are open for editing
   function renderDailyStage() {
@@ -2856,49 +2756,60 @@
       return Array.isArray(raw.list) ? raw.list : [];
     } catch (e) { return []; }
   }
-  function kanthSaveLocal() {
-    try { localStorage.setItem("sk_kanth", JSON.stringify({ at: Date.now(), list: kanthList() })); } catch (e) {}
-  }
   function kanthSet(list) {
     try { localStorage.setItem("sk_kanth", JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
     renderList();
     try { kanthSchedulePush(); } catch (e) {}
   }
-  var kanthTimer = 0;
-  function kanthSchedulePush() {
-    if (!getToken() || kanthTimer) return;
-    kanthTimer = setTimeout(function () { kanthTimer = 0; kanthPush(); }, 2500);
-  }
-  function kanthPush(cb) {
+
+  /* ==========================================================================
+     ONE JSON LIST FILE, SYNCED ONE WAY
+
+     मंच, कंठस्थ and साधना each keep a single list in a JSON file beside edits.json, and each had
+     its own copy of the same push and pull - about 130 lines doing the same thing with a
+     different URL. These two do the work; the six thin wrappers below keep the names the rest of
+     the app already calls.
+     ========================================================================== */
+  function listPush(url, message, getList, cb) {
     var tok = getToken();
     if (!tok) { if (cb) cb("no-token"); return; }
-    ghGet(tok, KANTH).then(function (cur) {
+    ghGet(tok, url).then(function (cur) {
       if (!cur.ok) { if (cb) cb("unreadable"); return; }
-      var body = { message: "Update कंठस्थ", branch: "main",
-        content: b64(JSON.stringify({ at: Date.now(), list: kanthList() }, null, 1)) };
+      var body = { message: message, branch: "main",
+        content: b64(JSON.stringify({ at: Date.now(), list: getList() }, null, 1)) };
       if (cur.sha) body.sha = cur.sha;
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      return fetch(KANTH, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
+      return fetch(url, { method: "PUT", keepalive: true, cache: "no-store", headers: h,
+                          body: JSON.stringify(body) });
     }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
       .catch(function () { if (cb) cb("net"); });
   }
-  function kanthPull(cb) {
+  /* apply(j) returns true when it took the remote list; it owns the decision, because कंठस्थ and
+     साधना must not let an empty file wipe a device's own lines while मंच has a timestamp rule. */
+  function listPull(url, fileName, apply, cb) {
     var tok = getToken();
-    var p = tok ? ghGet(tok, KANTH).then(function (c) { return c.data; })
-                : fetchPublic("kanth.json?t=" + Date.now());
+    var p = tok ? ghGet(tok, url).then(function (c) { return c.data; })
+                : fetchPublic(fileName + "?t=" + Date.now());
     p.then(function (j) {
-      if (!j || typeof j !== "object" || !j.list) { if (cb) cb("fail"); return; }
-      var mine = kanthList();
-      var theirs = j.list || [];
-      /* the newer list wins wholesale: a song is a name and a taal, so merging entry by entry
-         would resurrect a song that was deleted on the other device */
-      if (theirs.length || !mine.length) {
-        try { localStorage.setItem("sk_kanth", JSON.stringify({ at: j.at || Date.now(), list: theirs })); } catch (e) {}
-        mergeKanth(); renderList();
-        if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") renderStage(lesson(state.lessonId));
-      }
+      if (!j || typeof j !== "object" || !Array.isArray(j.list)) { if (cb) cb("fail"); return; }
+      try { apply(j); } catch (e) {}
       if (cb) cb("ok");
     }).catch(function () { if (cb) cb("fail"); });
+  }
+
+  function kanthSchedulePush() { listSchedulePush("kanth", kanthPush); }
+  function kanthPush(cb) {
+    listPush(KANTH, "Update \u0915\u0902\u0920\u0938\u094d\u0925", kanthList, cb);
+  }
+  function kanthPull(cb) {
+    listPull(KANTH, "kanth.json", function (j) {
+    /* An empty file on the server must not wipe the songs this device already has. */
+    var mine = kanthList();
+    if (!j.list.length && mine.length) return;
+    try { localStorage.setItem("sk_kanth", JSON.stringify({ at: j.at || Date.now(), list: j.list })); } catch (e) {}
+    mergeKanth(); renderList();
+    if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") renderStage(lesson(state.lessonId));
+    }, cb);
   }
 
   function kanthLesson(song) {
@@ -2954,16 +2865,6 @@
       if (cur) { cur.title = r.title || cur.title; cur.mine = true; return; }
       D.lessons.push(raagLesson(r.id, r.title));
     });
-  }
-  function addRaag() {
-    var id = "my_" + Date.now().toString(36);
-    var list = userRaags();
-    list.push({ id: id, title: "New Raag" });
-    saveUserRaags(list);
-    D.lessons.push(raagLesson(id, "New Raag"));
-    state.raagOpen[id] = true;
-    open(id);
-    renderList();
   }
   function renameRaag(id) {
     var l = lesson(id); if (!l) return;
@@ -3803,72 +3704,9 @@
                  name: nm, kind: "audio", file: true };
       });
   }
-  function applyFiles(l) {
-    if (!l._mediaBase) l._mediaBase = (l.media || []).slice();
-    l.media = l._mediaBase.concat(fileMedia(l));
-  }
-
   /* The Files box is gone. Files are added to the sheet itself, so there is no Add a file,
      no Save files and no per-page link list. A stale build had brought it back. */
   function filesBox(l) { return null; }
-
-  function filesBoxRemoved(l) {
-    var list = fileList(l), ed = editingNow();
-    var shown = ed ? list : list.filter(function (f) { return f.view && f.url; });
-    if (!ed && !shown.length) return null;
-    var d = document.createElement("div"); d.className = "sk-files";
-    var h = document.createElement("div"); h.className = "sk-files-h";
-    h.textContent = "Files";
-    d.appendChild(h);
-    list.forEach(function (f, i) {
-      if (!ed && !(f.view && f.url)) return;
-      if (ed) {
-        var row = document.createElement("div"); row.className = "sk-file-row";
-        var inp = document.createElement("input");
-        inp.type = "url"; inp.className = "sk-file-in"; inp.value = f.url || "";
-        inp.placeholder = "paste a Google Drive link";
-        inp.oninput = function () { f.url = inp.value; saveFiles(); };
-        var lab = document.createElement("span"); lab.className = "sk-file-lab"; lab.textContent = "show";
-        lab.title = "tick to show this in view mode";
-        var cb = document.createElement("input");
-        cb.type = "checkbox"; cb.className = "sk-file-cb"; cb.checked = !!f.view;
-        cb.onchange = function () { f.view = cb.checked; saveFiles(); };
-        var rm = document.createElement("button");
-        rm.type = "button"; rm.className = "sk-file-x"; rm.innerHTML = ico("close");
-        rm.title = "Remove this file";
-        rm.onclick = function () {
-          var _f = list[i] || {};
-          askConfirm("Remove this file?\n\n" + (_f.url || "the file") + "\n\nYou can put it back with Revert.",
-            function () {
-              pushHistory("removed a file from this page");
-              list.splice(i, 1); saveFiles(); renderStage(l);
-              mkMsg("File removed \u2014 press Revert to put it back.");
-            });
-        };
-        row.appendChild(inp); row.appendChild(lab); row.appendChild(cb); row.appendChild(rm);
-        d.appendChild(row);
-      } else {
-        var a = document.createElement("a");
-        a.className = "sk-file-link"; a.href = f.url; a.target = "_blank"; a.rel = "noopener";
-        a.textContent = f.name || ("File " + (i + 1));
-        d.appendChild(a);
-      }
-    });
-    if (ed) {
-      var add = document.createElement("button");
-      add.type = "button"; add.className = "sk-file-add"; add.textContent = "+ Add a file";
-      add.onclick = function () { list.push({ url: "", view: false }); saveFiles(); renderStage(l); };
-      d.appendChild(add);
-      /* Save files: keeps the links and shows them at the top of the page as recordings, so a
-         file can be picked and given its own line timings, like any other recording. */
-      var sv = document.createElement("button");
-      sv.type = "button"; sv.className = "sk-file-add sk-file-save"; sv.textContent = "Save files";
-      sv.title = "Save these links and show them at the top of the page";
-      sv.onclick = function () { saveFiles(); applyFiles(l); renderStage(l); };
-      d.appendChild(sv);
-    }
-    return d;
-  }
 
   /* ---------- page 5: the बंदिश index ---------- */
   /* A new bandish is named by the next free number, in Marathi, so each one added takes the
@@ -3881,23 +3719,6 @@
     }
     while (taken(n)) n++;
     return marathiNum(n);
-  }
-  function addBandish(l) {
-    var nm = nextBandishName(l), sib = null;
-    (l.lines || []).forEach(function (ln) { if (!sib && ln.bandish) sib = ln.bandish; });
-    var taal = sib ? sib.taal : "\u0924\u0940\u0928\u0924\u093e\u0932";
-    var m = sib ? (sib.matras || 16) : 16;
-    var vib = (sib && sib.vibhag ? sib.vibhag : [4, 4, 4, 4]).slice();
-    ["Sthayi", "Antara"].forEach(function (part) {
-      var idx = nextAddIndex(l.id), sw = [], ly = [];
-      for (var i = 0; i < m; i++) { sw.push("-"); ly.push(""); }
-      setLineEdit(l.id, String(idx), {
-        t: "", label: "Bandish " + nm + " (" + part + ")", sect: "bandish",
-        bd: { taal: taal, matras: m, vibhag: vib },
-        b: { "0": { swar: sw, lyric: ly } }
-      });
-    });
-    applyAdds(); renderList(); renderStage(l);
   }
   function renameBandish(l, from, to) {
     if (!to || to === from) return;
@@ -3960,29 +3781,6 @@
     }
     return "";
   }
-  function setBandishTaal(l, nm, taalName) {
-    var t = taalByName(taalName);
-    if (!t) return;
-    var m = t.m, v = t.v.slice();
-    pushHistory("set the taal of " + nm + " to " + taalName);
-    histQuiet(function () {
-      bandishLinesFor(l, nm).forEach(function (x) {
-        var cur = (state.edits[l.id] || {})[x.key] || {};
-        var row = (cur.b && cur.b["0"]) ? cur.b["0"]
-                : (x.line.bandish && x.line.bandish.rows && x.line.bandish.rows[0]) || {};
-        var sw = (row.swar || []).slice(0, m), ly = (row.lyric || []).slice(0, m);
-        while (sw.length < m) sw.push("-");
-        while (ly.length < m) ly.push("");
-        setLineEdit(l.id, x.key, {
-          bd: { taal: taalName, matras: m, vibhag: v.slice() },
-          b: { "0": { swar: sw, lyric: ly } }
-        });
-      });
-    });
-    applyAdds(); renderList(); renderStage(l);
-    mkMsg("Taal set to " + taalName + " \u2014 " + m + " matras.");
-  }
-
 
   /* ---------- the taal of a whole page ----------
      A तान page and a बंदिश sub-page are grids, and a grid is meaningless without its taal. The
@@ -5211,15 +5009,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       /* anything written after the group is not part of it — it gets its own matra */
       return { parts: parts, tail: tail };
     }
-    function applySpans(rowEl, spans) {
-      var skip = 0;
-      for (var i = 0; i < spans.length; i++) {
-        var cell = rowEl.children[i];
-        if (!cell) continue;
-        if (skip > 0) { cell.style.display = "none"; skip--; continue; }
-        if (spans[i] > 1) { cell.style.flexGrow = String(spans[i]); skip = spans[i] - 1; }
-      }
-    }
     if (line.review) {
       var rv = document.createElement("div"); rv.className = "bnd-review";
       rv.innerHTML = '<b>\u26a0 Check this one</b> \u2014 ' +
@@ -5401,20 +5190,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     ["\u092e", "\u092e"], ["\u092a", "\u092a"], ["\u0927", "\u0927"], ["\u0928\u0940", "\u0928\u0940"],   // nishad, written deergh
     ["^", "^"], ["_", "_"], ["|", "|"], ["\u2013", "-"]
   ];
-  function swarPad() {
-    var box = document.createElement("span"); box.className = "ed-tools ed-swarrow";
-    SWAR_PAD.forEach(function (p, i) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "ed-sw" + (i === 7 || i === 9 ? " alt" : "");
-      b.textContent = p[0];
-      b.title = p[1] === "^" ? "तार सप्तक — a dot above the swar (upper octave)"
-        : p[1] === "_" ? "मंद्र सप्तक — a dot below the swar (lower octave)"
-        : p[1] === "|" ? "Bar" : p[1] === "-" ? "Rest" : "Insert " + p[0];
-      b.onclick = function () { insertSwar(p[1]); };
-      box.appendChild(b);
-    });
-    return box;
-  }
   function insertSwar(txt) {
     var ta = lastTa;
     if (!ta) return;
@@ -5878,10 +5653,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     if (isMukt(lab)) return n === 0 ? "Komal" : (n === 1 ? "Shuddha" : "Take " + (n + 1));
     return "Take " + (n + 1);
   }
-  function curTake(e) {                       // the take a line is showing
-    var ts = takesOf(e); if (!ts) return null;
-    return ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)];
-  }
   function segOfEntry(e) {                    // {t, at} for the take on screen
     var ts = takesOf(e); if (!ts) return null;
     var c = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)];
@@ -5934,34 +5705,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     Object.keys(base).forEach(function (i) { var s2 = segOfEntry(base[i]); if (s2) out[i] = s2; });
     return out;
   }
-  function saveSegs() { try { localStorage.setItem("sk_seg_" + state.lessonId, JSON.stringify(state.segments[state.lessonId] || {})); } catch (e) {} }
-  /* ---------- which recording does a line belong to ----------
-     Every recording has its own timeline, so a line's time only means anything
-     against the recording it was measured on. A line may be timed on one file
-     while you are listening to another; markAnywhere finds it either way, and
-     opening the line takes the player to the right recording. */
-  function mediaNameOf(l, i) { var m = l && l.media && l.media[i]; return m ? (m.name || "") : ""; }
-  function shortMedia(n) {
-    n = String(n || "").replace(/^\s*(Raag|\u0930\u093e\u0917)\s*/i, "");
-    n = n.replace(/\.(mp3|mp4|mov|jpeg|jpg|png)$/i, "");
-    n = n.replace(/^[\u0966-\u096f0-9\-\s]{6,}?\s*[-\u2013]\s*/, "");   // drop a leading date
-    n = n.replace(/\s+[-\u2013]\s+/g, " \u00b7 ");   // only spaced dashes, so 9-10 stays whole
-    return n.length > 46 ? n.slice(0, 44) + "\u2026" : n;
-  }
-  function markAnywhere(lid, li) {          // newest mark for this line, on ANY recording
-    var sh = (state.sharedMarks && state.sharedMarks[lid]) || {};
-    var loc = (state.segments && state.segments[lid]) || {};
-    var best = null;
-    Object.keys(sh).concat(Object.keys(loc)).forEach(function (tr) {
-      if (!isLine(String(li))) return;
-      var a = sh[tr] && sh[tr][li], b = loc[tr] && loc[tr][li];
-      var e = newer(a, b);
-      var sg = segOfEntry(e);
-      if (!sg) return;
-      if (!best || (sg.at > best.at)) best = { track: +tr, t: sg.t, at: sg.at, of: e.of || "" };
-    });
-    return best;
-  }
   function markInOtherFile(l, li) {         // a line timed on a different recording
     /* ONE answer, the same one the offset display uses: the recording whose name says it
        holds this line. The old rule - "if the recording you are on has any time for this
@@ -6006,15 +5749,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     var r = state.lineRows[li]; if (r) r.classList.add("marked");
     updateMarksMsg();
     schedulePush();
-  }
-  function stopPlayback() {
-    if (state.audio) { try { state.audio.pause(); } catch (e) {} }
-    state.segPlay = null;
-    clearLineHL();
-    var vv = document.getElementById("vid");
-    if (vv) { try { vv.pause(); vv.currentTime = 0; } catch (e) {} }
-    var f = document.querySelector(".sk-iframe");
-    if (f) { try { f.src = f.src; } catch (e) {} }   // reloading the frame halts the video
   }
   function clearLineHL() { state.lineRows.forEach(function (r) { if (r) r.classList.remove("playing"); }); }
   function highlightLine(li) {
@@ -6423,7 +6157,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     setTimeout(function () { pullMarks(); }, 3000 * pullTries);
   }
   function closeSettings() {
-    settingsOK = true;
     var m = $("#skSettings"); if (m) m.classList.remove("on");
   }
   /* ---------- the settings PIN ----------
@@ -6432,8 +6165,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   /* No PIN. Settings is a panel of choices, not a vault; the thing it guarded was
      one checkbox, and asking for four digits to reach it made the common case - editing
      your own notation - feel like breaking in. */
-  var SETTINGS_PIN = "";
-  var settingsOK = true;
 
   /* Settings opens freely. Only the switch that ALLOWS EDITING is behind the PIN - that is
      the one control that can let a page be changed by accident, and it is the only thing the
@@ -6441,37 +6172,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
      harmless to look at and are now reachable without it. */
   function openSettings() {
     var box = $("#skSettingsBox"); if (!box) return;
-    settingsOK = true;
     buildSettings();
-  }
-
-  function showPinGate(box) {
-    box.innerHTML =
-      '<div class="set-h">Settings</div>' +
-      '<div class="set-lab">Enter the PIN to open settings.</div>' +
-      '<input id="setPin" class="set-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">' +
-      '<div class="set-actions">' +
-        '<button class="sk-btn" id="setPinGo">Open</button>' +
-        '<button class="sk-btn" id="setPinClose">Close</button>' +
-      '</div>' +
-      '<div class="set-msg" id="setPinMsg"></div>' +
-      '<p class="set-note dim">Build ' + APP_VER + '</p>';
-    var m = $("#skSettings"); if (m) m.classList.add("on");
-    var f = $("#setPin");
-    function go() {
-      if ((f.value || "").trim() === SETTINGS_PIN) {
-        settingsOK = true;
-        buildSettings();
-        return;
-      }
-      $("#setPinMsg").textContent = "That is not the right PIN.";
-      f.value = "";
-      try { f.focus(); } catch (e) {}
-    }
-    $("#setPinGo").onclick = go;
-    f.onkeydown = function (e) { if (e.key === "Enter") go(); };
-    $("#setPinClose").onclick = closeSettings;
-    setTimeout(function () { try { f.focus(); } catch (e) {} }, 60);
   }
 
 
@@ -6484,38 +6185,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     if (l) renderStage(l);
     try { editBadge(); } catch (e) {}
   }
-  function askEditPin(onOK) { if (onOK) onOK(); return;   /* nothing to ask any more */
-    /* eslint-disable no-unreachable */
-    var row = document.createElement("div");
-    row.className = "set-pinrow";
-    row.innerHTML =
-      '<div class="set-lab">Editing is locked. Enter the PIN to allow it.</div>' +
-      '<div class="set-pinline">' +
-        '<input id="editPin" class="set-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">' +
-        '<button class="sk-btn" id="editPinGo" type="button">Unlock</button>' +
-        '<button class="sk-btn" id="editPinNo" type="button">Cancel</button>' +
-      '</div>' +
-      '<div class="set-msg" id="editPinMsg"></div>';
-    var host = document.querySelector(".set-editrow");
-    if (host && host.parentNode) host.parentNode.insertBefore(row, host.nextSibling);
-    else { var b = $("#skSettingsBox"); if (b) b.appendChild(row); }
-    var f = $("#editPin");
-    function go() {
-      if ((f.value || "").trim() === SETTINGS_PIN) {
-        row.remove();
-        onOK();
-        return;
-      }
-      $("#editPinMsg").textContent = "That is not the right PIN.";
-      f.value = "";
-      try { f.focus(); } catch (e) {}
-    }
-    $("#editPinGo").onclick = go;
-    f.onkeydown = function (e) { if (e.key === "Enter") go(); };
-    $("#editPinNo").onclick = function () { row.remove(); };
-    setTimeout(function () { try { f.focus(); } catch (e) {} }, 60);
-  }
-
 
   /* --------------------------------------------------------------------------
      HOW MANY TIMINGS ARE ACTUALLY HERE, AND WHEN THEY LAST ARRIVED
@@ -6711,64 +6380,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     /* Two things in here can change the app or its connection: the switch that allows
        editing, and the GitHub token. Both sit behind the same PIN. Everything else -
        the theme, the history, the project prompt - is harmless to look at, so it is
-       reachable without one. */
-    if (false && !settingsOK) {
-      box.innerHTML =
-        '<div class="set-h">Settings</div>' +
-        themePicker() +
-        /* read-only, and the first thing anyone wants when timings go missing, so it sits
-           above the lock rather than behind it */
-        timingPanel() +
-        '<div class="set-lock">' +
-          '<div class="set-lockh">\ud83d\udd12 Locked</div>' +
-          '<div class="set-lab">Editing and the GitHub token are behind the PIN.</div>' +
-          '<div class="set-pinline">' +
-            '<input id="setPin" class="set-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">' +
-            '<button class="sk-btn" id="setPinGo" type="button">Unlock</button>' +
-          '</div>' +
-          '<div class="set-msg" id="setPinMsg"></div>' +
-        '</div>' +
-        '<div class="set-actions"><button class="sk-btn" id="setClose">Close</button></div>' +
-        '<p class="set-note dim">Build ' + APP_VER + '</p>';
-      var sv = $("#setSaveMarks"); if (sv) sv.onclick = timingBackup;
-      var rs = $("#setRestoreMarks");
-      if (rs) rs.onchange = function () {
-        var f = rs.files && rs.files[0];
-        if (f) timingRestore(f, $("#setReloadMsg"));
-        rs.value = "";
-      };
-      var rm0 = $("#setReloadMarks");
-      if (rm0) rm0.onclick = function () {
-        var msg = $("#setReloadMsg");
-        if (msg) { msg.textContent = "Asking GitHub\u2026"; msg.className = "set-msg"; }
-        pullMarks(function (r) {
-          if (msg) {
-            msg.textContent = r === "ok" ? "Loaded " + timingCount() + " timings from GitHub."
-              : "Could not reach GitHub \u2014 the token may be missing or expired.";
-            msg.className = "set-msg " + (r === "ok" ? "" : "bad");
-          }
-          buildSettings();
-          try { var l = lesson(state.lessonId); if (l) renderStage(l); } catch (e) {}
-        });
-      };
-      var f = $("#setPin");
-      function go() {
-        if ((f.value || "").trim() === SETTINGS_PIN) {
-          settingsOK = true;
-          buildSettings();
-          return;
-        }
-        $("#setPinMsg").textContent = "That is not the right PIN.";
-        f.value = "";
-        try { f.focus(); } catch (e) {}
-      }
-      $("#setPinGo").onclick = go;
-      f.onkeydown = function (e) { if (e.key === "Enter") go(); };
-      $("#setClose").onclick = closeSettings;
-      setTimeout(function () { try { f.focus(); } catch (e) {} }, 60);
-      return;
-    }
-
     /* One switch, then everything else folded away. Settings had grown to a wall of buttons
        and notes, most of which are looked at once and never again. */
     box.innerHTML =
