@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.11.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.12.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -826,8 +826,13 @@
     { n: "पंजाबी",         m: 16, v: [4, 4, 4, 4] },
     { n: "भजन",            m: 8,  v: [4, 4] }
   ];
+  /* The data writes "तीनताल" while the taal list writes "तीन ताल". They are the same taal, and
+     an exact comparison left the index's dropdown blank for every bandish that came with a
+     raag. Spaces are ignored now. */
+  function taalKey(n) { return String(n == null ? "" : n).replace(/\s+/g, "").trim(); }
   function taalByName(n) {
-    for (var i = 0; i < TAALS.length; i++) if (TAALS[i].n === n) return TAALS[i];
+    var k = taalKey(n);
+    for (var i = 0; i < TAALS.length; i++) if (taalKey(TAALS[i].n) === k) return TAALS[i];
     return null;
   }
   function vibhagText(v) { return (v || []).join("+"); }
@@ -3442,40 +3447,123 @@
       });
   }
 
+  /* ---------- the taal of a bandish, set from the index ----------
+     The index is the only place a bandish is described, so the taal is chosen there and the
+     स्थाई and अंतरा grids of that bandish follow it. Changing the taal changes how many matras
+     the grid has, so the existing swar and bol are kept up to the new length: truncated if the
+     new taal is shorter, padded with blanks if it is longer. Nothing is silently thrown away
+     beyond what no longer fits. */
+  function bandishLinesFor(l, nm) {
+    var out = [];
+    (l.lines || []).forEach(function (ln, i) {
+      var m = /^\s*bandish\s*(.*?)\s*\((Sthayi|Antara|\u0938\u094d\u0925\u093e\u0908|\u0905\u0902\u0924\u0930\u093e)\)\s*$/i.exec(ln.label || "");
+      if (!m) return;
+      if ((cleanBandishName(m[1]) || "1") !== nm) return;
+      out.push({ li: i, key: (typeof ln.idx === "number") ? String(ln.idx) : String(i), line: ln });
+    });
+    return out;
+  }
+  function bandishTaalOf(l, nm) {
+    var ls = bandishLinesFor(l, nm);
+    for (var i = 0; i < ls.length; i++) {
+      var b = ls[i].line.bandish;
+      if (b && b.taal) return b.taal;
+    }
+    return "";
+  }
+  function setBandishTaal(l, nm, taalName) {
+    var t = taalByName(taalName);
+    if (!t) return;
+    var m = t.m, v = t.v.slice();
+    pushHistory("set the taal of " + nm + " to " + taalName);
+    histQuiet(function () {
+      bandishLinesFor(l, nm).forEach(function (x) {
+        var cur = (state.edits[l.id] || {})[x.key] || {};
+        var row = (cur.b && cur.b["0"]) ? cur.b["0"]
+                : (x.line.bandish && x.line.bandish.rows && x.line.bandish.rows[0]) || {};
+        var sw = (row.swar || []).slice(0, m), ly = (row.lyric || []).slice(0, m);
+        while (sw.length < m) sw.push("-");
+        while (ly.length < m) ly.push("");
+        setLineEdit(l.id, x.key, {
+          bd: { taal: taalName, matras: m, vibhag: v.slice() },
+          b: { "0": { swar: sw, lyric: ly } }
+        });
+      });
+    });
+    applyAdds(); renderList(); renderStage(l);
+    mkMsg("Taal set to " + taalName + " \u2014 " + m + " matras.");
+  }
+
   function bandishIndex(l) {
     var d = document.createElement("div"); d.className = "bndx";
     var names = bandishNames(l);
+
+    var tbl = document.createElement("table"); tbl.className = "bndx-t";
+    var thead = document.createElement("thead");
+    thead.innerHTML = "<tr><th>\u092c\u0902\u0926\u093f\u0936</th><th>\u0924\u093e\u0932</th><th></th></tr>";
+    tbl.appendChild(thead);
+    var tb = document.createElement("tbody");
+    tbl.appendChild(tb);
+
     if (!names.length) {
-      var none = document.createElement("div"); none.className = "sk-dim";
-      none.textContent = "No bandish yet.";
-      d.appendChild(none);
+      var er = document.createElement("tr");
+      var td0 = document.createElement("td"); td0.colSpan = 3;
+      td0.className = "sk-dim"; td0.textContent = "No bandish yet.";
+      er.appendChild(td0); tb.appendChild(er);
     }
+
     names.forEach(function (nm, i) {
-      var row = document.createElement("div"); row.className = "bndx-row";
+      var tr = document.createElement("tr");
+      var curRaw = bandishTaalOf(l, nm);
+      var curT = curRaw ? taalByName(curRaw) : null;
+      var cur = curT ? curT.n : curRaw;          // the spelling the taal list uses
+
+      /* the name: a button that opens the bandish, or a field to rename it while editing */
+      var tdN = document.createElement("td"); tdN.className = "bndx-td-n";
       var b = document.createElement("button");
       b.type = "button"; b.className = "bndx-open";
       b.textContent = "\u092c\u0902\u0926\u093f\u0936 " + nm;
       b.onclick = function () { open(l.id, null, "bandish:" + (i + 1)); };
-      row.appendChild(b);
+      tdN.appendChild(b);
       if (state.canEdit) {
         var inp = document.createElement("input");
         inp.className = "bndx-name"; inp.value = nm; inp.placeholder = "bandish name";
         inp.title = "Rename this bandish";
         inp.onchange = function () { renameBandish(l, nm, inp.value.trim()); };
-        row.appendChild(inp);
+        inp.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); } };
+        tdN.appendChild(inp);
+      }
+      tr.appendChild(tdN);
+
+      /* the taal: chosen here, and the bandish's own grids follow it */
+      var tdT = document.createElement("td"); tdT.className = "bndx-td-t";
+      if (state.canEdit) {
+        var sel = document.createElement("select");
+        sel.className = "bndx-taal";
+        sel.innerHTML = taalOptions(cur);
+        sel.value = cur;
+        sel.onchange = function () { setBandishTaal(l, nm, sel.value); };
+        tdT.appendChild(sel);
+      } else {
+        tdT.textContent = cur || "\u2014";
+      }
+      tr.appendChild(tdT);
+
+      /* remove */
+      var tdX = document.createElement("td"); tdX.className = "bndx-td-x";
+      if (state.canEdit) {
         var del = document.createElement("button");
         del.type = "button"; del.className = "bndx-x"; del.innerHTML = ico("close");
         del.title = "Remove this bandish";
         del.onclick = function () { removeBandish(l, nm); };
-        row.appendChild(del);
-        /* The tick is gone: the name field already saves when it loses focus or you press
-           Enter, so a separate confirm button was a third control doing the same job. */
-        inp.onkeydown = function (ev) {
-          if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); }
-        };
+        tdX.appendChild(del);
       }
-      d.appendChild(row);
+      tr.appendChild(tdX);
+      tb.appendChild(tr);
     });
+
+    d.appendChild(tbl);
+
     if (state.canEdit) {
       var add = document.createElement("button");
       add.type = "button"; add.className = "ed-addbtn";
@@ -3890,6 +3978,24 @@
         for (k in ln) out[k] = ln[k];
         if (typeof v.label === "string" && v.label) out.label = v.label;
         if (typeof v.t === "string") out.text = v.t;
+        /* A bandish that came with the raag keeps its grid in data.js. An edit that changes its
+           taal - chosen on the index - has to be applied here too, or the index would say दादरा
+           while the स्थाई and अंतरा still drew sixteen matras. */
+        if (v.bd && out.bandish) {
+          var bm2 = v.bd.matras || (out.bandish.matras || 16);
+          var bsw = [], bly = [];
+          var saved = (v.b && v.b["0"]) || {};
+          for (var bi = 0; bi < bm2; bi++) {
+            bsw.push((saved.swar && saved.swar[bi]) || "-");
+            bly.push((saved.lyric && saved.lyric[bi]) || "");
+          }
+          out.bandish = {
+            taal: v.bd.taal || out.bandish.taal,
+            matras: bm2,
+            vibhag: (v.bd.vibhag || out.bandish.vibhag || [4, 4, 4, 4]).slice(),
+            rows: [{ swar: bsw, lyric: bly, arc: [] }]
+          };
+        }
         return out;
       });
       try { pairBandishParts(l); } catch (e) {}

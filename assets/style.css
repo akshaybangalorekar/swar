@@ -1641,3 +1641,29 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
   font-size:14.5px; line-height:1.62; color:var(--dim);
   padding:6px 2px 6px 0; max-width:70ch;
 }
+
+/* The बंदिश index: a table, because a bandish has two facts worth lining up - its name and
+   the taal it is set to. The taal is chosen here and the sub-page grids follow it. */
+.bndx-t{width:100%; border-collapse:collapse; margin:2px 0 12px}
+.bndx-t th{
+  text-align:left; font-family:var(--font-m,inherit); font-size:11px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--faint); font-weight:600;
+  padding:6px 10px; border-bottom:1px solid var(--line2); white-space:nowrap;
+}
+.bndx-t td{padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:middle}
+.bndx-t tr:last-child td{border-bottom:0}
+.bndx-td-n{width:auto}
+.bndx-td-t{width:190px}
+.bndx-td-x{width:44px; text-align:right}
+.bndx-t .bndx-open{display:block; margin-bottom:5px}
+.bndx-t .bndx-name{width:100%; max-width:340px}
+.bndx-taal{
+  width:100%; font:inherit; font-size:13.5px; color:var(--ink);
+  background:var(--panel2); border:1px solid var(--line2); border-radius:6px;
+  padding:5px 8px; cursor:pointer;
+}
+.bndx-taal:hover{border-color:var(--saffron)}
+@media (max-width:560px){
+  .bndx-td-t{width:130px}
+  .bndx-t th,.bndx-t td{padding:6px 6px}
+}
