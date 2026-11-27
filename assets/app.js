@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.24.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.24.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -233,9 +233,14 @@
       }
       var kan = "", kanBelow = false, shruti = "", g2 = 0;
       while (g2++ < 4) {                                          // a swar may carry either or both
-        /* A * before the brackets means the grace note sits BELOW the main swar. */
-        var km = /(\*?)\(([^)]*)\)$/.exec(t);
-        if (km) { kanBelow = !!km[1]; kan = km[2]; t = t.slice(0, km.index); continue; }
+        /* WHERE THE BRACKETS SIT SAYS WHERE THE NOTE SITS.
+             (ka)ma   the brackets come first, so the small note is drawn BELOW ma
+             ma(ka)   the brackets come last, so it is drawn ABOVE ma
+           The order is the whole notation: nothing extra to remember or type. */
+        var kp = /^\(([^)]*)\)/.exec(t);
+        if (kp) { kanBelow = true; kan = kp[1]; t = t.slice(kp[0].length); continue; }
+        var km = /\(([^)]*)\)$/.exec(t);
+        if (km) { kan = km[1]; t = t.slice(0, km.index); continue; }
         var sm = /\[([0-9\u0966-\u096f]*)\]$/.exec(t);               // shruti — which microtone of the 22
         if (sm) { shruti = sm[1]; t = t.slice(0, sm.index); continue; }
         break;
@@ -5257,7 +5262,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     ["__सा", "अति मंद्र", "two octaves down — two dots below", "Two octaves down."],
     ["<सा रे>", "मींड", "a glide from one swar to the next", "When you slide between two swar instead of singing them separately."],
     ["सा(रे)", "कण", "a small grace note above", "Write it in brackets straight after the swar it leans on, so it sits above that swar."],
-    ["सा*(रे)", "कण नीचे", "a small grace note below", "A grace note that sits under the swar \u2014 the note it leans from is below it."],
+    ["(रे)सा", "कण नीचे", "a small grace note below \u2014 brackets first", "The small note is drawn under the swar: write the brackets before it. सा(रे) puts the same note above."],
     ["{सा रे ग}", "मुर्की", "a quick turn — curve under the group", "For a quick turn through two or three swar inside one matra."],
     ["{सा रे}2", "समूह", "spread over several matras", "When a group will not fit in one matra. The number is how many; }3, }4 also work."],
     ["!सा", "खटका", "a sharp flick on one swar", "To accent a swar inside a fast phrase. Its name shows above the swar."],
