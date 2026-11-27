@@ -188,7 +188,7 @@
      ]
     }
    },
-   "at": 1795808839495
+   "at": 1795813034780
   },
   "11": {
    "b": {
@@ -1178,15 +1178,15 @@
   },
   "1003": {
    "del": true,
-   "at": 1795808839494
+   "at": 1795813034779
   },
   "1004": {
    "del": true,
-   "at": 1795808839495
+   "at": 1795813034780
   },
   "1005": {
    "del": true,
-   "at": 1795808839495
+   "at": 1795813034780
   },
   "1006": {
    "t": "",
@@ -1419,7 +1419,7 @@
      ]
     }
    },
-   "at": 1795808839492
+   "at": 1795813034777
   },
   "18": {
    "label": "Bandish सखी मोरी (Antara)",
@@ -1593,12 +1593,10 @@
    "at": 1795809341468
   },
   "26": {
-   "t": "sa -- | re ma pa | {sasa } {dhapa} | ma re pa",
-   "at": 1795809355784
+   "t": "sa -- | re ma pa | {sasa } {dhapa} | ma re pa"
   },
   "27": {
-   "t": "ma -- | pa -- dha | sa sa | dha -- pa",
-   "at": 1795809392406
+   "t": "ma -- | pa -- dha | sa sa | dha -- pa"
   },
   "28": {
    "t": "pa dha | sa -- dha | ma pa | dha -- pa",
@@ -1640,12 +1638,10 @@
    "at": 1795808725351
   },
   "38": {
-   "t": "{sa~re} {~ga~re} ~_ni ~_dha {_pa~_dha} {sa~re} ^~ga pa | {~_gapa} {~dha~ni} ~dha ma | {~ga~re} {~gapa} ^pacha vadana",
-   "at": 1795809086420
+   "t": "{sa~re} {~ga~re} ~_ni ~_dha {_pa~_dha} {sa~re} ^~ga pa | {~_gapa} {~dha~ni} ~dha ma | {~ga~re} {~gapa} ^pacha vadana"
   },
   "39": {
-   "t": "{~ga~re} {~gapa} {~dha~ni} {~dhama} | ga re ga pa | {padha} saa~^re ~{~^ga~^ga} ~{~^re~^ga} | ^~re sa ^pacha vadana",
-   "at": 1795809282968
+   "t": "{~ga~re} {~gapa} {~dha~ni} {~dhama} | ga re ga pa | {padha} saa~^re ~{~^ga~^ga} ~{~^re~^ga} | ^~re sa ^pacha vadana"
   },
   "40": {
    "b": {
@@ -1829,7 +1825,11 @@
      ],
      "lyric": []
     }
-   }
+   },
+   "bd": {
+    "rows": 1
+   },
+   "at": 1795813007554
   },
   "44": {
    "b": {
@@ -2569,61 +2569,60 @@
   },
   "1000": {
    "del": true,
-   "at": 1795808839484
+   "at": 1795813034768
   },
   "1001": {
    "del": true,
-   "at": 1795808839485
+   "at": 1795813034769
   },
   "1002": {
    "del": true,
-   "at": 1795808839485
+   "at": 1795813034770
   },
   "1003": {
    "del": true,
-   "at": 1795808839486
+   "at": 1795813034771
   },
   "1004": {
    "del": true,
-   "at": 1795808839487
+   "at": 1795813034772
   },
   "1005": {
    "del": true,
-   "at": 1795808839488
+   "at": 1795813034773
   },
   "1006": {
    "del": true,
-   "at": 1795808839488
+   "at": 1795813034773
   },
   "1007": {
    "del": true,
-   "at": 1795808839489
+   "at": 1795813034774
   },
   "1008": {
    "del": true,
-   "at": 1795808839490
+   "at": 1795813034775
   },
   "1009": {
    "del": true,
-   "at": 1795808839490
+   "at": 1795813034775
   },
   "1010": {
    "del": true,
-   "at": 1795808839491
+   "at": 1795813034776
   },
   "1011": {
    "del": true,
-   "at": 1795808839492
+   "at": 1795813034777
   },
   "1012": {
    "del": true,
-   "at": 1795808839493
+   "at": 1795813034778
   },
   "1013": {
    "t": "ma pa | dha dha sa | {saasaa} {dhapa} | {rema} {rema} | {padha}",
    "label": "Sthayi Laikari 11",
-   "sect": "laikari",
-   "at": 1795809430484
+   "sect": "laikari"
   },
   "1014": {
    "t": "ma re | mapa dha dha | {saaresaasaa} {dhapa} | {mapa} {mapadha} {dhapa}",
@@ -2640,8 +2639,7 @@
   "1016": {
    "t": "sa dha | saare saasaa {dhapa} | ma pa | mapa dhasa dhapa",
    "label": "Sthayi Laikari 14",
-   "sect": "laikari",
-   "at": 1795809484067
+   "sect": "laikari"
   },
   "1017": {
    "t": "mare pama | dhapa dhasaa dhapa | ma pa | saasaa dhapa mama",
@@ -2691,8 +2689,12 @@
       ""
      ]
     }
-   }
+   },
+   "at": 1795812865516
   },
-  "1000": {}
+  "1000": {
+   "del": true,
+   "at": 1795812865517
+  }
  }
 }
