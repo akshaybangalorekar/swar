@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.21.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.22.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3005,11 +3005,11 @@
   }
   /* A line's editor is open when its own ✎ was pressed — or when the heading it sits under
      was, which is how स्थाई and अंतरा open for a whole bandish. */
+  /* ONE GATE. Editing is switched on in Settings or it is not. There used to be a second
+     gate on every line - a pencil that had to be pressed before the field appeared - so
+     "edit mode" could be on while the page was still read-only. */
   function lineEditOpen(l, li) {
-    if (!state.canEdit) return false;
-    var ln = (l.lines || [])[li] || {};
-    var g = subGroup(ln.label || "");
-    return !!state.editOpen[li] || (!!g && !!state.editOpen["g:" + g]);
+    return !!state.canEdit;
   }
 
 
@@ -3217,8 +3217,8 @@
         isGrid = p.lines.some(function (i) { return !!(l.lines[i] || {}).bandish; });
       } catch (e) {}
       how = isGrid
-        ? "press <b>\u270e Edit</b> on a grid and fill the cells."
-        : "press the pencil beside a line and write it in.";
+        ? "the fields are open \u2014 type into them, then press Save."
+        : "the guru has not taught this page yet. Switch editing on in Settings to write it.";
     } else {
       how = "the guru has not taught this page yet. Switch editing on in Settings to write it.";
     }
@@ -4018,14 +4018,7 @@
          recording is a video, because Drive cannot be seeked and a play button there would
          promise something it cannot do - but editing has nothing to do with seeking. Bundled
          inside, the pen vanished on every video page, which is why लयकारी had no pencil. */
-      if (state.canEdit && !line.bandish) {     // a bandish opens from its स्थाई / अंतरा heading
-        var eb = document.createElement("button");
-        eb.className = "ln-btn penb" + (state.editOpen[li] ? " on" : "");
-        eb.type = "button"; eb.innerHTML = ico("pen");
-        eb.title = state.editOpen[li] ? "Close the editor" : "Edit this line";
-        eb.onclick = function () { state.editOpen[li] = !state.editOpen[li]; renderNotation(l); };
-        ctl.appendChild(eb);
-      }
+      /* no per-line pencil: the field is already there */
       /* Editing on is enough. This used to wait for a line's own editor to be open, so the
          row carried a hint saying 'press the clock' while no clock was on it. */
       if (state.canEdit && !curIsVideo) {   // a clock on a video page has nothing it can time
@@ -4893,15 +4886,7 @@
     var tFirst = (trow === null || trow === 0);   // the first carries the grid's furniture
     var head = document.createElement("div"); head.className = "bnd-head";
     head.innerHTML = '<b>' + esc(b.taal || "") + '</b><span>' + N + ' \u092e\u093e\u0924\u094d\u0930\u093e</span>';
-    if (state.canEdit) {                       // a pen on the bandish grid itself
-      var hpen = document.createElement("button");
-      hpen.type = "button";
-      hpen.className = "grp-pen" + (state.editOpen[li] ? " on" : "");
-      hpen.textContent = "\u270e Edit";
-      hpen.title = state.editOpen[li] ? "Close the editor" : "Edit this part";
-      hpen.onclick = function () { state.editOpen[li] = !state.editOpen[li]; renderNotation(l); };
-      head.appendChild(hpen);
-    }
+    /* no grid pencil: the cells are editable whenever editing is on */
     if (!trow && line && line.bandish) {
       var bctl = document.createElement("div");
       bctl.className = "ln-ctl bnd-ctl";
@@ -5127,14 +5112,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         rpb.onclick = function () { toggleLine(li); };
         state.lineBtns[li] = rpb;
         lab.appendChild(rpb);
-        if (state.canEdit) {
-          var reb = document.createElement("button");
-          reb.className = "ln-btn penb" + (state.editOpen[li] ? " on" : "");
-          reb.type = "button"; reb.innerHTML = ico("pen");
-          reb.title = state.editOpen[li] ? "Close the editor" : "Edit this tana";
-          reb.onclick = function () { state.editOpen[li] = !state.editOpen[li]; renderNotation(l); };
-          lab.appendChild(reb);
-        }
+        /* no per-tana pencil either */
       }
       if (editingNow() && tFirst) {
         /* in edit mode every row can be removed — this takes out that one row only */
