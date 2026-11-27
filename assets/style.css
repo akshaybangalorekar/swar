@@ -1117,16 +1117,18 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
     background: rgba(0, 0, 0, .55);
   }
 
-  /* the pull tab: at the screen edge, vertically centred, and big enough to hit */
+  /* the pull tab on a phone: at the screen edge and big enough to hit, but LOW - pinned to the
+     bottom left, above the footer. Vertically centred it sat over the notation and covered the
+     first words of every line. */
   .rail-tab,
   .sk-main.rail-hidden ~ .rail-tab {
     left: 0 !important;
-    top: 50% !important;
-    bottom: auto !important;
-    transform: translateY(-50%) !important;
+    top: auto !important;
+    bottom: calc(64px + var(--safe-b)) !important;
+    transform: none !important;
     z-index: 65;
     width: 30px;
-    height: 66px;
+    height: 60px;
     font-size: 18px;
     border-radius: 0 14px 14px 0;
   }
@@ -1857,3 +1859,36 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 .sd-in:focus{outline:none; border-color:var(--saffron)}
 .sd-in-head{font-weight:600; font-size:15px}
 .sd-in-note{font-size:12.5px; color:var(--dim)}
+
+/* ============================================================================
+   THE TAB ROW ON A PHONE
+
+   Six tabs at 16px with 20px of padding do not fit across 390px, so the row
+   wrapped onto two lines - pushing the page down and leaving the yellow rail tab
+   sitting over the second line. On a narrow screen the row is now ONE line that
+   scrolls sideways, with smaller tabs so four of the six are visible at once and
+   the first tab is always the one you start on.
+   ============================================================================ */
+@media (max-width:700px){
+  .sk-tabs{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    scroll-padding-left:16px;
+    padding-bottom:2px;
+  }
+  .sk-tabs::-webkit-scrollbar{display:none}
+  .sk-tab{
+    flex:0 0 auto;
+    white-space:nowrap;
+    font-size:14.5px;
+    padding:8px 13px;
+    min-height:38px;
+  }
+}
+@media (max-width:400px){
+  .sk-tab{font-size:13.5px; padding:7px 11px; min-height:36px}
+  .sk-tabs{gap:6px}
+}
