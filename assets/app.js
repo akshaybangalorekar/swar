@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.17.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.17.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6683,6 +6683,19 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         '<span class="set-switch-t" aria-hidden="true"></span>' +
       '</label>' +
 
+      /* Getting started: always available, never in the way. This is the card that used to
+         sit on top of the page until it was dismissed. */
+      '<details class="set-sec"><summary>Getting started</summary>' +
+        '<div class="set-gs">' +
+          '<div class="gs-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +
+          '<div class="gs-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. The <b>\u23f1</b> sets where that line starts.</div>' +
+          '<div class="gs-i"><b>3.</b> To change anything, switch <b>Allow editing</b> on above. It switches itself off after fifteen idle minutes.</div>' +
+          '<div class="gs-i"><b>4.</b> The <b>\u2913</b> beside a raag exports all of it as a PDF you can save or share.</div>' +
+          '<div class="gs-i"><b>5.</b> \u0928\u093f\u0924\u094d\u092f \u0938\u093e\u0927\u0928\u093e is today\u2019s practice \u2014 write your own lines and tick them off.</div>' +
+          '<div class="gs-i"><b>6.</b> On a tablet or phone, swipe in from the left edge to bring the list out.</div>' +
+        '</div>' +
+      '</details>' +
+      
       '<details class="set-sec"><summary>Sync</summary>' +
         timingPanel() +
         '<p class="set-note">Status: <span id="setStatus"></span></p>' +
@@ -6983,7 +6996,8 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       if (themePref() === "auto") applyTheme();
     });
   } catch (e) {}
-  try { setTimeout(showFirstRun, 260); } catch (e) {}
+  /* The welcome card used to sit on the page itself. It lives in Settings now, collapsed - */
+  /* see the "Getting started" section, which is always there rather than shown once. */
   try { setInterval(editBadge, 20000); editBadge(); } catch (e) {}
   try { setTimeout(function () { selfCheck(true); }, 1500); } catch (e) {}
   /* One tap to edit, and one tap to stop. Editing used to live behind Settings and a PIN,
