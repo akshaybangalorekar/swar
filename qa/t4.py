@@ -5,12 +5,15 @@ P=F=0
 
 # ---------- 16. line editing ----------
 L = run(r"""
-chk('each line has an edit pen', function(){ return n('.ln-btn')>0; });
-chk('pressing the pen opens an editor', function(){
-  var p=$$('.ln-btn').filter(function(b){return /Edit this line/i.test(b.title||'');})[0];
-  if(!p) return 'no pen';
-  p.click();
-  return document.querySelector('textarea, input.set-input, .ed-input, input[type=text]') ? true : 'no editor field appeared'; });
+chk('each line has a field already open, no pen needed', function(){
+  var t=document.querySelectorAll('textarea.ed-ta');
+  return t.length>0 || 'no fields'; });
+chk('those fields are editable', function(){
+  var t=document.querySelectorAll('textarea.ed-ta'), ok=0;
+  [].slice.call(t).forEach(function(x){ if(!x.disabled && !x.readOnly) ok++; });
+  return ok===t.length || (ok+' of '+t.length+' editable'); });
+chk('no pencil left on a line', function(){
+  return $$('.ln-btn').filter(function(b){return /Edit this/i.test(b.title||'');}).length===0 || 'a pen is still there'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, sect="aaroh")
 a,b=report("16. LINE EDITING", L); P+=a; F+=b
@@ -18,14 +21,10 @@ a,b=report("16. LINE EDITING", L); P+=a; F+=b
 # ---------- 17. grid editing ----------
 L = run(r"""
 expandAll();
-chk('a grid row has an edit pen', function(){ return n('.grp-pen')>0 || 'pens='+n('.grp-pen'); });
-chk('pressing it opens the grid editor', function(){
-  var p=$('.grp-pen'); if(!p) return 'no pen';
-  var before=document.querySelectorAll('input,textarea').length;
-  p.click();
-  var after=document.querySelectorAll('input,textarea').length;
-  var open=/\bon\b/.test(($('.grp-pen')||{}).className||'');
-  return (after>before || open) || ('inputs '+before+'->'+after+' penOpen='+open); });
+chk('the grid is editable without a pen', function(){
+  var t=document.querySelectorAll('textarea.ed-ta, .bnd textarea');
+  return t.length>0 || 'no grid fields'; });
+chk('no pencil left on a grid', function(){ return n('.grp-pen')===0 || 'pens='+n('.grp-pen'); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, sect="tana")
 a,b=report("17. GRID EDITING", L); P+=a; F+=b
