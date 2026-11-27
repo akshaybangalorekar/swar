@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.27.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.28.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2630,10 +2630,17 @@
   }
   function sadhanaPull(cb) {
     listPull(SADHANA, "sadhana.json", function (j) {
-    /* the seeded defaults are a starting list, not a placeholder to be overwritten by nothing */
+    /* An empty file on the server must not wipe what this device has - and neither must an
+       OLDER one. This used to replace the local list with whatever the server held, so a
+       pull arriving before this device’s push went out deleted what had just been added,
+       leaving its edits behind with no page to show them. */
     var mine = sadhanaList();
     if (!j.list.length && mine.length) return;
-    try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: j.at || Date.now(), list: j.list })); } catch (e) {}
+    var byId = {};
+    mine.forEach(function (s) { if (s && s.id) byId[s.id] = s; });              // this device wins
+    j.list.forEach(function (s) { if (s && s.id && !byId[s.id]) byId[s.id] = s; });   // add what is missing
+    try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: j.at || Date.now(),
+      list: Object.keys(byId).map(function (k) { return byId[k]; }) })); } catch (e) {}
     if (state.group === DAILY) { renderList(); renderDailyStage(); }
     }, cb);
   }
@@ -2828,10 +2835,17 @@
   }
   function kanthPull(cb) {
     listPull(KANTH, "kanth.json", function (j) {
-    /* An empty file on the server must not wipe the songs this device already has. */
+    /* An empty file on the server must not wipe what this device has - and neither must an
+       OLDER one. This used to replace the local list with whatever the server held, so a
+       pull arriving before this device’s push went out deleted what had just been added,
+       leaving its edits behind with no page to show them. */
     var mine = kanthList();
     if (!j.list.length && mine.length) return;
-    try { localStorage.setItem("sk_kanth", JSON.stringify({ at: j.at || Date.now(), list: j.list })); } catch (e) {}
+    var byId = {};
+    mine.forEach(function (s) { if (s && s.id) byId[s.id] = s; });              // this device wins
+    j.list.forEach(function (s) { if (s && s.id && !byId[s.id]) byId[s.id] = s; });   // add what is missing
+    try { localStorage.setItem("sk_kanth", JSON.stringify({ at: j.at || Date.now(),
+      list: Object.keys(byId).map(function (k) { return byId[k]; }) })); } catch (e) {}
     mergeKanth(); renderList();
     if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") renderStage(lesson(state.lessonId));
     }, cb);
