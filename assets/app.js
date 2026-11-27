@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.19.5";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.19.6";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3304,12 +3304,23 @@
   }
   function notWrittenBanner(l) {
     if (sectWritten(l)) return "";
-    return '<div class="sk-notyetbar">' +
-      '<b>Not written yet</b> \u2014 ' +
-      (state.canEdit
-        ? "switch to the pencil on a line and write it in."
-        : "the guru has not taught this page yet. Switch editing on in Settings to write it.") +
-      "</div>";
+    /* The wording has to match what is actually on the page. A लयकारी page has a pencil beside
+       each line; a तान page has "Edit this tana" on the grid and no pencil at all, so telling
+       someone to press the pencil there sends them looking for a button that does not exist. */
+    var how = "";
+    if (state.canEdit) {
+      var isGrid = false;
+      try {
+        var p = raagSectParts(l, state.raagSect);
+        isGrid = p.lines.some(function (i) { return !!(l.lines[i] || {}).bandish; });
+      } catch (e) {}
+      how = isGrid
+        ? "press <b>\u270e Edit</b> on a grid and fill the cells."
+        : "press the pencil beside a line and write it in.";
+    } else {
+      how = "the guru has not taught this page yet. Switch editing on in Settings to write it.";
+    }
+    return '<div class="sk-notyetbar"><b>Not written yet</b> \u2014 ' + how + "</div>";
   }
 
   function renderStage(l) {
