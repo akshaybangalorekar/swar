@@ -1953,3 +1953,16 @@ body::before, body::after { background: none !important; }
 .ed-btn.dirty::after{content:" ·"; font-weight:700}
 .ed-btn.saved{background:var(--sage); border-color:var(--sage); color:#fff; box-shadow:none}
 .ed-btn.saved::after{content:none}
+
+/* ============================================================================
+   A GRACE NOTE BELOW
+
+   (रे) is the kan, drawn above the swar it leans on. *(रे) is the same small
+   note drawn underneath, for a grace that comes from the note below rather than
+   from above. The host reserves room on the side the note sits, so it never
+   collides with the line above or the one below.
+   ============================================================================ */
+.sk-sw.kan-below{padding-top:0 !important; padding-bottom:30px}
+.sk-sw .kan.below{top:auto; bottom:2px; padding-bottom:0; padding-top:6px}
+.bnd-swar .sk-sw.kan-below, .bnd-lyr .sk-sw.kan-below{padding-top:0 !important; padding-bottom:26px}
+.bnd-swar .sk-sw .kan.below, .bnd-lyr .sk-sw .kan.below{bottom:0}

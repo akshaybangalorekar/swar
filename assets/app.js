@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.23.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.24.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -231,10 +231,11 @@
         if (t[0] === "&") { orn = "\u0917\u092e\u0915"; t = t.slice(1); continue; }                    // gamak
         break;
       }
-      var kan = "", shruti = "", g2 = 0;
+      var kan = "", kanBelow = false, shruti = "", g2 = 0;
       while (g2++ < 4) {                                          // a swar may carry either or both
-        var km = /\(([^)]*)\)$/.exec(t);                          // kan-swar — a small note above
-        if (km) { kan = km[1]; t = t.slice(0, km.index); continue; }
+        /* A * before the brackets means the grace note sits BELOW the main swar. */
+        var km = /(\*?)\(([^)]*)\)$/.exec(t);
+        if (km) { kanBelow = !!km[1]; kan = km[2]; t = t.slice(0, km.index); continue; }
         var sm = /\[([0-9\u0966-\u096f]*)\]$/.exec(t);               // shruti — which microtone of the 22
         if (sm) { shruti = sm[1]; t = t.slice(0, sm.index); continue; }
         break;
@@ -253,7 +254,7 @@
       return { sep: false, t: devSwar(t), oct: oct, octUp: octUp, octDn: octDn, komal: komal,
                dbl: dbl, tivra: tivra, orn: orn,
                kan: devSwar(kan), kanKomal: kanKomal, kanOct: kanOct, kanOctUp: kanOctUp, kanOctDn: kanOctDn,
-               kanMk: kanMk, shruti: shruti, mkOpen: mkOpen, mkClose: mkClose, mkSpan: mkSpan, mdOpen: mdOpen, mdClose: mdClose };
+               kanMk: kanMk, kanBelow: kanBelow, shruti: shruti, mkOpen: mkOpen, mkClose: mkClose, mkSpan: mkSpan, mdOpen: mdOpen, mdClose: mdClose };
     });
   }
 
@@ -338,9 +339,9 @@
     }
     sw.textContent = tk.t;
     if (tk.kan) {                       // the small note rides above the main one
-      sw.className += " kan-host";
+      sw.className += tk.kanBelow ? " kan-host kan-below" : " kan-host";
       var k = document.createElement("span");
-      k.className = "kan" + (tk.kanKomal ? " komal" : "") +
+      k.className = "kan" + (tk.kanBelow ? " below" : "") + (tk.kanKomal ? " komal" : "") +
         ((tk.kanOctUp || tk.kanOct === 1) ? " oct1" : "") +
         ((tk.kanOctDn || tk.kanOct === -1) ? " octm" : "") +
         (tk.kanMk ? " kan-mk" : "");       // a murki over the small notes themselves
@@ -5256,6 +5257,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     ["__सा", "अति मंद्र", "two octaves down — two dots below", "Two octaves down."],
     ["<सा रे>", "मींड", "a glide from one swar to the next", "When you slide between two swar instead of singing them separately."],
     ["सा(रे)", "कण", "a small grace note above", "Write it in brackets straight after the swar it leans on, so it sits above that swar."],
+    ["सा*(रे)", "कण नीचे", "a small grace note below", "A grace note that sits under the swar \u2014 the note it leans from is below it."],
     ["{सा रे ग}", "मुर्की", "a quick turn — curve under the group", "For a quick turn through two or three swar inside one matra."],
     ["{सा रे}2", "समूह", "spread over several matras", "When a group will not fit in one matra. The number is how many; }3, }4 also work."],
     ["!सा", "खटका", "a sharp flick on one swar", "To accent a swar inside a fast phrase. Its name shows above the swar."],
