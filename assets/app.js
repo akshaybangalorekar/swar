@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.10.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.10.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1330,9 +1330,11 @@
      the bandish or page it was added to, with a number. */
   function mnNameFromUrl(url, kind, l) {
     var u = String(url || "").trim();
-    if (/^[A-Za-z0-9._-]+$/.test(u)) return u;                 // a bare file in audio/
+    /* A YouTube link's last segment is the word "watch" or a video id - neither is a name.
+       It used to produce a recording literally called "watch". */
+    var isYT = /youtube\.com|youtu\.be/i.test(u);
     var last = u.split(/[?#]/)[0].split("/").filter(Boolean).pop() || "";
-    if (last && !/^(view|edit|preview|open|file|d)$/i.test(last)) {
+    if (!isYT && last && !/^(view|edit|preview|open|file|d|watch|shorts|embed)$/i.test(last)) {
       try { return decodeURIComponent(last); } catch (e) { return last; }
     }
     var base = "";
@@ -1364,6 +1366,23 @@
       return false;
     }
     var entry = { kind: kind, id: id, name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
+    /* A YouTube link carries its title behind oembed. Fetch it and rename, so the recording
+       is called "Raag Bhairavi - Vilambit" rather than "video 1". Silent on failure. */
+    if (kind === "video" && /youtube\.com|youtu\.be/i.test(url)) {
+      try {
+        var yid = (/[?&]v=([A-Za-z0-9_-]{6,})/.exec(url) || /youtu\.be\/([A-Za-z0-9_-]{6,})/.exec(url) || [])[1];
+        if (yid) {
+          fetch("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + yid) + "&format=json")
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+              if (!j || !j.title) return;
+              var t = String(j.title).replace(/\s+/g, " ").trim();
+              if (t) renameMedia(l, id, t.slice(0, 90));
+            })
+            .catch(function () {});
+        }
+      } catch (e) {}
+    }
     if (bnd) entry.bnd = bnd;
     pushHistory("added a " + kind + " recording");
     e.added.push(entry);
