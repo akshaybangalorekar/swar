@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.24.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.25.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -171,6 +171,28 @@
     return SARGAM[low] || toDev(t);
   }
 
+  /* The marks in front of a swar — ~ + ^ _ and the four ornaments. Split out so it can be
+     run twice: once before the brackets are read, and once after, because "(re)~ga" puts the
+     grace note first and the komal mark after it. Reading the marks only once left the ~
+     unparsed and it was drawn as a literal tilde in front of the swar. */
+  function takeMarks(t, st) {
+    var g = 0;
+    while (g++ < 12) {
+      if (t.slice(0, 2) === "^^") { st.octUp = true; st.oct = 1; st.dbl = true; t = t.slice(2); continue; }
+      if (t.slice(0, 2) === "__") { st.octDn = true; st.oct = -1; st.dbl = true; t = t.slice(2); continue; }
+      if (t[0] === "^") { st.octUp = true; st.oct = 1; t = t.slice(1); continue; }
+      if (t[0] === "_") { st.octDn = true; st.oct = -1; t = t.slice(1); continue; }
+      if (t[0] === "~") { st.komal = true; t = t.slice(1); continue; }
+      if (t[0] === "+") { st.tivra = true; t = t.slice(1); continue; }
+      if (t[0] === "!") { st.orn = "\u0916\u091f\u0915\u093e"; t = t.slice(1); continue; }
+      if (t[0] === "%") { st.orn = "\u091c\u093c\u092e\u091c\u093c\u092e\u093e"; t = t.slice(1); continue; }
+      if (t[0] === "@") { st.orn = "\u0906\u0902\u0926\u094b\u0932\u0928"; t = t.slice(1); continue; }
+      if (t[0] === "&") { st.orn = "\u0917\u092e\u0915"; t = t.slice(1); continue; }
+      break;
+    }
+    return t;
+  }
+  
   function tokenize(text) {
     return text.split(/\s+/).filter(Boolean).map(function (tok) {
       var t = tok, mkOpen = false, mkClose = false, mkSpan = 1, mdOpen = false, mdClose = false, kanMk = false;
@@ -217,20 +239,8 @@
         return { sep: false, t: "", oct: 0, komal: false, kan: "", kanKomal: false, kanOct: 0,
                  shruti: "", mkOpen: mkOpen, mkClose: mkClose, mkSpan: mkSpan, mdOpen: mdOpen, mdClose: mdClose };
       }
-      var oct = 0, komal = false, guard = 0, octUp = false, octDn = false, dbl = false, tivra = false, orn = "";
-      while (guard++ < 12) {                                       // markers may come in any order
-        if (t.slice(0, 2) === "^^") { octUp = true; oct = 1; dbl = true; t = t.slice(2); continue; }   // ati-tār
-        if (t.slice(0, 2) === "__") { octDn = true; oct = -1; dbl = true; t = t.slice(2); continue; }  // ati-mandra
-        if (t[0] === "^") { octUp = true; oct = 1; t = t.slice(1); continue; }    // dot above
-        if (t[0] === "_") { octDn = true; oct = -1; t = t.slice(1); continue; }   // dot below
-        if (t[0] === "~") { komal = true; t = t.slice(1); continue; }   // komal — a horizontal underline
-        if (t[0] === "+") { tivra = true; t = t.slice(1); continue; }   // tivra — a line above
-        if (t[0] === "!") { orn = "\u0916\u091f\u0915\u093e"; t = t.slice(1); continue; }               // khatka
-        if (t[0] === "%") { orn = "\u091c\u093c\u092e\u091c\u093c\u092e\u093e"; t = t.slice(1); continue; }  // zamzama
-        if (t[0] === "@") { orn = "\u0906\u0902\u0926\u094b\u0932\u0928"; t = t.slice(1); continue; }        // andolan
-        if (t[0] === "&") { orn = "\u0917\u092e\u0915"; t = t.slice(1); continue; }                    // gamak
-        break;
-      }
+      var MK = { oct: 0, komal: false, octUp: false, octDn: false, dbl: false, tivra: false, orn: "" };
+      t = takeMarks(t, MK);
       var kan = "", kanBelow = false, shruti = "", g2 = 0;
       while (g2++ < 4) {                                          // a swar may carry either or both
         /* WHERE THE BRACKETS SIT SAYS WHERE THE NOTE SITS.
@@ -245,7 +255,10 @@
         if (sm) { shruti = sm[1]; t = t.slice(0, sm.index); continue; }
         break;
       }
-      if (t.indexOf("\u093c") >= 0) { oct = -1; t = t.replace(/\u093c/g, ""); }
+
+        /* the brackets may come first, with the marks after them: (re)~ga */
+        t = takeMarks(t, MK);
+      if (t.indexOf("\u093c") >= 0) { MK.oct = -1; t = t.replace(/\u093c/g, ""); }
       // the small kan note can itself be komal, or sit in another octave
       var kanKomal = false, kanOct = 0, kanOctUp = false, kanOctDn = false, g4 = 0, kt = kan;
       while (g4++ < 4) {
@@ -256,8 +269,8 @@
       }
       kan = kt;
       /* whatever was typed in English letters becomes Devanagari here */
-      return { sep: false, t: devSwar(t), oct: oct, octUp: octUp, octDn: octDn, komal: komal,
-               dbl: dbl, tivra: tivra, orn: orn,
+      return { sep: false, t: devSwar(t), oct: MK.oct, octUp: MK.octUp, octDn: MK.octDn, komal: MK.komal,
+               dbl: MK.dbl, tivra: MK.tivra, orn: MK.orn,
                kan: devSwar(kan), kanKomal: kanKomal, kanOct: kanOct, kanOctUp: kanOctUp, kanOctDn: kanOctDn,
                kanMk: kanMk, kanBelow: kanBelow, shruti: shruti, mkOpen: mkOpen, mkClose: mkClose, mkSpan: mkSpan, mdOpen: mdOpen, mdClose: mdClose };
     });
