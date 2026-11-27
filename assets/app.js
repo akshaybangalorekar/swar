@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.13.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.13.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2929,7 +2929,10 @@
           (m.kind === "video" ? ico("video") + " " : ico("audio") + " ") + nm + "</button>";
       }).join("") + "</div>";
     }
-    html += '<div class="sk-player' + (curVideo ? " vidstick" : "") + '" id="player"></div>';
+    /* The बंदिश page is an index: it gets no player at all, not even an empty one. */
+    if (state.raagSect !== "bandish") {
+      html += '<div class="sk-player' + (curVideo ? " vidstick" : "") + '" id="player"></div>';
+    }
 
     // stop button — above the notation so it stays on screen even on long lessons
     if (l.lines && l.lines.length) {
