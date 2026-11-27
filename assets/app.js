@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.22.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.23.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2921,6 +2921,19 @@
   }
 
   function open(id, mIdx, sect) {
+    /* Leaving with something typed and not saved loses it, so ask first. open() is the one
+       door every page change goes through - the rail, the tabs, the daily rows, a bandish
+       sub page - so the guard belongs here rather than in each of them. */
+    if (unsavedCount() && !open._force) {
+      askConfirm("You have written something that is not saved.\n\n" +
+        "Leaving this page will lose it. Press Save first if you want to keep it.",
+        function () {
+          draftClearAll();
+          open._force = true;
+          try { open(id, mIdx, sect); } finally { open._force = false; }
+        }, "Leave and lose it");
+      return;
+    }
     var l = lesson(id);
     if (!l) return;
     stopAll();
@@ -5157,9 +5170,37 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   // the swar pad. Typing Devanagari means switching keyboards, so the notes
   // are one tap each. Whatever box you last touched is where they land.
   var lastTa = null;
+  /* ==========================================================================
+     WHAT YOU HAVE TYPED BUT NOT SAVED
+  
+     The fields are rebuilt from the saved text on every re-render, so anything typed and
+     not saved vanished the moment the page redrew. A draft is kept per field as you type,
+     the field is rebuilt from the draft rather than from the saved text, and the draft is
+     dropped only when Save or Reset is pressed. The Save button turns gold while its field
+     differs from what is stored, so the page shows which lines have been changed.
+     ========================================================================== */
+  var DRAFTS = {};
+  function draftKey(l, li, lane) { return l.id + "|" + editKeyFor(l, li) + (lane ? "|" + lane : ""); }
+  function draftSet(k, v) { DRAFTS[k] = v; }
+  function draftGet(k) { return Object.prototype.hasOwnProperty.call(DRAFTS, k) ? DRAFTS[k] : null; }
+  function draftClear(k) { delete DRAFTS[k]; }
+  function draftClearAll() { DRAFTS = {}; }
+  function unsavedCount() { return Object.keys(DRAFTS).length; }
+  function editorOf(ta) { return (ta && ta.closest) ? ta.closest(".ed") : null; }
+  function saveBtnOf(ta) { var ed = editorOf(ta); return ed ? ed.querySelector(".ed-btn") : null; }
+  function markDirty(ta) { var b = saveBtnOf(ta); if (b) b.classList.add("dirty"); }
+  function clearDirty(ta) { var b = saveBtnOf(ta); if (b) b.classList.remove("dirty"); }
+  
+  var lastTa = null;
   function trackTa(ta) {
     ta.addEventListener("focus", function () { lastTa = ta; });
     if (!lastTa) lastTa = ta;
+    if (ta.getAttribute("data-dkey")) {
+      ta.addEventListener("input", function () {
+        draftSet(ta.getAttribute("data-dkey"), ta.value);
+        markDirty(ta);
+      });
+    }
   }
   var SWAR_PAD = [
     ["\u0938\u093e", "\u0938\u093e"], ["\u0930\u0947", "\u0930\u0947"], ["\u0917", "\u0917"],
@@ -5356,14 +5397,19 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   function notationEditor(l, li) {
     var d = document.createElement("div"); d.className = "ed";
     var ta = document.createElement("textarea");
-    ta.className = "ed-ta"; ta.rows = 2; ta.value = lineText(l, li);
+    ta.className = "ed-ta"; ta.rows = 2;
+    var dk = draftKey(l, li);
+    ta.setAttribute("data-dkey", dk);
+    var dv = draftGet(dk);
+    ta.value = (dv !== null) ? dv : lineText(l, li);
     trackTa(ta);
     d.appendChild(ta);
     var bar = document.createElement("div"); bar.className = "ed-bar";
     var sv = document.createElement("button"); sv.className = "ed-btn"; sv.type = "button"; sv.textContent = "Save";
-    sv.onclick = function () { flashSaved(l, sv, editKeyFor(l, li), { t: ta.value }); };
+    if (dv !== null) sv.classList.add("dirty");
+    sv.onclick = function () { draftClear(dk); clearDirty(ta); flashSaved(l, sv, editKeyFor(l, li), { t: ta.value }); };
     var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
-    rs.onclick = function () { setLineEdit(l.id, editKeyFor(l, li), null); renderNotation(l); };
+    rs.onclick = function () { draftClear(dk); setLineEdit(l.id, editKeyFor(l, li), null); renderNotation(l); };
     bar.appendChild(sv); bar.appendChild(rs);
     if (l.lines[li] && l.lines[li].added) {
       var rm = document.createElement("button");
@@ -5410,11 +5456,15 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
 
     /* One field for the swar line and one for the words line — the same two lanes the page
        shows. Each line of the bandish is one line inside the field, one swar per matra. */
-    function laneField(label, cls, value, title) {
+    function laneField(label, cls, value, title, lane) {
       var wrap = document.createElement("div"); wrap.className = "ed-brow";
       var lb = document.createElement("span"); lb.className = "ed-bn"; lb.textContent = label;
       var ta = document.createElement("textarea");
       ta.className = "ed-ta" + (cls ? " " + cls : "");
+      var dk = draftKey(l, li, lane);
+      ta.setAttribute("data-dkey", dk);
+      var dv = draftGet(dk);
+      if (dv !== null) value = dv;
       /* Every row of the line is shown, one per line, so Save writes them all back and a
          new row is simply the last line. A one-line box silently edits row 1 instead. */
       ta.rows = Math.max(1, String(value).split("\n").length);
@@ -5426,15 +5476,18 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     }
     var sw = laneField("\u0938\u094d\u0935\u0930", "",
       rows.map(function (r) { return r.swar.join(" "); }).join("\n"),
-      "the swar line \u2014 one line of the bandish per row, one swar per matra");
+      "the swar line \u2014 one line of the bandish per row, one swar per matra", "swar");
     var ly = laneField("\u092c\u094b\u0932", "lyr",
       rows.map(function (r) { return (r.lyric || []).join(" "); }).join("\n"),
-      "the words line \u2014 one line of the bandish per row");
+      "the words line \u2014 one line of the bandish per row", "bol");
     d.appendChild(sw.wrap); d.appendChild(ly.wrap);
 
     var bar = document.createElement("div"); bar.className = "ed-bar";
     var sv = document.createElement("button"); sv.className = "ed-btn"; sv.type = "button"; sv.textContent = "Save";
+    if (draftGet(draftKey(l, li, "swar")) !== null || draftGet(draftKey(l, li, "bol")) !== null) sv.classList.add("dirty");
     sv.onclick = function () {
+      draftClear(draftKey(l, li, "swar")); draftClear(draftKey(l, li, "bol"));
+      clearDirty(sw.ta); clearDirty(ly.ta);
       var swL = sw.ta.value.split("\n"), lyL = ly.ta.value.split("\n");
       var n = Math.max(rows.length, swL.length, lyL.length), b = {};
       for (var i = 0; i < n; i++) {
@@ -6619,6 +6672,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   window.addEventListener("pagehide", function () { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); });
   window.addEventListener("online", function () { flushPush(); });
   var railBtn = $("#btnRail"); if (railBtn) railBtn.onclick = toggleRail;
+
+  /* A refresh or a closed tab loses unsaved text too, and no click handler sees that coming. */
+  window.addEventListener("beforeunload", function (e) {
+    try { if (unsavedCount()) { e.preventDefault(); e.returnValue = ""; return ""; } } catch (x) {}
+  });
 
   /* ==========================================================================
      SWIPE THE RAIL - for an iPad or a phone, where there is no mouse to move to the edge.

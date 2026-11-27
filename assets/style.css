@@ -1932,3 +1932,24 @@ body::before, body::after { background: none !important; }
    at the page's own left edge.
    ============================================================================ */
 .ln-ctl:empty{display:none}
+
+/* ============================================================================
+   THE SAVE BUTTON SAYS WHICH STATE ITS LINE IS IN
+
+   normal   saffron   what is stored and what is in the box agree
+   dirty    gold      you have typed something that is not saved yet
+   saved    sage      pressed a moment ago, and it went in
+
+   Before this the button looked the same whether or not the line had been
+   changed, so on a page of twenty lines there was no way to see which ones had
+   been edited and which were untouched.
+   ============================================================================ */
+.ed-btn.dirty{
+  background:var(--gold);
+  border-color:var(--gold);
+  color:#20160d;
+  box-shadow:0 0 0 3px rgba(232,166,62,.28);
+}
+.ed-btn.dirty::after{content:" ·"; font-weight:700}
+.ed-btn.saved{background:var(--sage); border-color:var(--sage); color:#fff; box-shadow:none}
+.ed-btn.saved::after{content:none}

@@ -130,6 +130,46 @@ chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify
 """, group="Taal", lesson="rg_durga", sect="aaroh")
 a,b=report("22c. TAB AND PAGE MATCH — ताल", L); P+=a; F+=b
 
+# ---------- 22d. unsaved text ----------
+L = run(r"""
+expandAll();
+chk('Save starts in its normal colour', function(){
+  var b=document.querySelector('.ed-btn');
+  return (b && !b.classList.contains('dirty')) || (b&&b.className); });
+chk('typing turns the Save button gold', function(){
+  var ta=document.querySelector('textarea.ed-ta'), b=document.querySelector('.ed-btn');
+  if(!ta||!b) return 'no field';
+  ta.value = ta.value + ' re'; ta.dispatchEvent(new Event('input'));
+  return b.classList.contains('dirty') || b.className; });
+chk('the typed text survives a re-render', function(){
+  var ta=document.querySelector('textarea.ed-ta');
+  var want = ta.value;
+  var tick=[].slice.call(document.querySelectorAll('.ln-btn')).filter(function(x){return /Back 5/i.test(x.title||'');})[0];
+  if(tick) tick.click();
+  var after=document.querySelector('textarea.ed-ta');
+  return (after && after.value===want) || ('was '+want+' now '+(after&&after.value)); });
+chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
+""", sect="laikari")
+a,b=report("22d. UNSAVED TEXT IS KEPT", L); P+=a; F+=b
+
+L = run(r"""
+expandAll();
+chk('leaving with unsaved text asks first', function(){
+  var ta=document.querySelector('textarea.ed-ta');
+  if(!ta) return 'no field';
+  ta.value = ta.value + ' re'; ta.dispatchEvent(new Event('input'));
+  var mukt=[].slice.call(document.querySelectorAll('.sk-item')).filter(function(x){return /मुक्त/.test(x.textContent);})[0];
+  if(!mukt) return 'no other page';
+  mukt.click();
+  var m=document.querySelector('#skConfirm');
+  return (m && m.classList.contains('on')) || 'no prompt'; });
+chk('the prompt says the text will be lost', function(){
+  var t=(document.querySelector('#cfText')||{}).textContent||'';
+  return /not saved|lose it/i.test(t) || t; });
+chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
+""", sect="laikari")
+a,b=report("22e. LEAVING WITH UNSAVED TEXT", L); P+=a; F+=b
+
 # ---------- 23. refresh keeps the page ----------
 L = run(r"""
 chk('opens the saved bandish sub page', function(){
