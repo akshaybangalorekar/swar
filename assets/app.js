@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.13.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.13.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3608,17 +3608,13 @@
       tr.appendChild(tdN);
 
       /* the taal: chosen here, and the bandish's own grids follow it */
+      /* The taal is SHOWN here and CHANGED on the bandish's own page. The index is a list, and
+         every other grid page carries its taal control above the grids; putting a second
+         editor here meant two controls for one fact, and the index is not a form. */
       var tdT = document.createElement("td"); tdT.className = "bndx-td-t";
-      if (state.canEdit) {
-        var sel = document.createElement("select");
-        sel.className = "bndx-taal";
-        sel.innerHTML = taalOptions(cur);
-        sel.value = cur;
-        sel.onchange = function () { setBandishTaal(l, nm, sel.value); };
-        tdT.appendChild(sel);
-      } else {
-        tdT.textContent = cur || "\u2014";
-      }
+      var tInfo = cur ? taalByName(cur) : null;
+      tdT.textContent = cur ? (tInfo ? cur + " \u00b7 " + tInfo.m + " \u092e\u093e\u0924\u094d\u0930\u093e" : cur) : "\u2014";
+      tdT.title = "Set on this bandish's own page";
       tr.appendChild(tdT);
 
       /* remove */

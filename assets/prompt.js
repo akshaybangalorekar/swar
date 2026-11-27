@@ -4,7 +4,7 @@
    Stored as one template literal rather than an array of strings: the array form needed a
    comma on every line and broke twice when a line was added without one. */
 window.RIYAZ_PROMPT = `
-RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.9.3.
+RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.13.1.
 
 READ AGENTS.md AT THE REPO ROOT FIRST. It is the short version — the rules, the traps, and how
 to verify a change. This is the long version.
@@ -113,10 +113,13 @@ The group sits in the first matra it claims; the rest are left blank and filled 
 
 THE PAGES OF A RAAG — five, in this order
 1. आरोह · अवरोह · पकड़      2. मुक्त आलाप      3. लयकारी      4. तान
-5. बंदिश — an INDEX ONLY: the list of bandishes, a rename field per bandish, and "Add a bandish".
-   No player, no recordings panel, no audio banner, no "add a row". Sub-pages 5a, 5b... sit under
-   it in the rail, are created and named from page 5, and each starts with an empty स्थाई and
-   अंतरा collapsible grid. A sub-page heading reads "Raag <raag>: <bandish name>".
+5. बंदिश — an INDEX ONLY: a table of bandishes (name, the taal each is set to), a rename field
+   per bandish, and "Add a bandish". No player, no recordings panel, no audio banner, no "add a
+   row". The index SHOWS the taal; it is CHANGED on the bandish's own page, because every grid
+   page carries its taal control above the grids and the index is not a form.
+   Sub-pages 5a, 5b... sit under it in the rail, are created and named from page 5, and each
+   starts with an empty स्थाई and अंतरा collapsible grid. A sub-page heading reads
+   "Raag <raag>: <bandish name>".
 
 PAGE RULES
 - A line of a bandish IS a row of the grid. Adding a line grows that grid; it never creates a
@@ -130,6 +133,10 @@ PAGE RULES
   sentence — never through the swar renderer, which would transliterate English into gibberish.
 - Transport controls (play, -5, +5) are hidden on an untimed page in view mode, and always on the
   bandish index. In edit mode they stay, because that is when times get set.
+- A page whose lines are GRIDS (तान, and a बंदिश sub-page) carries a taal selector above them, in
+  edit mode. Changing it reshapes every grid on that page at once - matra count, vibhag, row
+  length - keeping the swar already written: truncated if shorter, padded if longer. A grid is
+  meaningless without its taal, so the taal is chosen first and the swar filled after.
 - View mode shows videos only. Audio appears only in edit mode. Offsets are visible in both.
 - The tab labels are Devanagari (मंच · अलंकार · ताल · राग); the internal keys stay English
   (state.group === "Raag"). GROUP_LABEL + groupLabel() translate only the visible word.

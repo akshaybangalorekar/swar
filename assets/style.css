@@ -1653,7 +1653,9 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 .bndx-t td{padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:middle}
 .bndx-t tr:last-child td{border-bottom:0}
 .bndx-td-n{width:auto}
-.bndx-td-t{width:190px}
+.bndx-td-t{
+  width:190px; font-size:13.5px; color:var(--dim); white-space:nowrap;
+}
 .bndx-td-x{width:44px; text-align:right}
 .bndx-t .bndx-open{display:block; margin-bottom:5px}
 .bndx-t .bndx-name{width:100%; max-width:340px}
