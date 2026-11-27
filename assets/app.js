@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.20.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.21.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3559,19 +3559,10 @@
       "<span>" + esc(g) + " " + esc(raagSectLabel(state.raagSect)) + "</span>" +
       '<span class="grp-n">' + n + "</span>";
     b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
-    if (state.canEdit) {
-      var pen = document.createElement("button");
-      pen.type = "button";
-      pen.className = "grp-pen" + (state.editOpen["g:" + g] ? " on" : "");
-      pen.textContent = "\u270e Edit";
-      pen.title = state.editOpen["g:" + g] ? "Close the editor" : "Edit " + g;
-      pen.onclick = function (e) {
-        e.stopPropagation();
-        state.editOpen["g:" + g] = !state.editOpen["g:" + g];
-        renderNotation(l);
-      };
-      b.appendChild(pen);
-    }
+    /* No "Edit" button on the heading. Every line under it already has its own pencil, so a
+       second one here was a third way to start editing - the Settings switch, this, and the
+       line's own pen. The grid pages keep theirs (bandishView), because a grid has no per-line
+       pencil and that button is the only way into its cells. */
     return b;
   }
 
@@ -4022,14 +4013,18 @@
         pb.onclick = function () { toggleLine(li); };
         state.lineBtns[li] = pb;
         ctl.appendChild(pb);
-        if (state.canEdit && !line.bandish) {     // a bandish opens from its स्थाई / अंतरा heading
-          var eb = document.createElement("button");
-          eb.className = "ln-btn penb" + (state.editOpen[li] ? " on" : "");
-          eb.type = "button"; eb.innerHTML = ico("pen");
-          eb.title = state.editOpen[li] ? "Close the editor" : "Edit this line";
-          eb.onclick = function () { state.editOpen[li] = !state.editOpen[li]; renderNotation(l); };
-          ctl.appendChild(eb);
-        }
+      }
+      /* The pen sits OUTSIDE the block above on purpose. That block is skipped when the page's
+         recording is a video, because Drive cannot be seeked and a play button there would
+         promise something it cannot do - but editing has nothing to do with seeking. Bundled
+         inside, the pen vanished on every video page, which is why लयकारी had no pencil. */
+      if (state.canEdit && !line.bandish) {     // a bandish opens from its स्थाई / अंतरा heading
+        var eb = document.createElement("button");
+        eb.className = "ln-btn penb" + (state.editOpen[li] ? " on" : "");
+        eb.type = "button"; eb.innerHTML = ico("pen");
+        eb.title = state.editOpen[li] ? "Close the editor" : "Edit this line";
+        eb.onclick = function () { state.editOpen[li] = !state.editOpen[li]; renderNotation(l); };
+        ctl.appendChild(eb);
       }
       /* Editing on is enough. This used to wait for a line's own editor to be open, so the
          row carried a hint saying 'press the clock' while no clock was on it. */
