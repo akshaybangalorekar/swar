@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.25.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.26.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -166,9 +166,15 @@
     }
     return out;
   }
-  function devSwar(t) {                              // a sargam name keeps the app's spelling
+  function devSwar(t) {
     var low = String(t == null ? "" : t).toLowerCase();
-    return SARGAM[low] || toDev(t);
+    var out = SARGAM[low] || toDev(t);
+    /* NISHAD IS ALWAYS DEERGHA. ni already maps to नी, but text written as नि - by hand, or
+       by the transliterator when two swar share one token ("nisa") - came out short. Every
+       nishad is normalised here, so the note is written the same way wherever it is drawn,
+       whatever the stored text says. Only sargam passes through this function; names and tab
+       labels do not, so नित्य साधना is left alone. */
+    return out.split("\u0928\u093f").join("\u0928\u0940");
   }
 
   /* The marks in front of a swar — ~ + ^ _ and the four ornaments. Split out so it can be
