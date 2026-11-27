@@ -5,7 +5,7 @@
   "use strict";
   var D = window.SANGEET || { lessons: [] };
   var GROUPS = ["Alankar", "Taal", "Raag"];
-  var TABS = ["मंच"].concat(GROUPS);
+  var TABS = ["मंच", "कंठस्थ"].concat(GROUPS);   // कंठस्थ: songs learnt by ear
 
   var state = {
     /* A stored group that is not one of the tabs would leave the app with nothing selected
@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.13.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.14.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2369,6 +2369,54 @@
   function renderList() {
     var el = $("#list");
     if (state.group === "मंच") { renderManchRail(); return; }
+    if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
+      /* Songs learnt by ear. Each row is a song: open it, or while editing, rename or remove it.
+         The page itself is an ordinary page with a स्थाई and an अंतरा grid. */
+      el.classList.add("sections");
+      var songs = kanthList();
+      var kh = '<div class="sk-sec">';
+      if (!songs.length) {
+        kh += '<div class="sk-empty" style="padding:20px 8px">No songs yet.' +
+          (editingNow() ? '<br><span class="sk-dim">Tap \u201cAdd a song\u201d below.</span>' : '') + '</div>';
+      } else {
+        kh += '<div class="sk-sec-h"><span>\u0917\u0940\u0924</span></div>';
+        songs.forEach(function (song) {
+          var on = (song.id === state.lessonId) ? " on" : "";
+          var sl = lesson(song.id);
+          var nm = (sl && sl.title) || song.name || "Song";
+          kh += '<div class="sk-row"><button class="sk-item' + on + '" data-id="' + song.id + '">' +
+                esc(nm) + "</button>";
+          if (editingNow()) {
+            kh += '<input class="bndx-name kn-name" data-id="' + song.id + '" value="' +
+                  esc(nm).replace(/"/g, "&quot;") + '" title="Rename this song">' +
+                  '<button class="bndx-x kn-x" data-id="' + song.id + '" title="Remove this song">' +
+                  ico("close") + "</button>";
+          }
+          kh += "</div>";
+        });
+      }
+      kh += "</div>";
+      if (editingNow()) kh += '<button class="ed-addbtn" id="kanthAdd">+ Add a song</button>';
+      el.innerHTML = kh;
+      Array.prototype.forEach.call(el.querySelectorAll(".sk-item"), function (b) {
+        b.onclick = function () { open(b.dataset.id, null, null); };
+      });
+      Array.prototype.forEach.call(el.querySelectorAll(".kn-name"), function (b) {
+        b.onchange = function () { kanthRename(b.dataset.id, b.value.trim() || "Song"); };
+        b.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); b.blur(); } };
+      });
+      Array.prototype.forEach.call(el.querySelectorAll(".kn-x"), function (b) {
+        b.onclick = function () {
+          var sl = lesson(b.dataset.id);
+          askConfirm("Remove the song \u201c" + ((sl && sl.title) || "this song") +
+            "\u201d?\n\nIts \u0938\u094d\u0925\u093e\u0908 and \u0905\u0902\u0924\u0930\u093e go with it. You can put it back with Revert.",
+            function () { kanthRemove(b.dataset.id); });
+        };
+      });
+      var kab = $("#kanthAdd");
+      if (kab) kab.onclick = kanthAdd;
+      return;
+    }
     if (state.group === "Alankar") {
       el.classList.add("sections");
       var secs = [{ k: "komal", h: "Komal" }, { k: "shuddha", h: "Shuddha" }, { k: "video", h: "Alankar + Taal" }];
@@ -2535,6 +2583,114 @@
       ]
     };
   }
+  /* ==========================================================================
+     कंठस्थ — songs learnt by ear, outside what the guru teaches.
+     A song is a page like any other: a taal, a स्थाई grid and an अंतरा grid, and the same
+     media panel. Only the name and the taal live here; the swar and bol are written into
+     edits.json exactly like a bandish, so nothing about them is special-cased.
+     ========================================================================== */
+  var KANTH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/kanth.json";
+  function kanthList() {
+    /* Stored as { at, list } so the push carries a timestamp, the same shape मंच uses.
+       Reading it as a bare array made kanthList() return an object, and adding a song threw. */
+    try {
+      var raw = JSON.parse(localStorage.getItem("sk_kanth") || "null");
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw;
+      return Array.isArray(raw.list) ? raw.list : [];
+    } catch (e) { return []; }
+  }
+  function kanthSaveLocal() {
+    try { localStorage.setItem("sk_kanth", JSON.stringify({ at: Date.now(), list: kanthList() })); } catch (e) {}
+  }
+  function kanthSet(list) {
+    try { localStorage.setItem("sk_kanth", JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
+    renderList();
+    try { kanthSchedulePush(); } catch (e) {}
+  }
+  var kanthTimer = 0;
+  function kanthSchedulePush() {
+    if (!getToken() || kanthTimer) return;
+    kanthTimer = setTimeout(function () { kanthTimer = 0; kanthPush(); }, 2500);
+  }
+  function kanthPush(cb) {
+    var tok = getToken();
+    if (!tok) { if (cb) cb("no-token"); return; }
+    ghGet(tok, KANTH).then(function (cur) {
+      if (!cur.ok) { if (cb) cb("unreadable"); return; }
+      var body = { message: "Update कंठस्थ", branch: "main",
+        content: b64(JSON.stringify({ at: Date.now(), list: kanthList() }, null, 1)) };
+      if (cur.sha) body.sha = cur.sha;
+      var h = ghHdr(tok); h["Content-Type"] = "application/json";
+      return fetch(KANTH, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
+    }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
+      .catch(function () { if (cb) cb("net"); });
+  }
+  function kanthPull(cb) {
+    var tok = getToken();
+    var p = tok ? ghGet(tok, KANTH).then(function (c) { return c.data; })
+                : fetchPublic("kanth.json?t=" + Date.now());
+    p.then(function (j) {
+      if (!j || typeof j !== "object" || !j.list) { if (cb) cb("fail"); return; }
+      var mine = kanthList();
+      var theirs = j.list || [];
+      /* the newer list wins wholesale: a song is a name and a taal, so merging entry by entry
+         would resurrect a song that was deleted on the other device */
+      if (theirs.length || !mine.length) {
+        try { localStorage.setItem("sk_kanth", JSON.stringify({ at: j.at || Date.now(), list: theirs })); } catch (e) {}
+        mergeKanth(); renderList();
+        if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") renderStage(lesson(state.lessonId));
+      }
+      if (cb) cb("ok");
+    }).catch(function () { if (cb) cb("fail"); });
+  }
+
+  function kanthLesson(song) {
+    var m = song.matras || 16, v = (song.vibhag || [4, 4, 4, 4]).slice();
+    var sw = [], ly = [];
+    for (var i = 0; i < m; i++) { sw.push("-"); ly.push(""); }
+    function grid(label) {
+      return { label: label, text: "", bandish: {
+        taal: song.taal || "\u0924\u0940\u0928 \u0924\u093e\u0932", matras: m, vibhag: v.slice(),
+        rows: [{ swar: sw.slice(), lyric: ly.slice(), arc: [] }] } };
+    }
+    return { id: song.id, group: "\u0915\u0902\u0920\u0938\u094d\u0925", title: song.name || "Song",
+             mine: true, media: [], lines: [grid("Sthayi"), grid("Antara")] };
+  }
+  function mergeKanth() {
+    kanthList().forEach(function (song) {
+      if (!song || !song.id) return;
+      if (lesson(song.id)) return;
+      D.lessons.push(kanthLesson(song));
+    });
+  }
+  function kanthAdd() {
+    var id = "kn_" + Date.now().toString(36);
+    var list = kanthList();
+    list.push({ id: id, name: "New song", taal: "\u0924\u0940\u0928 \u0924\u093e\u0932", matras: 16, vibhag: [4, 4, 4, 4] });
+    kanthSet(list);
+    mergeKanth();
+    open(id, null, null);
+    renderList();
+  }
+  function kanthRename(id, name) {
+    var list = kanthList();
+    list.forEach(function (x) { if (x.id === id) x.name = name; });
+    kanthSet(list);
+    var l = lesson(id); if (l) l.title = name;
+    renderList(); renderStage(lesson(state.lessonId));
+  }
+  function kanthRemove(id) {
+    var list = kanthList().filter(function (x) { return x.id !== id; });
+    kanthSet(list);
+    D.lessons = D.lessons.filter(function (x) { return x.id !== id; });
+    if (state.lessonId === id) {
+      var first = kanthList()[0];
+      if (first) open(first.id, null, null); else { state.lessonId = null; $("#stage").innerHTML = ""; }
+    }
+    renderList();
+  }
+
   function mergeUserRaags() {
     userRaags().forEach(function (r) {
       if (!r || !r.id) return;
@@ -3560,7 +3716,7 @@
   /* The control itself, shown above a page whose lines are grids. */
   function pageTaalBar(l) {
     if (!state.canEdit) return "";
-    if (!l || l.group !== "Raag") return "";
+    if (!l) return "";
     var ls = gridLinesForPage(l);
     if (!ls.length) return "";
     var curRaw = pageTaalOf(l);
@@ -5051,6 +5207,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     box.appendChild(helpSection("Writing notation",
       "Press <b>Edit notation</b> on a page to open the editors. A sung line has one box for the swar; " +
       "a bandish grid has two boxes per row \u2014 the swar, and the song\u2019s letters."));
+    box.appendChild(helpSection("\u0915\u0902\u0920\u0938\u094d\u0925 \u2014 songs learnt by ear",
+      "Songs Atharv picks up himself, outside what his guru teaches, live in the \u0915\u0902\u0920\u0938\u094d\u0925 tab. " +
+      "Press <b>Add a song</b> while editing, name it, then choose its <b>\u0924\u093e\u0932</b> above the grids \u2014 " +
+      "the \u0938\u094d\u0925\u093e\u0908 and \u0905\u0902\u0924\u0930\u093e are built to that taal\u2019s matras, and you fill the swar and the words. " +
+      "Video links and audio files go in the same panel as every other page."));
     box.appendChild(helpSection("Adding your own raag",
       "Turn on edit mode, then press <b>+ Add Raag</b> at the foot of the rail. " +
       "It makes a raag with all five parts, each blank and ready to fill. " +
@@ -6499,16 +6660,18 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   loadSharedCache();
   loadEdits();
   mergeUserRaags();
+  try { mergeKanth(); } catch (e) {}
   applyAdds();
   renderSyncNote();
   renderTabs();
   pullMarks();
   manchPull();
+  try { kanthPull(); } catch (e) {}
   pullEdits();
   setInterval(autoSaveTick, 60000);    // background save + push every minute
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); }
-    else { pullMarks(); pullEdits(); }
+    else { pullMarks(); pullEdits(); try { kanthPull(); } catch (e) {} }
   });
   window.addEventListener("pagehide", function () { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); });
   window.addEventListener("online", function () { flushPush(); });

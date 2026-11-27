@@ -4,7 +4,7 @@
    Stored as one template literal rather than an array of strings: the array form needed a
    comma on every line and broke twice when a line was added without one. */
 window.RIYAZ_PROMPT = `
-RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.13.1.
+RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.14.1.
 
 READ AGENTS.md AT THE REPO ROOT FIRST. It is the short version — the rules, the traps, and how
 to verify a change. This is the long version.
@@ -110,6 +110,13 @@ SPREADING A GROUP OVER SEVERAL MATRAS
 {re ma pa dha}2     count after the closing brace
 {remapadhamapadha}2 a run with no spaces is divided by swar count
 The group sits in the first matra it claims; the rest are left blank and filled by the renderer.
+
+THE TABS
+मंच · कंठस्थ · अलंकार · ताल · राग.
+कंठस्थ holds songs learnt by ear, outside what the guru teaches. A song is a page like any
+other: a taal chosen above the grids, a स्थाई and an अंतरा grid built to that taal's matras, and
+the same media panel. Only the name and the taal live in sk_kanth / kanth.json; the swar and bol
+are written into edits.json exactly like a bandish, so nothing about them is special-cased.
 
 THE PAGES OF A RAAG — five, in this order
 1. आरोह · अवरोह · पकड़      2. मुक्त आलाप      3. लयकारी      4. तान
