@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.18.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.19.5";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2175,6 +2175,14 @@
   var PART_RE = /^\s*bandish\s*(.*?)\s*\((Sthayi|Antara|\u0938\u094d\u0925\u093e\u0908|\u0905\u0902\u0924\u0930\u093e)\)\s*$/i;
   /* "Bandish : Mahadev Maheshwara (Antara)" - the colon was a separator, not part of the
      name. Strip leading and trailing punctuation so the rail reads cleanly. */
+  /* Marathi numerals, so a bandish can be known by its place in the list without anyone
+     having to think of a name for it. */
+  var MAR_NUM = ["\u0966","\u0967","\u0968","\u0969","\u096a","\u096b","\u096c","\u096d","\u096e","\u096f"];
+  function marathiNum(n) {
+    n = Math.max(0, Math.floor(+n || 0));
+    if (n < 10) return MAR_NUM[n];
+    return String(n).split("").map(function (c) { return MAR_NUM[+c] || c; }).join("");
+  }
   function cleanBandishName(n) {
     return String(n || "").replace(/^[\s:\-\u2013\u2014\u00b7|,]+/, "")
                           .replace(/[\s:\-\u2013\u2014\u00b7|,]+$/, "").trim();
@@ -2287,7 +2295,11 @@
         /* page 5 exists for every raag, because it is the bandish index */
         out.push(x);
         bandishNames(l).forEach(function (nm, i) {
-          out.push({ k: "bandish:" + (i + 1), t: "बंदिश " + nm, sub: true });
+          /* the sub page is already nested under बंदिश, so repeating the word in front of
+             every name only made the list harder to scan. It reads "१ · नवीन नाव". */
+          var rn = marathiNum(i + 1);
+          var rnNamed = nm && nm !== String(i + 1) && nm !== rn && !/^\d+$/.test(nm);
+          out.push({ k: "bandish:" + (i + 1), t: rn + (rnNamed ? " \u00b7 " + nm : ""), sub: true });
         });
         return;
       }
@@ -3871,12 +3883,15 @@
   }
   function renameBandish(l, from, to) {
     if (!to || to === from) return;
+    var baseIdx = 0;   // the line's ORIGINAL index - its position shifts once added lines exist
     (l.lines || []).forEach(function (ln, i) {
+      /* count EVERY line, before any guard - otherwise baseIdx only advances on the lines that
+         match, and the key lands on the wrong line (it wrote to 0 instead of 10) */
+      var key0 = (typeof ln.idx === "number") ? String(ln.idx) : String(baseIdx++);
       var m = /^\s*bandish\s*(.*?)\s*\((Sthayi|Antara|\u0938\u094d\u0925\u093e\u0908|\u0905\u0902\u0924\u0930\u093e)\)\s*$/i.exec(ln.label || "");
       if (!m) return;
-      if ((m[1].trim() || "1") !== from) return;
-      var key = (typeof ln.idx === "number") ? String(ln.idx) : String(i);
-      setLineEdit(l.id, key, { label: "Bandish " + to + " (" + m[2] + ")" });
+      if ((cleanBandishName(m[1]) || "1") !== from) return;
+      setLineEdit(l.id, key0, { label: "Bandish " + to + " (" + m[2] + ")" });
     });
     applyAdds(); renderList(); renderStage(l);
   }
@@ -3890,12 +3905,13 @@
       function () {
         pushHistory("removed the bandish " + nm);
         histQuiet(function () {
+        var baseIdx = 0;   // the line's ORIGINAL index - its position shifts once added lines exist
         (l.lines || []).forEach(function (ln, i) {
+          var key0 = (typeof ln.idx === "number") ? String(ln.idx) : String(baseIdx++);
           var m = /^\s*bandish\s*(.*?)\s*\(/i.exec(ln.label || "");
           if (!m) return;
-          if ((m[1].trim() || "1") !== nm) return;
-          var key = (typeof ln.idx === "number") ? String(ln.idx) : String(i);
-          setLineEdit(l.id, key, null);
+          if ((cleanBandishName(m[1]) || "1") !== nm) return;
+          setLineEdit(l.id, key0, null);
         }); });
         applyAdds(); renderList(); renderStage(l);
         mkMsg("Removed the bandish \u201c" + nm + "\u201d \u2014 press Revert to put it back.");
@@ -4043,14 +4059,24 @@
       var tdN = document.createElement("td"); tdN.className = "bndx-td-n";
       var b = document.createElement("button");
       b.type = "button"; b.className = "bndx-open";
-      b.textContent = "\u092c\u0902\u0926\u093f\u0936 " + nm;
+      /* the row is numbered by its place, in Marathi. A name is optional and sits beside it. */
+      var num = marathiNum(i + 1);
+      var named = nm && nm !== String(i + 1) && nm !== num && !/^\d+$/.test(nm);
+      b.textContent = num + (named ? " \u00b7 " + nm : "");
       b.onclick = function () { open(l.id, null, "bandish:" + (i + 1)); };
       tdN.appendChild(b);
       if (state.canEdit) {
         var inp = document.createElement("input");
-        inp.className = "bndx-name"; inp.value = nm; inp.placeholder = "bandish name";
+        inp.className = "bndx-name";
+        inp.value = (nm === String(i + 1) || /^\d+$/.test(nm)) ? "" : nm;
+        inp.placeholder = "name (optional)";
         inp.title = "Rename this bandish";
-        inp.onchange = function () { renameBandish(l, nm, inp.value.trim()); };
+        inp.onchange = function () {
+          /* an empty field means "no name" - fall back to this row's own number, so the
+             bandish keeps a unique name instead of colliding with every other unnamed one */
+          var want = inp.value.trim() || marathiNum(i + 1);
+          renameBandish(l, nm, want);
+        };
         inp.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); } };
         tdN.appendChild(inp);
       }
