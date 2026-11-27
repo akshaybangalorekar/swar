@@ -1835,3 +1835,25 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 
 /* the play button leads the row - it is the one you press */
 .ln-ctl .ln-btn.playb{order:-1}
+
+/* साधना — the editing controls on a line */
+.sd-body{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px}
+.sd-edit, .sd-x, .sd-done{
+  flex:0 0 auto; width:24px; height:24px; border-radius:6px;
+  border:1px solid transparent; background:transparent; color:var(--faint);
+  cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0;
+}
+.sd-edit:hover{color:var(--saffron); border-color:var(--saffron)}
+.sd-x:hover{color:var(--saffron-d); border-color:var(--saffron)}
+.sd-done{color:var(--sage)} .sd-done:hover{background:var(--sage); color:#fff; border-color:var(--sage)}
+.sd-edit svg, .sd-x svg, .sd-done svg{width:13px; height:13px}
+.sd-row.open{background:var(--panel2); border-radius:8px; padding-left:8px; padding-right:8px}
+.sd-editing{gap:5px}
+.sd-in{
+  font:inherit; font-size:14px; color:var(--ink);
+  background:var(--panel); border:1px solid var(--line2); border-radius:6px;
+  padding:5px 8px; width:100%; min-width:0;
+}
+.sd-in:focus{outline:none; border-color:var(--saffron)}
+.sd-in-head{font-weight:600; font-size:15px}
+.sd-in-note{font-size:12.5px; color:var(--dim)}

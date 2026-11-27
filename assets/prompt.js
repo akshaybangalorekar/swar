@@ -4,7 +4,7 @@
    Stored as one template literal rather than an array of strings: the array form needed a
    comma on every line and broke twice when a line was added without one. */
 window.RIYAZ_PROMPT = `
-RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.15.4.
+RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.16.1.
 
 READ AGENTS.md AT THE REPO ROOT FIRST. It is the short version — the rules, the traps, and how
 to verify a change. This is the long version.
@@ -114,8 +114,11 @@ The group sits in the first matra it claims; the rest are left blank and filled 
 THE TABS, left to right
 साधना · अलंकार · ताल · राग · कंठस्थ · मंच
 
-साधना is today's practice: a date, a progress bar, and seven rows that each open the page they
-name. Ticks are stored per calendar day in sk_daily, and a streak counts back from today.
+साधना is today's practice: a date, a progress bar, and a list of LINES THE FAMILY WRITES. Each
+line has a HEADLINE and a NOTE, both editable, because what gets practised changes from week to
+week. Add a line, rename it, write what it means. Ticks are per calendar day in sk_daily, and a
+streak counts back from today. The lines live in sk_sadhana / sadhana.json; six defaults are
+seeded on first open, and an empty sadhana.json on the server must never wipe a device's lines.
 
 LANDING RULE. Opening the app lands on साधना. REFRESHING keeps the page you were on. The signal
 is sessionStorage: it survives a reload but clears when the tab or app closes, so its absence

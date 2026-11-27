@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.15.4";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.16.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2378,20 +2378,21 @@
     var el = $("#list");
     if (state.group === "मंच") { renderManchRail(); return; }
     if (state.group === DAILY) {
-      /* the day's list in the rail too, so it can be worked from either side */
+      /* the day's lines in the rail too, so they can be ticked from either side */
       el.classList.add("sections");
+      var sl = sadhanaList();
       var dd = 0;
-      DAILY_ITEMS.forEach(function (x) { if (dailyDone(x.k)) dd++; });
-      var dh = '<div class="sk-sec"><div class="sk-sec-h"><span>' + dd + " / " + DAILY_ITEMS.length + ' \u092a\u0942\u0930\u094d\u0923</span></div>';
-      DAILY_ITEMS.forEach(function (x) {
-        var on = dailyDone(x.k);
-        dh += '<div class="sk-row"><button class="sk-item sd-rail' + (on ? " on" : "") + '" data-k="' + x.k + '">' +
-              (on ? "\u2713 " : "") + x.t + "</button></div>";
+      sl.forEach(function (x) { if (dailyDone(x.id)) dd++; });
+      var dh = '<div class="sk-sec"><div class="sk-sec-h"><span>' + dd + " / " + sl.length + ' \u092a\u0942\u0930\u094d\u0923</span></div>';
+      sl.forEach(function (x) {
+        var on = dailyDone(x.id);
+        dh += '<div class="sk-row"><button class="sk-item sd-rail' + (on ? " on" : "") + '" data-id="' + x.id + '">' +
+              (on ? "\u2713 " : "") + esc(x.head || "") + "</button></div>";
       });
       dh += "</div>";
       el.innerHTML = dh;
       Array.prototype.forEach.call(el.querySelectorAll(".sd-rail"), function (b) {
-        b.onclick = function () { dailyOpen(b.dataset.k); };
+        b.onclick = function () { dailyToggle(b.dataset.id); };
       });
       return;
     }
@@ -2626,15 +2627,89 @@
      Ticks are stored per calendar day, so yesterday's marks do not carry over, and the streak
      counts back from today.
      ========================================================================== */
-  var DAILY_ITEMS = [
-    { k: "alankar", t: "\u0905\u0932\u0902\u0915\u093e\u0930",       s: "warm up the voice" },
-    { k: "aaroh",   t: "\u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939", s: "the raag, in tune" },
-    { k: "mukt",    t: "\u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a",       s: "let it unfold" },
-    { k: "laikari", t: "\u0932\u092f\u0915\u093e\u0930\u0940",       s: "stay with the taal" },
-    { k: "tana",    t: "\u0924\u093e\u0928",                         s: "speed, and land on sam" },
-    { k: "bandish", t: "\u092c\u0902\u0926\u093f\u0936",              s: "the composition" },
-    { k: "kanth",   t: "\u0915\u0902\u0920\u0938\u094d\u0925",       s: "a song he learnt himself" }
-  ];
+  /* ==========================================================================
+     साधना — the daily riyaz page.
+
+     The lines are the family's own. Each has a HEADLINE they write and a NOTE they fill in,
+     because what gets practised changes from week to week and no fixed list can know it. Add a
+     line, rename it, write what it means today.
+
+     The ticks are per calendar day, so yesterday's marks do not carry over, and the streak
+     counts back from today.
+     ========================================================================== */
+  function sadhanaSeed() {
+    return [
+      { id: "sd1", head: "\u0905\u0932\u0902\u0915\u093e\u0930", note: "warm up the voice" },
+      { id: "sd2", head: "\u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939", note: "the raag, in tune" },
+      { id: "sd3", head: "\u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a", note: "let it unfold" },
+      { id: "sd4", head: "\u0932\u092f\u0915\u093e\u0930\u0940", note: "stay with the taal" },
+      { id: "sd5", head: "\u0924\u093e\u0928", note: "speed, and land on sam" },
+      { id: "sd6", head: "\u092c\u0902\u0926\u093f\u0936", note: "the composition" }
+    ];
+  }
+  var SADHANA = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/sadhana.json";
+  function sadhanaList() {
+    try {
+      var raw = JSON.parse(localStorage.getItem("sk_sadhana") || "null");
+      if (!raw) { var seed = sadhanaSeed(); return seed; }
+      if (Array.isArray(raw)) return raw;
+      return Array.isArray(raw.list) ? raw.list : sadhanaSeed();
+    } catch (e) { return sadhanaSeed(); }
+  }
+  function sadhanaSet(list) {
+    try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
+    renderList();
+    try { sadhanaSchedulePush(); } catch (e) {}
+  }
+  var sadhanaTimer = 0;
+  function sadhanaSchedulePush() {
+    if (!getToken() || sadhanaTimer) return;
+    sadhanaTimer = setTimeout(function () { sadhanaTimer = 0; sadhanaPush(); }, 2500);
+  }
+  function sadhanaPush(cb) {
+    var tok = getToken();
+    if (!tok) { if (cb) cb("no-token"); return; }
+    ghGet(tok, SADHANA).then(function (cur) {
+      if (!cur.ok) { if (cb) cb("unreadable"); return; }
+      var body = { message: "Update साधना", branch: "main",
+        content: b64(JSON.stringify({ at: Date.now(), list: sadhanaList() }, null, 1)) };
+      if (cur.sha) body.sha = cur.sha;
+      var h = ghHdr(tok); h["Content-Type"] = "application/json";
+      return fetch(SADHANA, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
+    }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
+      .catch(function () { if (cb) cb("net"); });
+  }
+  function sadhanaPull(cb) {
+    var tok = getToken();
+    var p = tok ? ghGet(tok, SADHANA).then(function (c) { return c.data; })
+                : fetchPublic("sadhana.json?t=" + Date.now());
+    p.then(function (j) {
+      if (!j || typeof j !== "object" || !Array.isArray(j.list)) { if (cb) cb("fail"); return; }
+      /* An empty file on the server must not wipe the lines this device already has - the
+         seeded defaults are the starting list, not a placeholder to be overwritten by nothing. */
+      var mine = sadhanaList();
+      if (!j.list.length && mine.length) { if (cb) cb("ok"); return; }
+      try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: j.at || Date.now(), list: j.list })); } catch (e) {}
+      if (state.group === DAILY) { renderList(); renderDailyStage(); }
+      if (cb) cb("ok");
+    }).catch(function () { if (cb) cb("fail"); });
+  }
+  function sadhanaAdd() {
+    var list = sadhanaList();
+    list.push({ id: "sd" + Date.now().toString(36), head: "New line", note: "" });
+    sadhanaSet(list);
+    renderDailyStage();
+  }
+  function sadhanaRemove(id) {
+    sadhanaSet(sadhanaList().filter(function (x) { return x.id !== id; }));
+    renderDailyStage();
+  }
+  function sadhanaEdit(id, field, val) {
+    var list = sadhanaList();
+    list.forEach(function (x) { if (x.id === id) x[field] = val; });
+    sadhanaSet(list);
+  }
+
   function dailyDay() {
     var d = new Date();
     return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
@@ -2674,58 +2749,87 @@
     if (l && l.group === "Raag") return l;
     return lessonsOf("Raag")[0] || null;
   }
-  function dailyOpen(k) {
-    if (k === "alankar") { state.group = "Alankar"; renderTabs(); renderList();
-      var a = lessonsOf("Alankar")[0]; if (a) open(a.id, null, null); return; }
-    if (k === "kanth") { state.group = "\u0915\u0902\u0920\u0938\u094d\u0925"; renderTabs(); renderList();
-      var songs = kanthList(); if (songs[0]) open(songs[0].id, null, null);
-      else mkMsg("No songs yet \u2014 press \u201cAdd a song\u201d."); return; }
-    var r = dailyRaag();
-    if (!r) { mkMsg("No raag yet."); return; }
-    state.group = "Raag"; renderTabs(); renderList();
-    open(r.id, null, k === "bandish" ? "bandish" : k);
-  }
+  var sdOpen = {};        // which daily lines are open for editing
   function renderDailyStage() {
     var st = $("#stage"); if (!st) return;
     var d = new Date();
     var days = ["\u0930\u0935\u093f", "\u0938\u094b\u092e", "\u092e\u0902\u0917\u0932", "\u092c\u0941\u0927", "\u0917\u0941\u0930\u0941", "\u0936\u0941\u0915\u094d\u0930", "\u0936\u0928\u093f"];
     var months = ["\u091c\u0928\u0935\u0930\u0940", "\u092b\u093c\u0930\u0935\u0930\u0940", "\u092e\u093e\u0930\u094d\u091a", "\u0905\u092a\u094d\u0930\u0948\u0932", "\u092e\u0908", "\u091c\u0942\u0928", "\u091c\u0941\u0932\u093e\u0908", "\u0905\u0917\u0938\u094d\u0924", "\u0938\u093f\u0924\u0902\u092c\u0930", "\u0905\u0915\u094d\u091f\u0942\u092c\u0930", "\u0928\u0935\u0902\u092c\u0930", "\u0926\u093f\u0938\u0902\u092c\u0930"];
-    var r = dailyRaag();
+    var list = sadhanaList();
     var done = 0;
-    DAILY_ITEMS.forEach(function (x) { if (dailyDone(x.k)) done++; });
+    list.forEach(function (x) { if (dailyDone(x.id)) done++; });
     var streak = dailyStreak();
+    var pct = list.length ? Math.round(done / list.length * 100) : 0;
 
     var h = '<div class="sd-h">' +
       '<div class="sd-date">' + days[d.getDay()] + ", " + d.getDate() + " " + months[d.getMonth()] + "</div>" +
       '<div class="sd-h1">\u0906\u091c \u0915\u093e \u0930\u093f\u092f\u093e\u091c</div>' +
-      (r ? '<div class="sd-raag">\u0930\u093e\u0917 ' +
-           esc(String(r.title || "").replace(/^Raag\s+/i, "")) + "</div>" : "") +
       "</div>";
-
-    h += '<div class="sd-bar"><div class="sd-bar-fill" style="width:' + Math.round(done / DAILY_ITEMS.length * 100) + '%"></div></div>';
-    h += '<div class="sd-meta">' + done + " of " + DAILY_ITEMS.length + " done" +
+    h += '<div class="sd-bar"><div class="sd-bar-fill" style="width:' + pct + '%"></div></div>';
+    h += '<div class="sd-meta">' + done + " of " + list.length + " done" +
          (streak > 1 ? ' \u00b7 <b>' + streak + " days running</b>" : "") + "</div>";
 
+    if (!list.length) {
+      h += '<div class="sk-dim" style="padding:18px 2px">No lines yet.' +
+           (state.canEdit ? " Press \u201cAdd a line\u201d." : "") + "</div>";
+    }
+
     h += '<div class="sd-list">';
-    DAILY_ITEMS.forEach(function (x) {
-      var on = dailyDone(x.k);
-      h += '<div class="sd-row' + (on ? " on" : "") + '">' +
-        '<button class="sd-tick" data-k="' + x.k + '" aria-label="' + (on ? "mark not done" : "mark done") + '">' +
-          (on ? ico("check") : "") + "</button>" +
-        '<button class="sd-go" data-k="' + x.k + '">' +
-          '<span class="sd-t">' + x.t + "</span>" +
-          '<span class="sd-s">' + x.s + "</span>" +
-        "</button></div>";
+    list.forEach(function (x) {
+      var on = dailyDone(x.id);
+      var open = !!sdOpen[x.id] && state.canEdit;
+      h += '<div class="sd-row' + (on ? " on" : "") + (open ? " open" : "") + '" data-id="' + x.id + '">' +
+        '<button class="sd-tick" data-id="' + x.id + '" aria-label="' + (on ? "mark not done" : "mark done") + '">' +
+          (on ? ico("check") : "") + "</button>";
+      if (open) {
+        h += '<div class="sd-body sd-editing">' +
+          '<input class="sd-in sd-in-head" data-id="' + x.id + '" data-f="head" value="' +
+            esc(x.head || "").replace(/"/g, "&quot;") + '" placeholder="headline">' +
+          '<input class="sd-in sd-in-note" data-id="' + x.id + '" data-f="note" value="' +
+            esc(x.note || "").replace(/"/g, "&quot;") + '" placeholder="what to practise">' +
+          "</div>" +
+          '<button class="sd-done" data-id="' + x.id + '" title="Done">' + ico("check") + "</button>" +
+          '<button class="sd-x" data-id="' + x.id + '" title="Remove this line">' + ico("close") + "</button>";
+      } else {
+        h += '<div class="sd-body">' +
+          '<div class="sd-t">' + esc(x.head || "") + "</div>" +
+          (x.note ? '<div class="sd-s">' + esc(x.note) + "</div>" : "") +
+          "</div>";
+        if (state.canEdit) {
+          h += '<button class="sd-edit" data-id="' + x.id + '" title="Edit this line">' + ico("pen") + "</button>";
+        }
+      }
+      h += "</div>";
     });
     h += "</div>";
+    if (state.canEdit) h += '<button class="ed-addbtn" id="sdAdd">+ Add a line</button>';
 
     st.innerHTML = h;
+
     Array.prototype.forEach.call(st.querySelectorAll(".sd-tick"), function (b) {
-      b.onclick = function (e) { e.stopPropagation(); dailyToggle(b.dataset.k); };
+      b.onclick = function (e) { e.stopPropagation(); dailyToggle(b.dataset.id); };
     });
-    Array.prototype.forEach.call(st.querySelectorAll(".sd-go"), function (b) {
-      b.onclick = function () { dailyOpen(b.dataset.k); };
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-edit"), function (b) {
+      b.onclick = function (e) { e.stopPropagation(); sdOpen[b.dataset.id] = true; renderDailyStage(); };
     });
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-done"), function (b) {
+      b.onclick = function (e) { e.stopPropagation(); sdOpen[b.dataset.id] = false; renderDailyStage(); };
+    });
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-x"), function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        askConfirm("Remove this line?\n\nYou can put it back with Revert.", function () { sadhanaRemove(b.dataset.id); });
+      };
+    });
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-in"), function (inp) {
+      inp.onchange = function () { sadhanaEdit(inp.dataset.id, inp.dataset.f, inp.value.trim()); };
+      inp.onkeydown = function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); }
+        if (ev.key === "Escape") { sdOpen[inp.dataset.id] = false; renderDailyStage(); }
+      };
+    });
+    var ab = $("#sdAdd");
+    if (ab) ab.onclick = sadhanaAdd;
   }
 
   var KANTH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/kanth.json";
@@ -6808,6 +6912,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   pullMarks();
   manchPull();
   try { kanthPull(); } catch (e) {}
+  try { sadhanaPull(); } catch (e) {}
   pullEdits();
   setInterval(autoSaveTick, 60000);    // background save + push every minute
   document.addEventListener("visibilitychange", function () {
