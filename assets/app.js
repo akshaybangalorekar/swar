@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.25.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.25.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3823,7 +3823,16 @@
   }
   function pageTaalOf(l) {
     var ls = gridLinesForPage(l);
-    for (var i = 0; i < ls.length; i++) {
+    /* The taal that was CHOSEN comes first, read from the stored edit. The line in memory is
+       rebuilt from data.js on every applyAdds(), so reading only that meant the selector
+       could show the raag’s original taal again the moment the page redrew — the choice
+       looked as though it kept sliding back on its own. */
+    var i, v;
+    for (i = 0; i < ls.length; i++) {
+      v = (state.edits[l.id] || {})[ls[i].key];
+      if (v && !v.del && v.bd && v.bd.taal) return v.bd.taal;
+    }
+    for (i = 0; i < ls.length; i++) {
       var b = ls[i].line.bandish;
       if (b && b.taal) return b.taal;
     }
