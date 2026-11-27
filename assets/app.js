@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.16.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.17.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7127,7 +7127,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   if (state.group === DAILY) { renderList(); renderDailyStage(); }
   else if (state.group === "मंच") { renderList(); renderManchStage(); }
   else {
-    var start = state.lessonId && lesson(state.lessonId) ? state.lessonId : (lessonsOf(state.group)[0] || {}).id;
+    /* The saved page is only restored if it belongs to the tab that is selected. Without
+       this check the app could open a raag under the अलंकार tab - the tab said one thing and
+       the page showed another, which reads as "the alankar content is missing". */
+    var savedL = state.lessonId ? lesson(state.lessonId) : null;
+    var start = (savedL && savedL.group === state.group) ? state.lessonId : (lessonsOf(state.group)[0] || {}).id;
     var lastSect = null;
     try { lastSect = localStorage.getItem("sk_sect") || null; } catch (e) {}
     /* The saved part is checked against raagSections(), and a बंदिश sub page only exists there

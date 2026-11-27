@@ -112,6 +112,25 @@ chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify
 """)
 a,b=report("22. THEME", L); P+=a; F+=b
 
+# ---------- 22b. the page always belongs to the tab ----------
+# A raag saved as the last page must not open underneath the अलंकार tab.
+L = run(r"""
+chk('अलंकार tab shows an alankar, not the saved raag', function(){
+  var h=txt('.sk-h1');
+  return /Alankar/.test(h) || ('heading was: '+h); });
+chk('it draws notation', function(){ return n('.sk-sw')>0 || 'none'; });
+chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
+""", group="Alankar", lesson="rg_bhairavi", sect="aaroh")
+a,b=report("22b. TAB AND PAGE MATCH", L); P+=a; F+=b
+
+L = run(r"""
+chk('ताल tab shows a taal, not the saved raag', function(){
+  var h=txt('.sk-h1');
+  return !/Raag /.test(h) || ('heading was: '+h); });
+chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
+""", group="Taal", lesson="rg_durga", sect="aaroh")
+a,b=report("22c. TAB AND PAGE MATCH — ताल", L); P+=a; F+=b
+
 # ---------- 23. refresh keeps the page ----------
 L = run(r"""
 chk('opens the saved bandish sub page', function(){
