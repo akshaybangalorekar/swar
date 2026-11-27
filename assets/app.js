@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.30.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.30.3";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4518,7 +4518,15 @@
     var map = {};
     rows.forEach(function (r, i) { map[String(i)] = { swar: r.swar, lyric: r.lyric }; });
     map[String(rows.length)] = { swar: sw, lyric: ly };
-    setLineEdit(l.id, li, { b: map, bd: { rows: rows.length + 1 } }, ["b"]);
+    /* bd carries the taal through as well - writing only rows would wipe it, the same
+       way saving the grid did before it was fixed. */
+    var cbd = ((state.edits[l.id] || {})[li] || {}).bd || {};
+    setLineEdit(l.id, li, { b: map, bd: {
+      taal: cbd.taal || b.taal,
+      matras: cbd.matras || b.matras,
+      vibhag: cbd.vibhag || b.vibhag,
+      rows: rows.length + 1
+    } }, ["b"]);
     /* remember it, so the new line can be pointed out — a blank row added to a blank grid
        is otherwise invisible */
     state.flashRow = { li: li, ri: rows.length };
