@@ -69,7 +69,7 @@ body{
 }
 .sk-brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--head-ink);min-height:44px}
 .sk-logo{font-size:21px}
-.sk-title{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:21px;letter-spacing:.3px}
+.sk-title{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif;font-weight:800;font-size:21px;letter-spacing:.3px}
 .sk-guru{font-size:13px;opacity:.9;flex:1 1 100%;order:3}
 @media(min-width:620px){.sk-guru{flex:0 1 auto;order:0;font-size:14px}}
 
@@ -208,7 +208,7 @@ body{
 
 /* ---------- shruti: the 22 microtones ---------- */
 .sk-banner.shruti{background:var(--panel);border-bottom:2px solid var(--saffron)}
-.shr-head{font-family:"Baloo 2",sans-serif;font-size:20px;font-weight:800;color:var(--saffron);margin-bottom:8px}
+.shr-head{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif;font-size:20px;font-weight:800;color:var(--saffron);margin-bottom:8px}
 .shr-intro{color:var(--dim);font-size:13.5px;line-height:1.65;margin-bottom:12px}
 .shr-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .shr-bar label{color:var(--ink);font-size:14px}
@@ -256,7 +256,7 @@ body{
 }
 .sk-tab{
   border:1px solid var(--line); background:var(--panel); color:var(--saffron);
-  font-family:"Baloo 2",sans-serif; font-weight:700; font-size:16px;
+  font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-weight:700; font-size:16px;
   padding:10px 20px; min-height:44px; border-radius:999px; cursor:pointer; transition:.15s;
 }
 .sk-tab:active{transform:scale(.97)}
@@ -299,7 +299,7 @@ body{
 @media(max-width:520px){ .sk-stage{padding:14px 14px} }
 .sk-empty{text-align:center; color:var(--dim); padding:50px 10px; font-size:17px}
 .sk-dim{color:var(--dim)}
-.sk-h1{font-family:"Baloo 2",sans-serif; font-size:clamp(23px,6vw,31px); font-weight:800;
+.sk-h1{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-size:clamp(23px,6vw,31px); font-weight:800;
   color:var(--saffron); margin:0 0 2px; line-height:1.25}
 .sk-hsub{color:var(--dim); font-size:14px; margin-bottom:14px}
 
@@ -491,7 +491,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-modal.on{display:flex}
 .sk-modal-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
   width:100%;max-width:520px;margin:auto 0}
-.set-h{font-family:"Baloo 2",sans-serif;font-size:22px;font-weight:800;color:var(--saffron);margin-bottom:12px}
+.set-h{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif;font-size:22px;font-weight:800;color:var(--saffron);margin-bottom:12px}
 .set-lab{color:var(--dim);font-size:14px;margin-bottom:6px}
 .set-input{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--ink);
   border-radius:10px;padding:11px 12px;font-family:inherit;font-size:15px;min-height:44px;margin-bottom:12px}
@@ -609,11 +609,11 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-stoprow .sk-hint{margin:0}
 
 /* ---------- rail: big names, taal/raag typography ---------- */
-.sk-big{font-family:"Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
+.sk-big{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
   letter-spacing:.2px}
 .sk-dash{color:var(--dim); margin:0 5px}
 .sk-small{font-size:12.5px; color:var(--dim)}
-.sk-sec-h.raag{font-family:"Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
+.sk-sec-h.raag{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
   text-transform:none; letter-spacing:.2px; margin:4px 4px 7px}
 
 /* ---------- per-row stop button + sticky video ---------- */
@@ -1425,7 +1425,7 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
    ============================================================================ */
 .mn-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px;
   flex-wrap:wrap; margin-bottom:14px}
-.mn-h1{font-family:"Baloo 2",sans-serif; font-size:26px; font-weight:800; color:var(--saffron);
+.mn-h1{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-size:26px; font-weight:800; color:var(--saffron);
   letter-spacing:-.01em; line-height:1.1}
 .mn-count{font-size:12.5px; color:var(--faint); font-variant-numeric:tabular-nums}
 

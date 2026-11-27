@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.28.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.30.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3998,15 +3998,22 @@
   var SAVED_T = {};
   /* Save says so, then returns to Save so it can be pressed again after more changes. The
      notation is redrawn when it flips back, so the page stays in step. */
-  function flashSaved(l, btn, key, obj) {
-    setLineEdit(l.id, key, obj);
-    btn.textContent = "Saved";
-    btn.classList.add("saved");
+  function flashSaved(l, btn, key, obj, replaceFields) {
+    setLineEdit(l.id, key, obj, replaceFields);
+    /* Redraw at once. It used to redraw only when the "Saved" label timed out four seconds
+       later, so deleting rows from a grid left them on screen - they looked as though the
+       delete had not worked. The label is put back on the NEW button the redraw created. */
+    try { applyAdds(); renderNotation(l); } catch (e) {}
+    var nb = null;
+    try { nb = document.querySelector('.ed-btn[data-ekey="' + key + '"]'); } catch (e) {}
+    var target = nb || btn;
+    if (!target) return;
+    target.textContent = "Saved";
+    target.classList.add("saved");
     clearTimeout(SAVED_T[key]);
     SAVED_T[key] = setTimeout(function () {
-      btn.textContent = "Save";
-      btn.classList.remove("saved");
-      renderNotation(l);
+      target.textContent = "Save";
+      target.classList.remove("saved");
     }, 4000);
   }
 
@@ -4511,7 +4518,7 @@
     var map = {};
     rows.forEach(function (r, i) { map[String(i)] = { swar: r.swar, lyric: r.lyric }; });
     map[String(rows.length)] = { swar: sw, lyric: ly };
-    setLineEdit(l.id, li, { b: map, bd: { rows: rows.length + 1 } });
+    setLineEdit(l.id, li, { b: map, bd: { rows: rows.length + 1 } }, ["b"]);
     /* remember it, so the new line can be pointed out — a blank row added to a blank grid
        is otherwise invisible */
     state.flashRow = { li: li, ri: rows.length };
@@ -4532,7 +4539,14 @@
       map[String(at)] = { swar: r.swar, lyric: r.lyric };
       at++;
     });
-    setLineEdit(l.id, li, { b: map, bd: { rows: at } });
+    var curBd2 = ((state.edits[l.id] || {})[li] || {}).bd || {};
+    var lineBd2 = (l.lines[li] && l.lines[li].bandish) || {};
+    setLineEdit(l.id, li, { b: map, bd: {
+      taal: curBd2.taal || lineBd2.taal,
+      matras: curBd2.matras || lineBd2.matras,
+      vibhag: curBd2.vibhag || lineBd2.vibhag,
+      rows: at
+    } });
   }
 
   /* The line that carries a heading's grid, so a new line can be added to it. */
@@ -4704,12 +4718,13 @@
   }
   function doUndo() { revertLast(); }
 
-  function setLineEdit(id, li, obj) {
+  function setLineEdit(id, li, obj, replaceFields) {
     snapshotEdits();
     var e = editsFor(id), k = String(li);
     if (obj) {
       // merge, so saving the swar of an added line keeps its label and section
       var cur = (e[k] && !e[k].del) ? e[k] : {}, m = {};
+      var RF = replaceFields || [];
       /* b and bd are merged FIELD BY FIELD, not swapped wholesale. Saving a bandish grid
          used to write bd:{rows:n} and take the taal, matras and vibhag with it, so
          the taal chosen on the page vanished the next time the grid was saved. */
@@ -4718,6 +4733,8 @@
          otherwise. Written the first way round, a field the entry did not yet have was
          dropped entirely - so choosing a taal on a line that had no bd yet stored nothing. */
       ["b", "bd"].forEach(function (f) {
+        /* the caller may write a whole grid, in which case its b replaces the old one */
+        if (RF.indexOf(f) >= 0) { if (obj[f] !== undefined) m[f] = obj[f]; return; }
         var ov = obj[f], cv = cur[f];
         var mergeable = ov && cv && typeof ov === "object" && typeof cv === "object" &&
                         !Array.isArray(ov) && !Array.isArray(cv);
@@ -5486,6 +5503,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     d.appendChild(ta);
     var bar = document.createElement("div"); bar.className = "ed-bar";
     var sv = document.createElement("button"); sv.className = "ed-btn"; sv.type = "button"; sv.textContent = "Save";
+      sv.setAttribute("data-ekey", editKeyFor(l, li));
     if (dv !== null) sv.classList.add("dirty");
     sv.onclick = function () { draftClear(dk); clearDirty(ta); flashSaved(l, sv, editKeyFor(l, li), { t: ta.value }); };
     var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
@@ -5564,12 +5582,17 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
 
     var bar = document.createElement("div"); bar.className = "ed-bar";
     var sv = document.createElement("button"); sv.className = "ed-btn"; sv.type = "button"; sv.textContent = "Save";
+      sv.setAttribute("data-ekey", editKeyFor(l, li));
     if (draftGet(draftKey(l, li, "swar")) !== null || draftGet(draftKey(l, li, "bol")) !== null) sv.classList.add("dirty");
     sv.onclick = function () {
       draftClear(draftKey(l, li, "swar")); draftClear(draftKey(l, li, "bol"));
       clearDirty(sw.ta); clearDirty(ly.ta);
       var swL = sw.ta.value.split("\n"), lyL = ly.ta.value.split("\n");
-      var n = Math.max(rows.length, swL.length, lyL.length), b = {};
+      /* What is ACTUALLY in the boxes, not the larger of that and the old count.
+         Taking the max meant deleting lines from the box never removed them:
+         the grid kept the old row count and drew the deleted rows back as empty. */
+      var n = Math.max(swL.length, lyL.length), b = {};
+      if (n < 1) n = 1;
       for (var i = 0; i < n; i++) {
         b[String(i)] = { swar: splitMatras(swL[i] || ""), lyric: splitMatras(lyL[i] || "") };
       }
@@ -5580,7 +5603,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         matras: curBd.matras || lineBd.matras,
         vibhag: curBd.vibhag || lineBd.vibhag,
         rows: n
-      } });
+      } }, ["b"]);
     };
     var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
     rs.onclick = function () { setLineEdit(l.id, li, null); renderNotation(l); };
