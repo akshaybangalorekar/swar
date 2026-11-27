@@ -5,7 +5,7 @@
   "use strict";
   var D = window.SANGEET || { lessons: [] };
   var GROUPS = ["Alankar", "Taal", "Raag"];
-  var DAILY = "साधना";   // साधना - the daily riyaz page
+  var DAILY = "नित्य साधना";   // नित्य साधना - the daily riyaz page
   var TABS = [DAILY].concat(GROUPS).concat(["कंठस्थ", "मंच"]);
 
   var state = {
@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.16.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.16.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
