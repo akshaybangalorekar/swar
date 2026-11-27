@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.10.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.11.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2718,20 +2718,22 @@
   }
   function pageAudioState(l) {
     var out = { audio: 0, video: 0 };
-    if (!l || l.group !== "Raag") return out;
+    if (!l) return out;
+    /* Every page counts its own media, not only a raag page. The बंदिश index is the one
+       page with no recording of its own. */
+    if (l.group === "Raag" && state.raagSect === "bandish") return out;
     var idx = [];
-    try { idx = (raagSectParts(l, state.raagSect || "").media || []).slice(); }
-    catch (e) { idx = (l.media || []).map(function (_, i) { return i; }); }
-    idx.forEach(function (i) {
-      var m = (l.media || [])[i];
+    try { idx = pageMediaAll(l); } catch (e) { idx = (l.media || []).map(function (_, i2) { return i2; }); }
+    idx.forEach(function (i3) {
+      var m = (l.media || [])[i3];
       if (!m || m.hidden) return;
       if (m.kind === "video") out.video++; else out.audio++;
     });
     return out;
   }
   function audioBanner(l) {
-    if (!l || l.group !== "Raag") return "";
-    if (state.raagSect === "bandish") return "";   // page 5 is an index: no player, no audio
+    if (!l) return "";
+    if (l.group === "Raag" && state.raagSect === "bandish") return "";   // page 5 is an index: no player, no audio
     var st = pageAudioState(l);
     if (st.audio > 0) return "";                       // it has one; say nothing
     if (noAudioAck(l)) {
