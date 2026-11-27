@@ -49,7 +49,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.9.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.10.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1451,7 +1451,12 @@
     return (s2.slice(0, 48) || "recording");
   }
 
-  function uploadRecording(l, file, statusEl, onDone) {
+  /* Upload one file. onEnd(ok) is called on EVERY path - success, refusal, network failure -
+     so a queue can move to the next file without guessing. Without that, a single bad file
+     stalled a batch forever. */
+  function uploadRecording(l, file, statusEl, onDone, onEnd) {
+    var ended = false;
+    var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
     var say = function (t, cls) {
       if (!statusEl) return;
       statusEl.textContent = t;
@@ -1460,49 +1465,92 @@
     var tok = getToken();
     if (!tok) {
       say("add your GitHub token in Settings first \u2014 that is what lets the app save the file", "bad");
-      return;
+      return end(false);
     }
-    if (!file) return;
+    if (!file) return end(false);
+    /* Only audio is uploaded. A video is a LINK - Drive or YouTube - because the app plays it in
+       that provider's own player. The uploader used to accept video and write it to
+       audio/<id>.mp3, which produced a file nothing could play. */
+    if (!/^audio\//i.test(file.type || "") && !/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i.test(file.name || "")) {
+      say("\u201c" + (file.name || "that file") + "\u201d is not audio \u2014 videos are added as a link, not an upload", "bad");
+      return end(false);
+    }
     if (file.size > UPLOAD_MAX) {
-      say("that file is " + Math.round(file.size / 1048576) + " MB \u2014 keep recordings under 20 MB", "bad");
-      return;
+      say("\u201c" + file.name + "\u201d is " + Math.round(file.size / 1048576) + " MB \u2014 keep recordings under 20 MB", "bad");
+      return end(false);
     }
     var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
     if (/^bandish(:|$)/.test(state.raagSect || "") && !bm) {
       say("open the bandish itself first, then add its recording", "bad");
-      return;
+      return end(false);
     }
     var id = mnSlug(file.name) + "-" + Date.now().toString(36).slice(-5);
     var api = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id) + ".mp3";
     say("reading the file\u2026");
     var fr = new FileReader();
-    fr.onerror = function () { say("could not read that file", "bad"); };
+    fr.onerror = function () { say("could not read that file", "bad"); end(false); };
     fr.onload = function () {
       var b64s = String(fr.result || "").split(",")[1] || "";
-      if (!b64s) { say("could not read that file", "bad"); return; }
+      if (!b64s) { say("could not read that file", "bad"); return end(false); }
       say("uploading\u2026 " + Math.round(file.size / 1024) + " KB");
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
       var body = { message: "Add recording: " + file.name, branch: "main", content: b64s };
       fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) })
         .then(function (r) {
-          if (!r) { say("upload failed", "bad"); return; }
+          if (!r) { say("upload failed", "bad"); return end(false); }
           if (r.ok) {
             say("uploaded \u2014 it plays now", "ok");
             var kind = /\.(mp4|mov|webm|m4v)$/i.test(file.name) ? "video" : "audio";
             addMediaTo(l, kind, id, file.name);
             if (onDone) onDone(id);
-            return;
+            return end(true);
           }
           return r.text().then(function (t) {
             var why = "";
             try { why = (JSON.parse(t) || {}).message || ""; } catch (e) {}
             if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
             say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
+            end(false);
           });
         })
-        .catch(function () { say("upload failed \u2014 check the connection", "bad"); });
+        .catch(function () { say("upload failed \u2014 check the connection", "bad"); end(false); });
     };
     fr.readAsDataURL(file);
+  }
+
+  /* Several files at once. One at a time, deliberately: the GitHub API rate-limits bursts and a
+     parallel batch also makes the progress message meaningless. Files are APPENDED to the page's
+     recordings, never inserted, because saved timings are keyed by media position - inserting in
+     the middle would shift every later recording and play each line against the wrong file. */
+  function uploadRecordings(l, files, statusEl, onAllDone) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    if (list.length === 1) {
+      /* onAllDone(added) either way, so the caller can tell a refusal from an upload. */
+      uploadRecording(l, list[0], statusEl, null, function (good) { if (onAllDone) onAllDone(good ? 1 : 0); });
+      return;
+    }
+    var i = 0, added = 0, failed = 0;
+    var say = function (t, cls) {
+      if (!statusEl) return;
+      statusEl.textContent = t;
+      statusEl.className = "mm-state" + (cls ? " " + cls : "");
+    };
+    function step() {
+      if (i >= list.length) {
+        say("added " + added + " of " + list.length + (failed ? " \u2014 " + failed + " could not be added" : ""), failed ? "bad" : "ok");
+        if (onAllDone) onAllDone(added);
+        return;
+      }
+      var f = list[i];
+      say("uploading " + (i + 1) + " of " + list.length + " \u2014 " + f.name);
+      i++;
+      uploadRecording(l, f, null, function () { added++; }, function (good) {
+        if (!good) failed++;
+        setTimeout(step, 300);
+      });
+    }
+    step();
   }
 
   /* the panel itself, editing only */
@@ -1606,17 +1654,23 @@
     /* choose a file from this device - the route that actually works for audio */
     var upRow = document.createElement("div");
     upRow.className = "mm-add mm-up";
-    var fileIn = document.createElement("input");
-    fileIn.type = "file"; fileIn.accept = "audio/*,video/*";
-    fileIn.className = "mm-file";
-    var upStatus = document.createElement("span");
-    upStatus.className = "mm-state";
-    upStatus.textContent = "choose a file to put it in the app";
-    fileIn.onchange = function () {
-      var f = fileIn.files && fileIn.files[0];
-      if (!f) return;
-      uploadRecording(l, f, upStatus, function () { fileIn.value = ""; });
-    };
+      var fileIn = document.createElement("input");
+      /* Audio only, and several at a time. A video is a LINK, not an upload - it plays in
+         Drive's or YouTube's own player. */
+      fileIn.type = "file"; fileIn.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.flac";
+      fileIn.multiple = true;
+      fileIn.className = "mm-file";
+      var upStatus = document.createElement("span");
+      upStatus.className = "mm-state";
+      upStatus.textContent = "choose one or more audio files to put them in the app";
+      fileIn.onchange = function () {
+        var fs = fileIn.files;
+        if (!fs || !fs.length) return;
+        uploadRecordings(l, fs, upStatus, function (added) {
+          fileIn.value = "";
+          if (added > 0) setTimeout(function () { renderStage(l); }, 1200);
+        });
+      };
     upRow.appendChild(fileIn);
     upRow.appendChild(upStatus);
     body.appendChild(upRow);
@@ -2881,14 +2935,19 @@
     var naUp = $("#noAudioUpload");
     if (naUp) naUp.onclick = function () {
       var inp = document.createElement("input");
-      inp.type = "file"; inp.accept = "audio/*";
+        inp.type = "file"; inp.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.flac";
+        inp.multiple = true;
       inp.onchange = function () {
-        var f = inp.files && inp.files[0];
-        if (!f) return;
+        var fs = inp.files;
+        if (!fs || !fs.length) return;
         var note = document.createElement("span");
         note.className = "mm-state";
         naUp.parentNode.insertBefore(note, naUp.nextSibling);
-        uploadRecording(l, f, note, function () { renderStage(l); });
+        uploadRecordings(l, fs, note, function (added) {
+          /* Re-render only if something arrived, and a moment later, so the message is read
+             first. Re-rendering on a refusal wiped the reason before anyone could see it. */
+          if (added > 0) setTimeout(function () { renderStage(l); }, 1200);
+        });
       };
       inp.click();
     };
