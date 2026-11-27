@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sys; sys.path.insert(0,'/scratch/work/qa')
+import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import run, report
 P=F=0
 

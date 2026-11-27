@@ -5,7 +5,8 @@
   "use strict";
   var D = window.SANGEET || { lessons: [] };
   var GROUPS = ["Alankar", "Taal", "Raag"];
-  var TABS = ["मंच", "कंठस्थ"].concat(GROUPS);   // कंठस्थ: songs learnt by ear
+  var DAILY = "साधना";   // साधना - the daily riyaz page
+  var TABS = [DAILY].concat(GROUPS).concat(["कंठस्थ", "मंच"]);
 
   var state = {
     /* A stored group that is not one of the tabs would leave the app with nothing selected
@@ -49,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.14.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.15.4";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -506,7 +507,7 @@
       if ((j.at || 0) > (state.manchAt || 0)) {
         state.manch = j.list || []; state.manchAt = j.at || 0;
         manchWriteLocal();
-        if (state.group === "मंच") { renderList(); renderManchStage(); }
+          if (state.group === "मंच") { renderList(); renderManchStage(); }
       }
       if (cb) cb("ok");
     }).catch(function () { if (cb) cb("fail"); });
@@ -2132,6 +2133,13 @@
         renderTabs();
         renderList();
         if (state.group === "मंच") { renderManchStage(); return; }
+        if (state.group === DAILY) { renderDailyStage(); return; }
+        if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
+          var songs0 = kanthList();
+          if (songs0[0]) { open(songs0[0].id, null, null); return; }
+          $("#stage").innerHTML = "";
+          return;
+        }
         var first = lessonsOf(state.group)[0];
         if (first) open(first.id);
       };
@@ -2369,6 +2377,24 @@
   function renderList() {
     var el = $("#list");
     if (state.group === "मंच") { renderManchRail(); return; }
+    if (state.group === DAILY) {
+      /* the day's list in the rail too, so it can be worked from either side */
+      el.classList.add("sections");
+      var dd = 0;
+      DAILY_ITEMS.forEach(function (x) { if (dailyDone(x.k)) dd++; });
+      var dh = '<div class="sk-sec"><div class="sk-sec-h"><span>' + dd + " / " + DAILY_ITEMS.length + ' \u092a\u0942\u0930\u094d\u0923</span></div>';
+      DAILY_ITEMS.forEach(function (x) {
+        var on = dailyDone(x.k);
+        dh += '<div class="sk-row"><button class="sk-item sd-rail' + (on ? " on" : "") + '" data-k="' + x.k + '">' +
+              (on ? "\u2713 " : "") + x.t + "</button></div>";
+      });
+      dh += "</div>";
+      el.innerHTML = dh;
+      Array.prototype.forEach.call(el.querySelectorAll(".sd-rail"), function (b) {
+        b.onclick = function () { dailyOpen(b.dataset.k); };
+      });
+      return;
+    }
     if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
       /* Songs learnt by ear. Each row is a song: open it, or while editing, rename or remove it.
          The page itself is an ordinary page with a स्थाई and an अंतरा grid. */
@@ -2589,6 +2615,119 @@
      media panel. Only the name and the taal live here; the swar and bol are written into
      edits.json exactly like a bandish, so nothing about them is special-cased.
      ========================================================================== */
+
+  /* ==========================================================================
+     साधना — the daily riyaz page.
+
+     The app used to open wherever you last were. A practice app should open with today: what
+     to do, in order, and what is already done. Every row opens the page it names, so the page
+     is a way in rather than a second copy of the app.
+
+     Ticks are stored per calendar day, so yesterday's marks do not carry over, and the streak
+     counts back from today.
+     ========================================================================== */
+  var DAILY_ITEMS = [
+    { k: "alankar", t: "\u0905\u0932\u0902\u0915\u093e\u0930",       s: "warm up the voice" },
+    { k: "aaroh",   t: "\u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939", s: "the raag, in tune" },
+    { k: "mukt",    t: "\u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a",       s: "let it unfold" },
+    { k: "laikari", t: "\u0932\u092f\u0915\u093e\u0930\u0940",       s: "stay with the taal" },
+    { k: "tana",    t: "\u0924\u093e\u0928",                         s: "speed, and land on sam" },
+    { k: "bandish", t: "\u092c\u0902\u0926\u093f\u0936",              s: "the composition" },
+    { k: "kanth",   t: "\u0915\u0902\u0920\u0938\u094d\u0925",       s: "a song he learnt himself" }
+  ];
+  function dailyDay() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function dailyAll() {
+    try { return JSON.parse(localStorage.getItem("sk_daily") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function dailyDone(k) {
+    var a = dailyAll()[dailyDay()];
+    return !!(a && a.indexOf(k) >= 0);
+  }
+  function dailyToggle(k) {
+    var all = dailyAll(), day = dailyDay();
+    var a = all[day] || [];
+    var i = a.indexOf(k);
+    if (i >= 0) a.splice(i, 1); else a.push(k);
+    all[day] = a;
+    /* keep a fortnight, no more */
+    var keys = Object.keys(all).sort();
+    while (keys.length > 14) { delete all[keys.shift()]; }
+    try { localStorage.setItem("sk_daily", JSON.stringify(all)); } catch (e) {}
+    renderList(); renderDailyStage();
+  }
+  function dailyStreak() {
+    var all = dailyAll(), n = 0, d = new Date();
+    for (var i = 0; i < 400; i++) {
+      var key = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      var a = all[key];
+      if (a && a.length) { n++; d.setDate(d.getDate() - 1); }
+      else if (i === 0) { d.setDate(d.getDate() - 1); }      // today may not be done yet
+      else break;
+    }
+    return n;
+  }
+  function dailyRaag() {
+    var l = lesson(state.lessonId);
+    if (l && l.group === "Raag") return l;
+    return lessonsOf("Raag")[0] || null;
+  }
+  function dailyOpen(k) {
+    if (k === "alankar") { state.group = "Alankar"; renderTabs(); renderList();
+      var a = lessonsOf("Alankar")[0]; if (a) open(a.id, null, null); return; }
+    if (k === "kanth") { state.group = "\u0915\u0902\u0920\u0938\u094d\u0925"; renderTabs(); renderList();
+      var songs = kanthList(); if (songs[0]) open(songs[0].id, null, null);
+      else mkMsg("No songs yet \u2014 press \u201cAdd a song\u201d."); return; }
+    var r = dailyRaag();
+    if (!r) { mkMsg("No raag yet."); return; }
+    state.group = "Raag"; renderTabs(); renderList();
+    open(r.id, null, k === "bandish" ? "bandish" : k);
+  }
+  function renderDailyStage() {
+    var st = $("#stage"); if (!st) return;
+    var d = new Date();
+    var days = ["\u0930\u0935\u093f", "\u0938\u094b\u092e", "\u092e\u0902\u0917\u0932", "\u092c\u0941\u0927", "\u0917\u0941\u0930\u0941", "\u0936\u0941\u0915\u094d\u0930", "\u0936\u0928\u093f"];
+    var months = ["\u091c\u0928\u0935\u0930\u0940", "\u092b\u093c\u0930\u0935\u0930\u0940", "\u092e\u093e\u0930\u094d\u091a", "\u0905\u092a\u094d\u0930\u0948\u0932", "\u092e\u0908", "\u091c\u0942\u0928", "\u091c\u0941\u0932\u093e\u0908", "\u0905\u0917\u0938\u094d\u0924", "\u0938\u093f\u0924\u0902\u092c\u0930", "\u0905\u0915\u094d\u091f\u0942\u092c\u0930", "\u0928\u0935\u0902\u092c\u0930", "\u0926\u093f\u0938\u0902\u092c\u0930"];
+    var r = dailyRaag();
+    var done = 0;
+    DAILY_ITEMS.forEach(function (x) { if (dailyDone(x.k)) done++; });
+    var streak = dailyStreak();
+
+    var h = '<div class="sd-h">' +
+      '<div class="sd-date">' + days[d.getDay()] + ", " + d.getDate() + " " + months[d.getMonth()] + "</div>" +
+      '<div class="sd-h1">\u0906\u091c \u0915\u093e \u0930\u093f\u092f\u093e\u091c</div>' +
+      (r ? '<div class="sd-raag">\u0930\u093e\u0917 ' +
+           esc(String(r.title || "").replace(/^Raag\s+/i, "")) + "</div>" : "") +
+      "</div>";
+
+    h += '<div class="sd-bar"><div class="sd-bar-fill" style="width:' + Math.round(done / DAILY_ITEMS.length * 100) + '%"></div></div>';
+    h += '<div class="sd-meta">' + done + " of " + DAILY_ITEMS.length + " done" +
+         (streak > 1 ? ' \u00b7 <b>' + streak + " days running</b>" : "") + "</div>";
+
+    h += '<div class="sd-list">';
+    DAILY_ITEMS.forEach(function (x) {
+      var on = dailyDone(x.k);
+      h += '<div class="sd-row' + (on ? " on" : "") + '">' +
+        '<button class="sd-tick" data-k="' + x.k + '" aria-label="' + (on ? "mark not done" : "mark done") + '">' +
+          (on ? ico("check") : "") + "</button>" +
+        '<button class="sd-go" data-k="' + x.k + '">' +
+          '<span class="sd-t">' + x.t + "</span>" +
+          '<span class="sd-s">' + x.s + "</span>" +
+        "</button></div>";
+    });
+    h += "</div>";
+
+    st.innerHTML = h;
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-tick"), function (b) {
+      b.onclick = function (e) { e.stopPropagation(); dailyToggle(b.dataset.k); };
+    });
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-go"), function (b) {
+      b.onclick = function () { dailyOpen(b.dataset.k); };
+    });
+  }
+
   var KANTH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/kanth.json";
   function kanthList() {
     /* Stored as { at, list } so the push carries a timestamp, the same shape मंच uses.
@@ -2972,6 +3111,7 @@
     music:  '<path d="M9.4 17.4V6.2l9.2-1.8v11.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
             '<circle cx="6.6" cy="17.6" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
             '<circle cx="15.8" cy="15.8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    check:  '<path d="M5.2 12.6l4.6 4.6L18.8 7.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
     chevD:  '<path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     chevR:  '<path d="M9.5 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     chevL:  '<path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -5930,6 +6070,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     if (!host) return;
     var el = document.getElementById("syncNote");
     var key = activeProblem();
+    try { renderTabs(); } catch (e) {}
     try { showSavedAt(); } catch (e) {}
     if (!key || benignSync(key)) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
     if (!el) {
@@ -6676,6 +6817,52 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   window.addEventListener("pagehide", function () { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); });
   window.addEventListener("online", function () { flushPush(); });
   var railBtn = $("#btnRail"); if (railBtn) railBtn.onclick = toggleRail;
+
+  /* ==========================================================================
+     SWIPE THE RAIL - for an iPad or a phone, where there is no mouse to move to the edge.
+
+     Swiping right from the very left of the screen brings the list out. Swiping left from
+     on top of the list pushes it back. Both are deliberately narrow: the notation scrolls
+     sideways, and a swipe anywhere on the page would fight with that.
+     ========================================================================== */
+  (function () {
+    var sx = 0, sy = 0, live = false;
+    var EDGE = 32;          // how close to the left edge an opening swipe must start
+    var RAILW = 360;        // a closing swipe must start over the list
+    var MIN = 55;           // and must travel this far
+
+    function mainEl() { return document.querySelector(".sk-main"); }
+    function hidden() { var m = mainEl(); return !!(m && m.classList.contains("rail-hidden")); }
+
+    document.addEventListener("touchstart", function (e) {
+      if (!e.touches || e.touches.length !== 1) { live = false; return; }
+      var t = e.touches[0];
+      sx = t.clientX; sy = t.clientY;
+      live = hidden() ? (sx <= EDGE) : (sx <= RAILW);
+    }, { passive: true });
+
+    document.addEventListener("touchend", function (e) {
+      if (!live) return;
+      live = false;
+      var t = (e.changedTouches && e.changedTouches[0]); if (!t) return;
+      var dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < MIN) return;                       // too short to be a swipe
+      if (Math.abs(dy) > Math.abs(dx)) return;              // it was a vertical scroll
+      if (dx > 0 && hidden()) setRail(false);               // out
+      else if (dx < 0 && !hidden()) setRail(true);          // back in
+    }, { passive: true });
+
+    /* on a phone the list covers the page; tapping the dimmed area should close it */
+    document.addEventListener("click", function (e) {
+      if (!hidden()) return;
+      var t = e.target;
+      if (!t) return;
+      var inRail = t.closest && t.closest("#rail, .sk-rail, #list");
+      var onBtn = t.closest && t.closest("#btnRail");
+      if (!inRail && !onBtn) setRail(true);
+    }, true);
+  })();
+
   try { editWatchStart(); } catch (e) {}
   try { guardCheck(); } catch (e) {}
   /* On a phone the rail is a drawer over the page, so it starts CLOSED - otherwise it would
@@ -6815,11 +7002,25 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   }
   if (vb) vb.onclick = toggleVadya;
   if (/[?&]vadya=1/.test(location.search)) toggleVadya();
-  if (GROUPS.indexOf(state.group) < 0) { state.group = GROUPS[0]; }
+  if (GROUPS.indexOf(state.group) < 0 && state.group !== "\u092e\u0902\u091a" &&
+      state.group !== "\u0915\u0902\u0920\u0938\u094d\u0925" && state.group !== DAILY) state.group = DAILY;
+  /* Opening the app lands on today's practice. REFRESHING does not - it keeps the page you
+     were on, which is what a refresh should do.
+     sessionStorage is the exact signal: it survives a reload but is cleared when the tab or
+     the app is closed. So its absence means "this is a fresh open", and its presence means
+     "you are still in the session you were in". A deep link always wins over both. */
+  try {
+    var fresh = !sessionStorage.getItem("sk_session");
+    sessionStorage.setItem("sk_session", "1");
+    if (fresh && !/[?&]lesson=/.test(location.search) && !/[?&]group=/.test(location.search)) {
+      state.group = DAILY;
+    }
+  } catch (e) {}
   showSavedAt();
   showVersion();
   renderList();
-  if (state.group === "मंच") { renderList(); renderManchStage(); }
+  if (state.group === DAILY) { renderList(); renderDailyStage(); }
+  else if (state.group === "मंच") { renderList(); renderManchStage(); }
   else {
     var start = state.lessonId && lesson(state.lessonId) ? state.lessonId : (lessonsOf(state.group)[0] || {}).id;
     var lastSect = null;

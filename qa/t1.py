@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-import sys; sys.path.insert(0,'/scratch/work/qa')
+import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import run, report
 P=F=0
 
 # ---------- 1. navigation ----------
 L = run(r"""
-chk('five tabs render', function(){ var t=tabs(); return t.length===5 || 'got '+JSON.stringify(t); });
-chk('tab names in Devanagari', function(){ var t=tabs().join(','); return t==='मंच,कंठस्थ,अलंकार,ताल,राग' || 'got '+t; });
+chk('six tabs render', function(){ var t=tabs(); return t.length===6 || 'got '+JSON.stringify(t); });
+chk('tab names and order, left to right', function(){ var t=tabs().join(','); return t==='साधना,अलंकार,ताल,राग,कंठस्थ,मंच' || 'got '+t; });
 chk('raag tab is active on boot', function(){ return txt('.sk-tab.on')==='राग' || 'active='+txt('.sk-tab.on'); });
 chk('raag rail lists the three raags', function(){ var c=n('.sk-item'); return c>=3 || 'only '+c; });
 chk('left rail pull tab exists', function(){ return has('#btnRail') || 'no pull tab found'; });
@@ -24,6 +24,7 @@ chk('alankar 1..22 present, 23 excluded', function(){
 chk('click ताल switches tab', function(){ tabTo('ताल'); return txt('.sk-tab.on')==='ताल'; });
 chk('ताल rail lists taals', function(){ var c=n('.sk-item'); return c>=8 || 'only '+c; });
 chk('click मंच switches tab', function(){ tabTo('मंच'); return txt('.sk-tab.on')==='मंच'; });
+chk('click साधना switches tab', function(){ tabTo('साधना'); return txt('.sk-tab.on')==='साधना'; });
 chk('click कंठस्थ switches tab', function(){ tabTo('कंठस्थ'); return txt('.sk-tab.on')==='कंठस्थ'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, group="Raag", lesson="rg_bhairavi", sect="aaroh")

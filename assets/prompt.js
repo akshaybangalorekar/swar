@@ -4,7 +4,7 @@
    Stored as one template literal rather than an array of strings: the array form needed a
    comma on every line and broke twice when a line was added without one. */
 window.RIYAZ_PROMPT = `
-RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.14.1.
+RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.15.4.
 
 READ AGENTS.md AT THE REPO ROOT FIRST. It is the short version — the rules, the traps, and how
 to verify a change. This is the long version.
@@ -111,8 +111,16 @@ SPREADING A GROUP OVER SEVERAL MATRAS
 {remapadhamapadha}2 a run with no spaces is divided by swar count
 The group sits in the first matra it claims; the rest are left blank and filled by the renderer.
 
-THE TABS
-मंच · कंठस्थ · अलंकार · ताल · राग.
+THE TABS, left to right
+साधना · अलंकार · ताल · राग · कंठस्थ · मंच
+
+साधना is today's practice: a date, a progress bar, and seven rows that each open the page they
+name. Ticks are stored per calendar day in sk_daily, and a streak counts back from today.
+
+LANDING RULE. Opening the app lands on साधना. REFRESHING keeps the page you were on. The signal
+is sessionStorage: it survives a reload but clears when the tab or app closes, so its absence
+means a fresh open. A ?lesson= deep link wins over both. Do not replace this with a timer - a
+30-minute rule was tried first and it broke "refresh keeps your page".
 कंठस्थ holds songs learnt by ear, outside what the guru teaches. A song is a page like any
 other: a taal chosen above the grids, a स्थाई and an अंतरा grid built to that taal's matras, and
 the same media panel. Only the name and the taal live in sk_kanth / kanth.json; the swar and bol
@@ -140,6 +148,10 @@ PAGE RULES
   sentence — never through the swar renderer, which would transliterate English into gibberish.
 - Transport controls (play, -5, +5) are hidden on an untimed page in view mode, and always on the
   bandish index. In edit mode they stay, because that is when times get set.
+- The rail can be swiped: right from the very left edge brings it out, left from over the list
+  pushes it back. Both are narrow on purpose - the notation scrolls sideways.
+- A line's controls are ONE quiet row (play, -5, +5, clock, pen, offset) at caption size. They
+  were a three-row grid of 34px boxes that pushed the notation down the page.
 - A page whose lines are GRIDS (तान, and a बंदिश sub-page) carries a taal selector above them, in
   edit mode. Changing it reshapes every grid on that page at once - matra count, vibhag, row
   length - keeping the swar already written: truncated if shorter, padded if longer. A grid is

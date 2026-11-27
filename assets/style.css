@@ -1688,3 +1688,150 @@ header.sk-top, .sk-top { background: var(--head-bg) !important; box-shadow: none
 }
 .sk-taalbar-s:hover{border-color:var(--saffron)}
 .sk-taalbar-n{font-size:12.5px; color:var(--faint)}
+
+/* ============================================================================
+   A LINE'S CONTROLS - one quiet row.
+
+   They used to be a two-column grid: play and sun on the first row, the
+   five-second buttons wrapping underneath, then the offset on a third row. Three
+   ragged rows of 34px boxes beside every line, competing with the swars for
+   attention and pushing the notation down the page.
+
+   Now they are one row of small, quiet controls. Nothing is removed - play, -5,
+   +5, the clock, the pen and the offset are all still there - but they sit at the
+   size of a caption, in the muted palette, and only colour up when touched. The
+   notation is the page; these are the remote control.
+   ============================================================================ */
+.ln-ctl{
+  display:inline-flex !important;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:4px;
+  vertical-align:middle;
+  margin-right:10px;
+  grid-template-columns:none !important;
+}
+.ln-ctl > *{order:0 !important; grid-column:auto !important; justify-self:auto !important}
+
+.ln-ctl .ln-btn{
+  width:26px; height:26px; min-width:0;
+  border-radius:7px;
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--faint);
+  font-size:12px;
+  padding:0;
+  box-shadow:none;
+}
+.ln-ctl .ln-btn:hover{
+  border-color:var(--saffron);
+  color:var(--saffron);
+  background:var(--panel);
+}
+.ln-ctl .ln-btn:active{transform:scale(.94)}
+
+/* the play button is the one that earns a colour */
+.ln-ctl .ln-btn.playb{
+  color:var(--saffron);
+  border-color:var(--saffron);
+  background:var(--saffron-bg);
+}
+.ln-ctl .ln-btn.playb:hover{background:var(--saffron); color:var(--on-accent)}
+
+/* the five-second buttons read as one small pair */
+.ln-ctl .ln-btn.sk5{
+  width:auto; min-width:26px;
+  font-size:10.5px; letter-spacing:.01em;
+  padding:0 4px;
+  color:var(--dim);
+}
+
+/* the clock and the pen stay muted until they are the point */
+.ln-ctl .ln-btn.mark, .ln-ctl .ln-btn.penb{
+  color:var(--dim);
+  border-color:var(--line);
+}
+.ln-ctl .ln-btn.mark:hover, .ln-ctl .ln-btn.penb:hover{
+  color:var(--saffron); border-color:var(--saffron);
+}
+.sk-line.marked .ln-ctl .ln-btn.mark{
+  background:var(--saffron); color:var(--on-accent); border-color:var(--saffron);
+}
+.ln-ctl .ln-btn.penb.on{
+  background:var(--saffron); color:var(--on-accent); border-color:var(--saffron);
+}
+
+/* the offset, small and beside them */
+.ln-ctl .ln-time{
+  font-size:10.5px;
+  color:var(--faint);
+  margin-left:3px;
+  font-variant-numeric:tabular-nums;
+}
+
+/* a finger needs a little more than a mouse */
+@media (max-width:640px){
+  .ln-ctl .ln-btn{width:30px; height:30px; font-size:12.5px}
+  .ln-ctl .ln-btn.sk5{min-width:30px; font-size:11px}
+  .ln-ctl{gap:5px; margin-right:8px}
+}
+@media (prefers-reduced-motion: reduce){ .ln-ctl .ln-btn{transition:none} }
+
+/* ============================================================================
+   साधना — today's practice.
+   Quiet, one column, a tick per line. The page is a way in, not a dashboard.
+   ============================================================================ */
+.sd-h{margin:2px 0 16px}
+.sd-date{
+  font-family:var(--font-m,inherit); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--faint); font-weight:600; margin-bottom:6px;
+}
+.sd-h1{font-size:26px; font-weight:700; letter-spacing:-.02em; color:var(--ink); line-height:1.15}
+.sd-raag{font-size:14px; color:var(--saffron); margin-top:4px; font-weight:600}
+
+.sd-bar{
+  height:4px; background:var(--line); border-radius:99px; overflow:hidden; margin:16px 0 8px;
+}
+.sd-bar-fill{
+  height:100%; background:var(--saffron); border-radius:99px;
+  transition:width .35s cubic-bezier(.2,.7,.3,1);
+}
+.sd-meta{font-size:12.5px; color:var(--dim); margin-bottom:18px}
+.sd-meta b{color:var(--sage); font-weight:600}
+
+.sd-list{display:flex; flex-direction:column; gap:2px}
+.sd-row{
+  display:flex; align-items:center; gap:12px;
+  padding:9px 4px; border-bottom:1px solid var(--line);
+}
+.sd-row:last-child{border-bottom:0}
+
+.sd-tick{
+  flex:0 0 auto; width:24px; height:24px; border-radius:50%;
+  border:1.5px solid var(--line2); background:transparent; color:var(--on-accent);
+  cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  padding:0; font-size:13px; line-height:1;
+}
+.sd-tick:hover{border-color:var(--saffron)}
+.sd-tick svg{width:14px; height:14px}
+.sd-row.on .sd-tick{background:var(--sage); border-color:var(--sage); color:#fff}
+
+.sd-go{
+  flex:1 1 auto; min-width:0; text-align:left;
+  background:transparent; border:0; padding:2px 0; cursor:pointer; font:inherit;
+  display:flex; flex-direction:column; gap:1px;
+}
+.sd-t{font-size:15.5px; font-weight:600; color:var(--ink); letter-spacing:-.005em}
+.sd-s{font-size:12.5px; color:var(--faint)}
+.sd-row.on .sd-t{color:var(--dim); text-decoration:line-through; text-decoration-thickness:1px}
+.sd-go:hover .sd-t{color:var(--saffron)}
+.sd-row.on .sd-go:hover .sd-t{color:var(--sage)}
+
+@media (max-width:640px){
+  .sd-h1{font-size:22px}
+  .sd-row{padding:11px 2px}
+  .sd-t{font-size:15px}
+}
+
+/* the play button leads the row - it is the one you press */
+.ln-ctl .ln-btn.playb{order:-1}

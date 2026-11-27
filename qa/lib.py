@@ -15,6 +15,9 @@ SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_edits", %s);'
         'localStorage.setItem("sk_manch", %s);'
         'localStorage.removeItem("sk_theme");'
+        # a test page is a RETURNING session, not a fresh open - so it must not be forced
+        # onto the daily page
+        'try{sessionStorage.setItem("sk_session","1");}catch(e){}'
         'window.__ERR=[];'
         'window.onerror=function(m,s2,l){window.__ERR.push(m+" @"+l);};'
         '}catch(e){}</script>\n')
