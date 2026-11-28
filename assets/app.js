@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.34.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.35.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5036,7 +5036,7 @@ var UPLOAD_SEQ = 0;
     /* EVERY row gets its own transport, the way a मुक्त आलाप line does. A merged तान
        grid used to share one set for all fifteen rows, so -5 and +5 moved a player that
        had nothing to do with the row you were looking at. */
-    if (line && line.bandish) {
+    if (line && line.bandish && l.group !== "\u0915\u0902\u0920\u0938\u094d\u0925") {
       var bctl = document.createElement("div");
       bctl.className = "ln-ctl bnd-ctl";
       var off0 = offsetForLine(l, li);
@@ -5254,6 +5254,44 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       /* every row has the same shape — a label column, the lane, and a matching gap —
          so the marks, the matra numbers and both lanes all start at the same place */
       var lab = laneLabel(trow !== null ? String(trow + 1) + "." : "\u0938\u094d\u0935\u0930");
+      /* A kanth song is sung row by row, so every row carries its own -5 / +5 / play / clock.
+         They sit on a strip of their own above the row, because the label column is too narrow
+         to hold four buttons. A bandish part keeps one set for the whole part. */
+      var rctl = null;
+      if (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
+        rctl = document.createElement("div");
+        rctl.className = "ln-ctl bnd-ctl row-ctl";
+        var roff = rowSeg(li, ri);
+        if (roff) {
+          var rot = document.createElement("span");
+          rot.className = "ln-time";
+          rot.textContent = fmtTime(roff.t);
+          rot.title = "This row's start";
+          rctl.appendChild(rot);
+        }
+        var rb5 = document.createElement("button");
+        rb5.className = "ln-btn sk5"; rb5.type = "button"; rb5.textContent = "\u22125";
+        rb5.title = "Back 5 seconds";
+        rb5.onclick = function () { skipLine(-5); };
+        rctl.appendChild(rb5);
+        var rf5 = document.createElement("button");
+        rf5.className = "ln-btn sk5"; rf5.type = "button"; rf5.textContent = "+5";
+        rf5.title = "Forward 5 seconds";
+        rf5.onclick = function () { skipLine(5); };
+        rctl.appendChild(rf5);
+        var rpl = document.createElement("button");
+        rpl.className = "ln-btn playb"; rpl.type = "button"; rpl.innerHTML = ico("play");
+        rpl.title = "Play this row from its start";
+        rpl.onclick = function () { playRow(li, ri); };
+        rctl.appendChild(rpl);
+        if (state.canEdit && !state.video) {
+          var rmk = document.createElement("button");
+          rmk.className = "ln-btn mark"; rmk.type = "button"; rmk.innerHTML = ico("clock");
+          rmk.title = "Set this row's start at the current position";
+          rmk.onclick = function () { markRow(li, ri); };
+          rctl.appendChild(rmk);
+        }
+      }
       if (editingNow() && tFirst) {
         /* in edit mode every row can be removed — this takes out that one row only */
         var del = document.createElement("button");
@@ -5285,6 +5323,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       });
       lw.appendChild(svg);
       if (trow === null || (r.arc || []).length) rw.appendChild(lw);   // no बोल line on a tana
+      if (rctl) wrap.appendChild(rctl);
       wrap.appendChild(rw);
     });
     return wrap;
@@ -5901,6 +5940,48 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     }
     return ends;
   }
+  /* ---------- one row, one time ----------
+     A kanth song holds its lines in grids, several rows to a part, and every row is sung on
+     its own - so every row needs its own start. The offset is stored under a key carrying
+     both the line and the row, "0.3", which the marks store already accepts as a plain
+     string. Nothing already saved moves, and the notation is untouched. */
+  function rowKey(li, ri) { return li + "." + ri; }
+  function rowSeg(li, ri) {
+    var s = segsOf()[rowKey(li, ri)];
+    return (s && s.t != null) ? s : null;
+  }
+  function rowEnd(li, ri) {
+    var s = segsOf(), l = lesson(state.lessonId);
+    if (!l) return 1e9;
+    var rows = bandishRows(l, li);
+    for (var j = ri + 1; j < rows.length; j++) {
+      var n2 = s[rowKey(li, j)];
+      if (n2 && n2.t != null) return n2.t;
+    }
+    return 1e9;
+  }
+  function markRow(li, ri) {
+    if (!state.audio) { mkMsg("Play the recording first, then set where this row begins."); return; }
+    delete state.cleared[state.lessonId];
+    var _l = lesson(state.lessonId), _store = localSegs();
+    writeTake(_store, rowKey(li, ri), +state.audio.currentTime.toFixed(2));
+    _store[rowKey(li, ri)].of = mediaNameOf(_l, state.mediaIdx);
+    saveAllLocal();
+    renderNotation(lesson(state.lessonId));
+    updateMarksMsg();
+    schedulePush();
+  }
+  function playRow(li, ri) {
+    var au = state.audio;
+    if (!au) { mkMsg("This row plays from an audio recording \u2014 upload one and pick it above."); return; }
+    var s = rowSeg(li, ri);
+    if (!s) { mkMsg("This row has no start yet \u2014 play to where it begins, then press the clock."); return; }
+    seekTo(au, s.t);
+    state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
+    ensureLoop();
+    au.play().catch(function () {});
+  }
+  
   function markLine(li) {
     if (!state.audio) return;
     delete state.cleared[state.lessonId];
