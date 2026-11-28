@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.48.0";   // audio served with byte ranges; nothing here can cost the recording
+  var APP_VERSION = "7.49.0";   // the range Worker is out; the site is served as static assets again
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
