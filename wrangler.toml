@@ -7,7 +7,13 @@
 # The Pages workflow does not need this file. It is here so either route works.
 
 name = "riyaz"
+main = "worker.js"
 compatibility_date = "2026-11-26"
 
 [assets]
 directory = "./"
+binding = "ASSETS"
+# Static assets ignore the Range header (a 200 with the whole file, no Content-Range), so a
+# browser cannot seek inside an mp3 and every line played from 0:00. Sending /audio/* through
+# worker.js first lets it answer with a real 206. Every other path stays a free static asset.
+run_worker_first = ["/audio/*"]
