@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.35.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.35.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5982,6 +5982,14 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     au.play().catch(function () {});
   }
   
+  /* Which recording a saved time belongs to, so the app can say "this line was timed on
+     the 1-10 file" when you are looking at another one. It was called in two places but
+     had been deleted in the dead-code sweep, so every press of the clock threw before it
+     could save - the time never landed, on any page. */
+  function mediaNameOf(l, i) {
+    var m = (l && l.media && l.media[i]) || null;
+    return m ? String(m.name || m.cls || "") : "";
+  }
   function markLine(li) {
     if (!state.audio) return;
     delete state.cleared[state.lessonId];
