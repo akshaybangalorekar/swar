@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.41.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.42.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5903,6 +5903,35 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     } catch (e) {}
   }
   function sharedCachedAt() { try { return +localStorage.getItem("sk_shared_at") || 0; } catch (e) { return 0; } }
+  /* One-time: move every offset from its old POSITION key onto the recording’s id. A key
+     that names no recording at all is an orphan from a list that has changed, and is dropped.
+     Idempotent - a store already keyed by id is left alone. */
+  function migrateMarksToIds() {
+    var moved = 0, dropped = 0;
+    [state.segments, state.sharedMarks].forEach(function (all) {
+      if (!all) return;
+      Object.keys(all).forEach(function (lid) {
+        var l = lesson(lid); if (!l || !l.media) return;
+        var store = all[lid]; if (!store) return;
+        Object.keys(store).forEach(function (k) {
+          if (!/^\d+$/.test(k)) return;
+          var m = l.media[+k];
+          if (!m || !m.id) { delete store[k]; dropped++; return; }
+          var id = String(m.id);
+          if (id === k) return;
+          var cur = store[id];
+          if (!cur || (entryAt(store[k]) > entryAt(cur))) store[id] = store[k];
+          delete store[k]; moved++;
+        });
+      });
+    });
+    if (moved || dropped) {
+      try { saveAllLocal(); } catch (e) {}
+      try { saveSharedCache(); } catch (e) {}
+    }
+    return { moved: moved, dropped: dropped };
+  }
+  
   function loadAllLocal() {
     try {
       Object.keys(localStorage).forEach(function (kk) {
@@ -5926,8 +5955,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var lo = (state.segments && state.segments[l.id]) || {};
     Object.keys(sh).forEach(function (t) { if (trs.indexOf(String(t)) < 0) trs.push(String(t)); });
     Object.keys(lo).forEach(function (t) { if (trs.indexOf(String(t)) < 0) trs.push(String(t)); });
+    /* a key is an id now, or an old position number; either way it must name a recording */
     return trs.filter(function (t) {
-      var m = l.media && l.media[+t];
+      var ix = mediaIndexById(l, t);
+      if (ix < 0 && /^\d+$/.test(t)) ix = +t;
+      var m = l.media && l.media[ix];
       return m && m.kind !== "video";
     });
   }
@@ -5941,11 +5973,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
   function partTracks(l) {
     var part = state.raagSect ? raagSectParts(l, state.raagSect) : null;
-    return (part && part.media.length) ? part.media.map(String) : [trackKey()];
+    return (part && part.media.length) ? part.media.map(function (ix) { return mediaIdOf(l, ix); }) : [trackKey()];
   }
   function entryOn(l, li, tr) {
-    var sh = state.sharedMarks && state.sharedMarks[l.id] && state.sharedMarks[l.id][tr];
-    var lo = state.segments && state.segments[l.id] && state.segments[l.id][tr];
+    var sh = trackOf(state.sharedMarks && state.sharedMarks[l.id], l, tr);
+    var lo = trackOf(state.segments && state.segments[l.id], l, tr);
     var a = sh && sh[li], b = lo && lo[li];
     if (!a) return b || null;
     if (!b) return a;
@@ -5969,7 +6001,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     trs.forEach(function (t) {
       var e = entryOn(l, li, t), tk = takesOf(e);
       if (!(tk && tk.length)) return;
-      cands.push({ t: +t, at: tk[+e.cur || 0].t, rng: mnRange((l.media[+t] || {}).name) });
+      var _ix = mediaIndexById(l, t); if (_ix < 0 && /^\d+$/.test(String(t))) _ix = +t;
+      cands.push({ t: mediaIdOf(l, _ix), at: tk[+e.cur || 0].t,
+                    rng: mnRange((l.media[_ix] || {}).name) });
     });
     if (!cands.length) return null;
     if (num != null) {
@@ -5990,7 +6024,34 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     return { t: t, end: end, track: pick.t };
   }
-  function trackKey() { return String(state.mediaIdx); }
+  /* ---------- a recording is identified by its id, never by where it sits ----------
+     Offsets used to be keyed by the recording’s position in the list. Deleting, reordering
+     or adding one shifted every later position, so times silently moved onto other files -
+     which is exactly what happened to भैरवी. They are keyed by id now: a time belongs to a
+     recording, and nothing can re-point it. Old position keys are still read, so nothing
+     already saved is lost. */
+  function mediaIdOf(l, i) {
+    var m = l && l.media && l.media[i];
+    return (m && m.id) ? String(m.id) : String(i);
+  }
+  function mediaIndexById(l, id) {
+    var out = -1;
+    if (!l || !l.media) return out;
+    l.media.forEach(function (m, i) { if (out < 0 && m && String(m.id) === String(id)) out = i; });
+    return out;
+  }
+  /* this recording’s saved times: by id first, then the old position key */
+  function trackOf(store, l, key) {
+    if (!store) return null;
+    if (store[key]) return store[key];
+    var ix = mediaIndexById(l, key);
+    if (ix >= 0 && store[String(ix)]) return store[String(ix)];
+    return null;
+  }
+  function trackKey() {
+    var l = lesson(state.lessonId);
+    return mediaIdOf(l, state.mediaIdx);
+  }
   /* ---------- takes ----------
      One line can carry more than one time when the same thing is sung twice on the
      same recording — in Mukt Aalap the same alankar appears komal and then shuddha.
@@ -6021,13 +6082,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return { t: c.t, at: c.at || 0, of: e ? e.of : "" };
   }
   function entryOf(lid, li) {                 // newest entry for a line, on THIS recording
-    var tr = trackKey();
-    var sh = state.sharedMarks && state.sharedMarks[lid] && state.sharedMarks[lid][tr];
-    var loc = state.segments && state.segments[lid] && state.segments[lid][tr];
+    var l = lesson(lid), tr = trackKey();
+    var sh = trackOf(state.sharedMarks && state.sharedMarks[lid], l, tr);
+    var loc = trackOf(state.segments && state.segments[lid], l, tr);
     var a = sh && sh[li], b = loc && loc[li];
     if (!a) return b || null;
     if (!b) return a;
-    return (entryAt(b) >= entryAt(a)) ? b : a;   // compare takes by their newest time
+    return (entryAt(b) >= entryAt(a)) ? b : a;
   }
   function writeTake(store, li, t) {          // put a time into the take on screen
     var e = store[li], ts = takesOf(e);
@@ -6045,18 +6106,23 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     store[li] = { takes: ts, cur: ts.length - 1 };
     return ts.length - 1;
   }
-  function localSegs() {                     // this device's marks for the CURRENT audio file
+  function localSegs() {                     // this device’s marks for the CURRENT recording
     var k = state.lessonId;
     if (!state.segments[k]) state.segments[k] = {};
-    var tr = trackKey();
+    var l = lesson(k), tr = trackKey();
+    var legacy = String(state.mediaIdx);
+    /* if only the old position key exists, take it over so the id is what is written from now on */
+    if (!state.segments[k][tr] && tr !== legacy && state.segments[k][legacy]) {
+      state.segments[k][tr] = state.segments[k][legacy];
+    }
     if (!state.segments[k][tr]) state.segments[k][tr] = {};
     return state.segments[k][tr];
   }
   function newer(a, b) { return (((b && b.at) || 0) >= ((a && a.at) || 0)) ? b : a; }
-  function segsOf() {                        // merged marks for the CURRENT audio file
-    var k = state.lessonId, tr = trackKey(), base = {};
+  function segsOf() {                        // merged marks for the CURRENT recording
+    var k = state.lessonId, l = lesson(k), tr = trackKey(), base = {};
     if (state.cleared[k]) return base;
-    var sh = state.sharedMarks && state.sharedMarks[k] && state.sharedMarks[k][tr];
+    var sh = trackOf(state.sharedMarks && state.sharedMarks[k], l, tr);
     if (sh) { try { base = JSON.parse(JSON.stringify(sh)); } catch (e) { base = {}; } }
     var loc = localSegs();
     Object.keys(loc).forEach(function (i) {
@@ -6074,10 +6140,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        so मुक्त आलाप 11 played from the 1-10 file while the offset beside it was correct. */
     var pick = trackForLine(l, li);
     if (!pick) return null;
-    if (String(pick.t) === String(state.mediaIdx)) return null;   // already on the right one
+    /* pick.t is the recording id now; trackKey() is the id of the one playing, so this
+       compares like with like - it used to hold a position number and always said "different". */
+    if (String(pick.t) === String(trackKey())) return null;      // already on the right one
     return { track: pick.t };
   }
   function switchMedia(l, i, then) {       // move the player to another recording
+    if (typeof i === "string" && !/^\d+$/.test(i)) i = mediaIndexById(l, i);
+    /* a caller may hand us an id (a saved time names its recording) or a position */
     if (i == null || i < 0 || !l.media || !l.media[i]) return;
     var keep = state.raagSect;             // changing recording must not move you to another part
     state.mediaIdx = i;
@@ -7036,6 +7106,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   try { tidyMarks(); } catch (e) {}
   loadAllLocal();
   loadSharedCache();
+  try { migrateMarksToIds(); } catch (e) {}
   loadEdits();
   mergeUserRaags();
   try { mergeKanth(); } catch (e) {}
