@@ -572,10 +572,16 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 /* Collapsing the rail has to beat the rail's own width rule, which is set with the flex
    shorthand and re-stated in the responsive blocks. Longhands alone were being overridden,
    so the rail stayed open on a wide screen and the page never widened. */
+/* the rail's column is gone, so its gap must go too - otherwise 16px of empty flex space
+   sat between the left edge and the card, and the page never quite used the full width */
+.sk-main.rail-hidden{gap:0}
 .sk-main.rail-hidden .sk-list{
   flex:0 0 0 !important; width:0 !important; min-width:0 !important; max-width:0 !important;
   padding-left:0 !important; padding-right:0 !important;
   border-width:0 !important; opacity:0; pointer-events:none; overflow:hidden;
+  /* width 0 still left 18px of padding and border on the page - 8+8 of padding and 1+1 of
+     border - so the card never reached the left edge. Out of the flow entirely. */
+  display:none !important;
 }
 @media(max-width:780px){
   .sk-main.rail-hidden .sk-list{max-height:0; height:0; padding-top:0; padding-bottom:0}
