@@ -9,11 +9,13 @@
  * the workaround Cloudflare documents: read the whole asset from the ASSETS binding and
  * answer with the bytes that were asked for.
  *
- * Everything else on the site is still served straight from the assets store and never
- * reaches this code.
+ * NOTHING HERE MAY EVER COST THE RECORDING. Every path that is not a range we can serve
+ * falls back to handing the original request to the assets layer, exactly as it was
+ * served before this Worker existed. A bug in this file can lose the seek; it must never
+ * lose the sound.
  */
 
-const AUDIO = /^\/audio\//;
+var AUDIO = /^\/audio\//;
 
 /* "bytes=0-99" | "bytes=100-" | "bytes=-500"  ->  {start, end} | "unsatisfiable" | null */
 function parseRange(header, size) {
@@ -35,40 +37,68 @@ function parseRange(header, size) {
   return { start: start, end: end };
 }
 
+/* The file, as the assets layer holds it. A Devanagari file name arrives percent-encoded,
+   and that is the only form a Request can carry - so this is one plain lookup. (Retrying
+   with a decoded path was tried and cannot work: the Request constructor encodes it again,
+   which is why the assets layer is known to resolve the encoded path.) */
+async function loadAsset(env, request, url) {
+  var r = await env.ASSETS.fetch(new Request(url.toString(), { method: "GET" }));
+  if (r.ok) return r;
+  /* The assets layer may want the request exactly as it arrived rather than one rebuilt
+     from the URL. Tried before answering with a miss, because a miss here is silence. */
+  try {
+    var again = await env.ASSETS.fetch(request);
+    if (again.ok) return again;
+  } catch (e) {}
+  return r;
+}
+
 export default {
   async fetch(request, env) {
-    var url = new URL(request.url);
+    var url;
+    try {
+      url = new URL(request.url);
+    } catch (e) {
+      return env.ASSETS.fetch(request);
+    }
     var method = request.method;
     if (!AUDIO.test(url.pathname) || (method !== "GET" && method !== "HEAD")) {
       return env.ASSETS.fetch(request);
     }
 
-    /* Ask the assets store for the whole file. Its own Range handling is what is broken,
-       and forwarding the client's If-None-Match would come back as a 304 with nothing to
-       slice, so this is a fresh plain GET. */
-    var asset = await env.ASSETS.fetch(new Request(url.toString(), { method: "GET" }));
-    if (!asset.ok) return asset;
+    try {
+      var asset = await loadAsset(env, request, url);
+      if (!asset.ok) return asset;           // a genuine 404 is the honest answer
 
-    var body = await asset.arrayBuffer();
-    var size = body.byteLength;
-    var headers = new Headers(asset.headers);
-    headers.set("Accept-Ranges", "bytes");
+      var body = await asset.arrayBuffer();
+      var size = body.byteLength;
+      if (!size) return asset;
 
-    var head = (method === "HEAD");
-    var range = request.headers.get("Range");
-    var span = range ? parseRange(range, size) : null;
+      /* Copy only what describes the bytes, never how the asset layer framed them. */
+      var headers = new Headers();
+      ["content-type", "cache-control", "etag", "last-modified", "expires"].forEach(function (k) {
+        var v = asset.headers.get(k);
+        if (v) headers.set(k, v);
+      });
+      headers.set("Accept-Ranges", "bytes");
 
-    if (span === "unsatisfiable") {
-      headers.set("Content-Range", "bytes */" + size);
-      headers.delete("Content-Length");
-      return new Response(null, { status: 416, headers: headers });
+      var head = (method === "HEAD");
+      var range = request.headers.get("Range");
+      var span = range ? parseRange(range, size) : null;
+
+      if (span === "unsatisfiable") {
+        headers.set("Content-Range", "bytes */" + size);
+        return new Response(null, { status: 416, headers: headers });
+      }
+      if (!span) {
+        return new Response(head ? null : body, { status: 200, headers: headers });
+      }
+      headers.set("Content-Range", "bytes " + span.start + "-" + span.end + "/" + size);
+      return new Response(head ? null : body.slice(span.start, span.end + 1), { status: 206, headers: headers });
+    } catch (e) {
+      /* Anything at all went wrong: serve the file the way the site served it before,
+         whole, so the recording still plays. */
+      return env.ASSETS.fetch(request);
     }
-    if (!span) {
-      headers.set("Content-Length", String(size));
-      return new Response(head ? null : body, { status: 200, headers: headers });
-    }
-    headers.set("Content-Range", "bytes " + span.start + "-" + span.end + "/" + size);
-    headers.set("Content-Length", String(span.end - span.start + 1));
-    return new Response(head ? null : body.slice(span.start, span.end + 1), { status: 206, headers: headers });
   }
 };
