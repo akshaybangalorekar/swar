@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.44.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.44.2";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3509,7 +3509,10 @@ var UPLOAD_SEQ = 0;
     /* your own files come first in the row, so they are easy to pick and time. The list order
        itself is left alone, because the saved offsets are keyed by a recording's position. */
     tabMs.sort(function (a, b) { return (b.m.file ? 1 : 0) - (a.m.file ? 1 : 0); });
-    if (tabMs.length > 1) {
+    /* draw the strip whenever there is at least one recording, not only when there are
+       several: with one file the row was skipped, so the page gave no sign of which
+       recording it was playing. लयकारी has several and always showed them. */
+    if (tabMs.length >= 1) {
       html += '<div class="sk-mediatabs">' + tabMs.map(function (t) {
         var m = t.m, i = t.i;
         /* the tab reads as the part, not the whole file name: "मुक्त आलाप 1-10" rather than
