@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.39.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.40.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2088,11 +2088,35 @@ var UPLOAD_SEQ = 0;
   function groupLabel(g) { return GROUP_LABEL[g] || g; }
 
   /* ---------- chrome ---------- */
+  /* Say where you are, in the header bar: राग › भैरवी › मुक्त आलाप. Without it the page
+     gives no clue once you are a few taps in. */
+  function renderWhere() {
+    var el = document.getElementById("skWhere");
+    if (!el) return;
+    var parts = [];
+    if (state.group) parts.push(groupLabel(state.group));
+    var l = state.lessonId ? lesson(state.lessonId) : null;
+    if (l) {
+      parts.push(String(l.title || "").replace(/^Raag\s+/i, "").trim() || l.id);
+      if (l.group === "Raag" && state.raagSect) {
+        var sec = raagSectLabel(state.raagSect);
+        if (sec) parts.push(sec);
+        var bm = /^bandish:(\d+)$/.exec(state.raagSect);
+        if (bm) { try { var nm = (bandishNames(l) || [])[+bm[1] - 1]; if (nm) parts.push(nm); } catch (e) {} }
+      }
+    }
+    parts = parts.filter(Boolean);
+    el.innerHTML = parts.map(function (p, k) {
+      return (k ? '<span class="sep">\u203a</span>' : "") +
+        (k === parts.length - 1 ? "<b>" + esc(p) + "</b>" : esc(p));
+    }).join("");
+  }
   function renderTabs() {
     var el = $("#tabs");
     el.innerHTML = TABS.map(function (g) {
       return '<button class="sk-tab' + (g === state.group ? " on" : "") + '" data-g="' + g + '">' + groupLabel(g) + "</button>";
     }).join("");
+    try { renderWhere(); } catch (e) {}
     Array.prototype.forEach.call(el.children, function (b) {
       b.onclick = function () {
         state.group = b.dataset.g;

@@ -250,10 +250,22 @@ body{
 }
 
 /* ---------- tabs ---------- */
+/* The tabs live inside the header bar now, beside the title, so the page has one bar instead of
+   two - and the line under them says where you are. */
 .sk-tabs{
-  display:flex; gap:8px; padding:12px calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l));
-  flex-wrap:wrap; background:var(--bg);
+  display:flex; gap:8px; padding:0; flex-wrap:wrap; background:none;
+  flex:0 1 auto; order:0;
 }
+@media(max-width:900px){ .sk-tabs{flex:1 1 100%; order:5; padding-top:8px} }
+/* where you are: raag · भैरवी · मुक्त आलाप */
+.sk-where{
+  flex:1 1 100%; order:6; margin-top:2px;
+  font-size:13px; line-height:1.4; opacity:.92; color:var(--head-ink);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.sk-where:empty{display:none}
+.sk-where b{font-weight:700}
+.sk-where .sep{opacity:.55; margin:0 5px}
 .sk-tab{
   border:1px solid var(--line); background:var(--panel); color:var(--saffron);
   font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-weight:700; font-size:16px;
