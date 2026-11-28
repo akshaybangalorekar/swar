@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.38.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.39.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3412,21 +3412,8 @@ var UPLOAD_SEQ = 0;
     }
 
     // controls: audio lessons only, and never on Alankar (just the per-line buttons there)
+    /* controls: audio lessons only, and never on Alankar (just the per-line buttons there) */
     var bareLesson = l.group === "Alankar";
-    /* Take the live player OUT of the stage before replacing it, then put it back if the
-       page still wants the same recording. Rebuilding the <audio> element is what made a
-       recording stop and start again: a new element begins at 0:00, paused, and a large file
-       has to be fetched and decoded again before it makes a sound. Keeping the element keeps
-       its buffer, its position and whether it was playing. */
-    var _keepAu = null, _keepT = 0, _keepPlay = false, _keepSrc = null;
-    try {
-      var _old = s.querySelector("audio");
-      if (_old) {
-        _keepAu = _old; _keepT = _old.currentTime || 0; _keepPlay = !_old.paused;
-        _keepSrc = _old.getAttribute("src") || "";
-        _old.parentNode.removeChild(_old);
-      }
-    } catch (e) {}
     s.innerHTML = html;
 
     // the page's audio banner: acknowledge, or upload straight from here
@@ -3468,19 +3455,6 @@ var UPLOAD_SEQ = 0;
        so no player and no recordings panel - only the list, the add button and the photo. */
     var isIndex = (state.raagSect === "bandish");
     if (!isIndex) renderPlayer(l);
-    /* Put the live element back now that the player has been built, if this page still plays
-       the same file. Swapping it in earlier found an empty player div. Keeping the element
-       keeps its buffer, its position and whether it was playing - rebuilding it is what made
-       a recording stop, and made a large file silent while it fetched and decoded again. */
-    try {
-      var _slot = $("#player audio");
-      if (_keepAu && _slot && _keepSrc && _slot.getAttribute("src") === _keepSrc) {
-        _slot.parentNode.replaceChild(_keepAu, _slot);
-        state.audio = _keepAu;
-        try { if (_keepT > 0.3) _keepAu.currentTime = _keepT; } catch (e) {}
-        if (_keepPlay) _keepAu.play().catch(function () {});
-      }
-    } catch (e) {}
     try { appendPhotoSection(l); } catch (e) {}
     if (!isIndex) { try { appendMediaManager(l); } catch (e) {} }
     if (l.lines && l.lines.length && secHasLines) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
@@ -3489,6 +3463,37 @@ var UPLOAD_SEQ = 0;
     if (ubtn) ubtn.onclick = function () { doUndo(); };
   }
 
+  /* ONE audio element, kept outside the stage for the life of the page.
+     The stage is rebuilt on every redraw, and a media element that is detached and put
+     back loses what it had loaded - the duration reads 0:00 and the file has to be fetched
+     again. That is why a recording showed its length and then went blank. Nothing here is
+     ever moved: the player UI is drawn each time and simply talks to this element. */
+  function audioHolder() {
+    var h = document.getElementById("auHolder");
+    if (!h) {
+      h = document.createElement("div");
+      h.id = "auHolder";
+      h.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;left:-9999px";
+      document.body.appendChild(h);
+    }
+    return h;
+  }
+  function audioFor(src, id) {
+    var h = audioHolder(), au = h.querySelector("audio");
+    if (!au) {
+      au = document.createElement("audio");
+      au.id = "au"; au.preload = "metadata"; au.setAttribute("referrerpolicy", "no-referrer");
+      h.appendChild(au);
+    }
+    if (au.getAttribute("src") !== src) {
+      /* a different recording: remember where the old one was, then load the new one */
+      try { state.playKeep = { id: au._mid || "", t: au.currentTime || 0, playing: !au.paused }; } catch (e) {}
+      au._mid = id || "";
+    au.setAttribute("src", src);
+      try { au.load(); } catch (e) {}
+    }
+    return au;
+  }
   function renderPlayer(l) {
     var m = l.media[state.mediaIdx];
     var p = $("#player");
@@ -3569,9 +3574,9 @@ var UPLOAD_SEQ = 0;
           '<span class="pl-time" id="plTime">0:00 / 0:00</span>' +
           '<button class="pl-btn sm" id="plFwd" type="button">+5</button>' +
         "</div>" +
-        '<audio id="au" preload="metadata" referrerpolicy="no-referrer" src="' + mediaURL(m) + '"></audio>' +
+        /* the element itself lives outside the stage - see audioFor() */
         '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">🎧 ' + esc(m.name) + "</div>";
-      var au = $("#au");
+      var au = audioFor(mediaURL(m), m.id);
       state.audio = au;
       /* A page can hold both a video and audio recordings. Once an audio plays, the video is
          no longer on screen, and the strip of recording tabs is not an obvious way back - so
@@ -3599,10 +3604,16 @@ var UPLOAD_SEQ = 0;
       au.addEventListener("ended", function () { state.segPlay = null; clearLineHL(); state.playingLine = -1; syncLineBtns(); });
       /* compact player */
       var playBtn = $("#plPlay"), fill = $("#plFill"), timeEl = $("#plTime"), track = $("#plTrack"), bar = track && track.firstChild;
+      /* The player markup is rebuilt on every redraw, and it starts at "0:00 / 0:00". The audio
+         element is NOT rebuilt - its metadata is already loaded, so no loadedmetadata fires and
+         nothing refreshed the new span. That is why the length showed and then went back to
+         0:00. Look the elements up each time, and draw once straight away. */
       function upd() {
+        var el = document.getElementById("plTime");
+        var fl = document.getElementById("plFill");
         var d = au.duration;
-        if (fill) fill.style.width = (d ? (au.currentTime / d * 100) : 0) + "%";
-        if (timeEl) timeEl.textContent = fmtTime(au.currentTime) + " / " + fmtTime(d);
+        if (fl) fl.style.width = (d ? (au.currentTime / d * 100) : 0) + "%";
+        if (el) el.textContent = fmtTime(au.currentTime) + " / " + fmtTime(d);
       }
       playBtn.onclick = function () { if (au.paused) au.play().catch(function () {}); else au.pause(); };
       au.addEventListener("play", function () { playBtn.innerHTML = ico("pause"); });
@@ -3619,6 +3630,7 @@ var UPLOAD_SEQ = 0;
       });
       au.addEventListener("durationchange", upd);
       $("#plBack").onclick = function () { au.currentTime = Math.max(0, au.currentTime - 5); upd(); };
+      upd();          // and draw at once, so a redraw never leaves 0:00 on screen
       $("#plFwd").onclick = function () { var d = au.duration || (au.currentTime + 5); au.currentTime = Math.min(d, au.currentTime + 5); upd(); };
       var dragging = false;
       function seekAt(e) {
