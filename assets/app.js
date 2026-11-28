@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.35.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.35.3";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5692,7 +5692,10 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   /* Marks are stored per audio file, because every recording has its own
      timeline:  marks[lesson][track][line] = { t, at }   (track 0 = Komal, 1 = Shuddha …)
      Older saves were marks[lesson][line] = { track, t } and are migrated here. */
-  function isLine(k) { return /^\d+$/.test(k); }
+  /* A line key is a whole number - and a row key is a line plus a row, "0.3", for a kanth
+   song where each row is timed on its own. Both must pass, or normalizeLesson throws the
+   row's time away the moment the marks are loaded or tidied. */
+function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function normalizeLesson(src) {
     var dst = {};
     function put(tr, ln, e) {
