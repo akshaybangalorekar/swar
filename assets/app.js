@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.49.0";   // the range Worker is out; the site is served as static assets again
+  var APP_VERSION = "7.50.0";   // the page opens on the recording its offsets are on
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2426,9 +2426,10 @@ var UPLOAD_SEQ = 0;
     return best;
   }
   function marksOn(lid, i) {          // how many lines carry a time on this recording
-    var n = 0;
+    var l = lesson(lid), n = 0;
+    if (!l) return 0;
     [state.sharedMarks && state.sharedMarks[lid], state.segments && state.segments[lid]].forEach(function (src) {
-      var t = src && src[String(i)];
+      var t = trackOf(src, l, mediaIdOf(l, i));
       if (!t) return;
       Object.keys(t).forEach(function (k) {
         var e = t[k];
@@ -6016,9 +6017,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       return m && m.kind !== "video";
     });
   }
+  /* THE SAME LOOKUP EVERYTHING ELSE USES. This pair decides which recording a page opens
+     on, and it used to read the store by POSITION - state.sharedMarks[lid]["13"].
+     migrateMarksToIds() rewrites every key to the recording's id at boot, so after it ran
+     these read nothing and always answered "nothing is timed here". Every page holding a
+     video then opened on the video, and a video page has no audio element and no offsets -
+     भैरवी's लयकारी and बंदिश showed neither, and its timed recordings were never chosen.
+     mediaIdOf() + trackOf() read an id first and fall back to the old position, so they are
+     right both before and after the migration. */
   function markCountOn(lid, tr) {          // how many lines carry a time on this recording
-    var sh = state.sharedMarks && state.sharedMarks[lid] && state.sharedMarks[lid][String(tr)];
-    var lo = state.segments && state.segments[lid] && state.segments[lid][String(tr)];
+    var l = lesson(lid);
+    var sh = l ? trackOf(state.sharedMarks && state.sharedMarks[lid], l, mediaIdOf(l, tr)) : null;
+    var lo = l ? trackOf(state.segments && state.segments[lid], l, mediaIdOf(l, tr)) : null;
     var n = {};
     Object.keys(sh || {}).forEach(function (k) { n[k] = 1; });
     Object.keys(lo || {}).forEach(function (k) { n[k] = 1; });
