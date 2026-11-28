@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.36.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.36.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1351,6 +1351,16 @@
       return false;
     }
     var entry = { kind: kind, id: id, name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
+
+    /* A recording added from a page belongs to THAT page. Which part it was filed under used
+       to be decided by its file name alone, so an upload called anything other than
+       "मुक्त आलाप" landed under बंदिश and never appeared on the page it was added from. */
+    try {
+      if (l.group === "Raag" && state.raagSect && !/^bandish/.test(state.raagSect)) {
+        var _sec = { aaroh: "Aaroh", mukt: "Mukt Aalap", laikari: "Laikari", tana: "Tana" }[state.raagSect];
+        if (_sec && raagSects(entry.name).indexOf(state.raagSect) < 0) entry.cls = _sec + " " + entry.name;
+      }
+    } catch (e) {}
     /* A YouTube link carries its title behind oembed. Fetch it and rename, so the recording
        is called "Raag Bhairavi - Vilambit" rather than "video 1". Silent on failure. */
     if (kind === "video" && /youtube\.com|youtu\.be/i.test(url)) {
@@ -3299,7 +3309,8 @@ var UPLOAD_SEQ = 0;
     try {
       var _live = state.video || state.audio;
       if (_live && state.mediaIdx >= 0 && _live.currentTime > 0.3) {
-        state.playKeep = { idx: state.mediaIdx, t: _live.currentTime, playing: !_live.paused };
+        var _mm = (l.media || [])[state.mediaIdx] || {};
+              state.playKeep = { id: _mm.id || "", idx: state.mediaIdx, t: _live.currentTime, playing: !_live.paused };
       } else if (!_live) { state.playKeep = null; }
     } catch (e) {}
     state.editMode = editingNow();
@@ -3538,7 +3549,7 @@ var UPLOAD_SEQ = 0;
       /* the same recording, so carry on where it was */
       try {
         var _k = state.playKeep;
-        if (_k && _k.idx === state.mediaIdx && _k.t > 0.3) {
+  if (_k && _k.t > 0.3 && _k.idx === state.mediaIdx && (!_k.id || _k.id === (m.id || ""))) {
           var _restore = function () {
             try { au.currentTime = _k.t; } catch (e) {}
             if (_k.playing) au.play().catch(function () {});
