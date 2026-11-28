@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.45.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.46.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6243,10 +6243,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return 1e9;
   }
   function markRow(li, ri) {
-    if (!state.audio) { mkMsg("Play the recording first, then set where this row begins."); return; }
+    var live = state.video || state.audio;
+    if (!live) { mkMsg("Pick a recording above first, then set where this row begins."); return; }
     delete state.cleared[state.lessonId];
     var _l = lesson(state.lessonId), _store = localSegs();
-    writeTake(_store, rowKey(li, ri), +state.audio.currentTime.toFixed(2));
+    writeTake(_store, rowKey(li, ri), +live.currentTime.toFixed(2));
     _store[rowKey(li, ri)].of = mediaNameOf(_l, state.mediaIdx);
     saveAllLocal();
     renderNotation(lesson(state.lessonId));
@@ -6254,14 +6255,15 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     schedulePush();
   }
   function playRow(li, ri) {
-    var au = state.audio;
-    if (!au) { mkMsg("This row plays from an audio recording \u2014 upload one and pick it above."); return; }
+    /* a kanth song is usually a video, so this must drive whichever is playing */
+    var live = state.video || state.audio;
+    if (!live) { mkMsg("Pick a recording above first, then press play."); return; }
     var s = rowSeg(li, ri);
     if (!s) { mkMsg("This row has no start yet \u2014 play to where it begins, then press the clock."); return; }
-    seekTo(au, s.t); seekWhenReady(au, s.t);
+    seekWhenReady(live, s.t);
     state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
     ensureLoop();
-    au.play().catch(function () {});
+    live.play().catch(function () {});
   }
   
   /* Which recording a saved time belongs to, so the app can say "this line was timed on
@@ -6443,13 +6445,30 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      then plays from the top and the offset looks broken. So ask again, a few times a second,
      for up to five seconds. It stops the moment the seek takes, and it never pulls back a
      playhead that has already moved on by itself - so -5 and +5 are untouched. */
-  function seekWhenReady(au, t, tries) {
+  /* THE SEEK HAS TO BE REPEATED UNTIL THE FILE CAN TAKE IT. A recording streams from the
+     server; until the browser holds enough of it, currentTime is silently ignored and the
+     line plays from the top. Five seconds of retries was not enough for a 6 MB file on a
+     slow link. It now keeps asking for up to a minute, and again whenever more of the file
+     arrives, stopping the moment the position matches. It never pulls back a playhead that
+     has moved on by itself, so -5 and +5 are untouched. */
+  function seekWhenReady(au, t) {
     if (!au || t == null) return;
-    tries = tries || 0;
-    if (Math.abs((au.currentTime || 0) - t) < 0.5) return;      // it took
-    if (tries > 0 && au.currentTime > 1.5) return;               // playback moved on its own
-    try { au.currentTime = t; } catch (e) {}
-    if (tries < 20) setTimeout(function () { seekWhenReady(au, t, tries + 1); }, 250);
+    var started = Date.now();
+    var ask = function () {
+      if (Math.abs((au.currentTime || 0) - t) < 0.5) return true;          // it took
+      if (au.currentTime > 1.5 && Math.abs(au.currentTime - t) > 2) return true;  // moved on by itself
+      try { au.currentTime = t; } catch (e) {}
+      return Math.abs((au.currentTime || 0) - t) < 0.5;
+    };
+    if (ask()) return;
+    var timer = setInterval(function () {
+      if (ask() || Date.now() - started > 60000) clearInterval(timer);
+    }, 250);
+    try {
+      au.addEventListener("progress", ask);
+      au.addEventListener("canplaythrough", ask);
+      au.addEventListener("canplay", ask);
+    } catch (e) {}
   }
     }
 
