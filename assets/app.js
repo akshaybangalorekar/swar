@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.36.1";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.37.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3413,6 +3413,20 @@ var UPLOAD_SEQ = 0;
 
     // controls: audio lessons only, and never on Alankar (just the per-line buttons there)
     var bareLesson = l.group === "Alankar";
+    /* Take the live player OUT of the stage before replacing it, then put it back if the
+       page still wants the same recording. Rebuilding the <audio> element is what made a
+       recording stop and start again: a new element begins at 0:00, paused, and a large file
+       has to be fetched and decoded again before it makes a sound. Keeping the element keeps
+       its buffer, its position and whether it was playing. */
+    var _keepAu = null, _keepT = 0, _keepPlay = false, _keepSrc = null;
+    try {
+      var _old = s.querySelector("audio");
+      if (_old) {
+        _keepAu = _old; _keepT = _old.currentTime || 0; _keepPlay = !_old.paused;
+        _keepSrc = _old.getAttribute("src") || "";
+        _old.parentNode.removeChild(_old);
+      }
+    } catch (e) {}
     s.innerHTML = html;
 
     // the page's audio banner: acknowledge, or upload straight from here
@@ -3454,6 +3468,19 @@ var UPLOAD_SEQ = 0;
        so no player and no recordings panel - only the list, the add button and the photo. */
     var isIndex = (state.raagSect === "bandish");
     if (!isIndex) renderPlayer(l);
+    /* Put the live element back now that the player has been built, if this page still plays
+       the same file. Swapping it in earlier found an empty player div. Keeping the element
+       keeps its buffer, its position and whether it was playing - rebuilding it is what made
+       a recording stop, and made a large file silent while it fetched and decoded again. */
+    try {
+      var _slot = $("#player audio");
+      if (_keepAu && _slot && _keepSrc && _slot.getAttribute("src") === _keepSrc) {
+        _slot.parentNode.replaceChild(_keepAu, _slot);
+        state.audio = _keepAu;
+        try { if (_keepT > 0.3) _keepAu.currentTime = _keepT; } catch (e) {}
+        if (_keepPlay) _keepAu.play().catch(function () {});
+      }
+    } catch (e) {}
     try { appendPhotoSection(l); } catch (e) {}
     if (!isIndex) { try { appendMediaManager(l); } catch (e) {} }
     if (l.lines && l.lines.length && secHasLines) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
@@ -3546,18 +3573,6 @@ var UPLOAD_SEQ = 0;
         '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">🎧 ' + esc(m.name) + "</div>";
       var au = $("#au");
       state.audio = au;
-      /* the same recording, so carry on where it was */
-      try {
-        var _k = state.playKeep;
-  if (_k && _k.t > 0.3 && _k.idx === state.mediaIdx && (!_k.id || _k.id === (m.id || ""))) {
-          var _restore = function () {
-            try { au.currentTime = _k.t; } catch (e) {}
-            if (_k.playing) au.play().catch(function () {});
-          };
-          if (au.readyState >= 1) _restore();
-          else au.addEventListener("loadedmetadata", _restore, { once: true });
-        }
-      } catch (e) {}
       /* A page can hold both a video and audio recordings. Once an audio plays, the video is
          no longer on screen, and the strip of recording tabs is not an obvious way back - so
          put the way back right here, under the player. */
