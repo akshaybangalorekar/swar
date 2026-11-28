@@ -5,7 +5,7 @@ APP = '/scratch/work/bv/index.html'
 SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_gh_token","test-token");'
         'localStorage.setItem("sk_can_edit","%s");'
-        'localStorage.setItem("sk_seen","1");'
+        'localStorage.setItem("sk_seen","1");localStorage.setItem("sk_schema","2");'
         'localStorage.setItem("sk_group","%s");'
         'localStorage.setItem("sk_lesson","%s");'
         'localStorage.setItem("sk_sect","%s");'
@@ -14,6 +14,7 @@ SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_shared_at","1");'
         'localStorage.setItem("sk_edits", %s);'
         'localStorage.setItem("sk_manch", %s);'
+        'localStorage.setItem("sk_media_edit", %s);'
         'localStorage.removeItem("sk_theme");'
         # a test page is a RETURNING session, not a fresh open - so it must not be forced
         # onto the daily page
@@ -42,13 +43,15 @@ function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R
 </script>
 """
 
-def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000, marks=None, edits=True):
+def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000, marks=None, edits=True, media=None):
     s = io.open(APP, encoding='utf-8').read()
     mk = marks if marks is not None else json.load(open('/scratch/work/bv/marks.json', encoding='utf-8'))
     ed = json.load(open('/scratch/work/bv/edits.json', encoding='utf-8')) if edits else {}
     mc = json.load(open('/scratch/work/bv/manch.json', encoding='utf-8'))
+    me = media if media is not None else {}
     seed = SEED % ('1' if edit else '0', group, lesson, sect,
-                   json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)))
+                   json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)),
+                   json.dumps(json.dumps(me)))
     s = s.replace('<script src="assets/data.js', seed + '<script src="assets/data.js', 1)
     i = s.index('</body>')
     page = s[:i] + HELPERS + '<script>\nsetTimeout(function(){ try{\n' + body + '\n}catch(e){ window.__R.push("FAIL  scenario threw -> "+(e&&e.message)); } done(); }, 5000);\n</script>' + s[i:]

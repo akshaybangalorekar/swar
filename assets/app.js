@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.50.0";   // the page opens on the recording its offsets are on
+  var APP_VERSION = "7.51.0";   // reset: empty offsets and media, and attachments carry their own id
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1230,25 +1230,28 @@
     if (!e) return l;
     (l.media || []).forEach(function (m) {
       if (!m) return;
-      m.hidden = (e.hidden || []).indexOf(m.id) >= 0;
+      /* keyed by the attachment, so hiding one of two attachments of the same file
+         does not hide both */
+      m.hidden = (e.hidden || []).indexOf(aidOf(m)) >= 0 || (e.hidden || []).indexOf(m.id) >= 0;
       /* m.cls is the name the recording was filed under. A rename changes what is shown,
          never where the recording belongs - otherwise renaming "Mukt Aalap 3" to something
          friendlier would silently move it to another page. */
       if (!m.cls) m.cls = m.name || "";
-      var rn = e.renamed && e.renamed[m.id];
+      var rn = (e.renamed && (e.renamed[aidOf(m)] || e.renamed[m.id]));
       if (rn) m.name = rn;
     });
     /* added recordings are appended once, and keep their own flag */
     var have = {};
-    (l.media || []).forEach(function (m) { if (m) have[m.id] = 1; });
+    (l.media || []).forEach(function (m) { if (m) have[aidOf(m) || m.id] = 1; });
     (e.added || []).forEach(function (m) {
       if (!m || !m.id) return;
-      if (have[m.id]) return;
+      if (!m.aid) m.aid = newAid();          // an entry saved before attachments had ids
+      if (have[m.aid]) return;
       var copy = {}; for (var k in m) copy[k] = m[k];
       if (!copy.cls) copy.cls = copy.name || "";
       l.media = l.media || [];
       l.media.push(copy);
-      have[m.id] = 1;
+      have[m.aid] = 1;
     });
     /* A saved order, if there is one. Reordering is remembered by recording id, never by
        position - the positions are what the offsets are keyed to, so they are rebuilt from
@@ -1257,9 +1260,9 @@
       var _ord = (e && e.order) || null;
       if (_ord && _ord.length && l.media && l.media.length > 1) {
         var _by = {}, _out = [];
-        l.media.forEach(function (mm) { if (mm && mm.id) _by[mm.id] = mm; });
+        l.media.forEach(function (mm) { if (mm) _by[aidOf(mm) || mm.id] = mm; });
         _ord.forEach(function (id) { if (_by[id]) { _out.push(_by[id]); delete _by[id]; } });
-        l.media.forEach(function (mm) { if (mm && _by[mm.id]) { _out.push(mm); delete _by[mm.id]; } });
+        l.media.forEach(function (mm) { if (mm && _by[aidOf(mm) || mm.id]) { _out.push(mm); delete _by[aidOf(mm) || mm.id]; } });
         if (_out.length === l.media.length) l.media = _out;
       }
     } catch (e2) {}
@@ -1365,7 +1368,11 @@
       mkMsg("Open the bandish itself first, then add its recording \u2014 the index has no recordings of its own.");
       return false;
     }
-    var entry = { kind: kind, id: id, name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
+    var entry = { kind: kind, id: id, aid: newAid(), name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
+    /* The page this recording belongs to, written down at the moment it is attached. Until
+       now it was inferred later by matching the file name, which is how a लयकारी recording
+       turned up on other pages and how a rename could move one. */
+    try { entry.page = (l.group === "Raag" && state.raagSect) ? String(state.raagSect) : ""; } catch (e0) {}
 
     /* A recording added from a page belongs to THAT page. Which part it was filed under used
        to be decided by its file name alone, so an upload called anything other than
@@ -2342,6 +2349,8 @@ var UPLOAD_SEQ = 0;
       var want = bm[1];
       (l.media || []).forEach(function (m, i) {
         if (!m || m.hidden) return;                      // a removed recording is not offered
+        /* attached to a page by name: that page, and no other */
+        if (m.page) { if (m.page === k) media.push(i); return; }
         if (raagSects(m.cls || m.name).indexOf("bandish") < 0) return;
         var own = (m.bnd == null ? "1" : String(m.bnd));
         if (own === want) media.push(i);
@@ -2349,7 +2358,13 @@ var UPLOAD_SEQ = 0;
       return { lines: lines, media: media };
     }
 
-    (l.media || []).forEach(function (m, i) { if (m && !m.hidden && raagSects(m.cls || m.name).indexOf(k) >= 0) media.push(i); });
+    (l.media || []).forEach(function (m, i) {
+      if (!m || m.hidden) return;
+      /* A recording attached to a page says which page. That is the whole rule: it appears
+         there and nowhere else, whatever it is called and whatever it is renamed to. */
+      if (m.page) { if (m.page === k) media.push(i); return; }
+      if (raagSects(m.cls || m.name).indexOf(k) >= 0) media.push(i);
+    });
     return { lines: lines, media: media };
   }
   function raagSections(l) {
@@ -5986,6 +6001,28 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return { moved: moved, dropped: dropped };
   }
   
+  /* ---------- one reset, and it reaches the device ----------
+     The browser keeps its own copy of the offsets and the media list, and pushes it back to
+     the repository on the next tick. So a reset done only in the repo undoes itself within a
+     minute - the app would appear to reset and then quietly restore everything. This drops
+     this device's copy once, when the schema it last ran is older than the code now running.
+     Notation edits, the kanth/sadhana/manch lists and the settings are NOT touched. */
+  var SCHEMA = 2;
+  function applySchema() {
+    var was = 0;
+    try { was = +(localStorage.getItem("sk_schema") || 0); } catch (e) {}
+    if (was >= SCHEMA) return false;
+    try {
+      var kill = ["sk_shared_marks", "sk_shared_at", "sk_media_edit", "sk_marks_pulled",
+                  "sk_marks_pushed", "sk_last_push", "sk_files"];
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf("sk_seg_") === 0) kill.push(k);      // this device's own offsets
+      });
+      kill.forEach(function (k) { localStorage.removeItem(k); });
+      localStorage.setItem("sk_schema", String(SCHEMA));
+    } catch (e) {}
+    return true;
+  }
   function loadAllLocal() {
     try {
       Object.keys(localStorage).forEach(function (kk) {
@@ -6014,7 +6051,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       var ix = mediaIndexById(l, t);
       if (ix < 0 && /^\d+$/.test(t)) ix = +t;
       var m = l.media && l.media[ix];
-      return m && m.kind !== "video";
+      /* A deleted recording must not go on supplying offsets: its times would still be
+         found and shown against a file that is no longer on the page. */
+      return m && m.kind !== "video" && !m.hidden;
     });
   }
   /* THE SAME LOOKUP EVERYTHING ELSE USES. This pair decides which recording a page opens
@@ -6093,14 +6132,33 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      which is exactly what happened to भैरवी. They are keyed by id now: a time belongs to a
      recording, and nothing can re-point it. Old position keys are still read, so nothing
      already saved is lost. */
+  /* ---------- what a recording IS ----------
+     An attachment id (aid) is minted once, when a file is attached to a page, and never
+     changes and is never reused. Everything that must outlive an edit keys on it: the
+     offsets, the hidden flag, the rename, the order. Keying on anything else has cost this
+     app real work three times over - on the position (moved whenever a file was inserted),
+     on the file name (moved whenever it was renamed), and on the Drive id (the same file
+     attached twice became one recording, and a re-upload became a stranger). */
+  var AID_N = 0;
+  function newAid() {
+    AID_N++;
+    return "a" + Date.now().toString(36) + "_" + AID_N.toString(36) +
+           Math.random().toString(36).slice(2, 6);
+  }
+  function aidOf(m) { return (m && m.aid) ? String(m.aid) : ""; }
+  /* The key an offset, a rename or a hidden flag is stored under: the aid when there is
+     one, otherwise the old id, so nothing already saved is lost. */
   function mediaIdOf(l, i) {
     var m = l && l.media && l.media[i];
+    if (m && m.aid) return String(m.aid);
     return (m && m.id) ? String(m.id) : String(i);
   }
   function mediaIndexById(l, id) {
     var out = -1;
     if (!l || !l.media) return out;
-    l.media.forEach(function (m, i) { if (out < 0 && m && String(m.id) === String(id)) out = i; });
+    l.media.forEach(function (m, i) {
+      if (out < 0 && m && (String(m.aid) === String(id) || String(m.id) === String(id))) out = i;
+    });
     return out;
   }
   /* this recording’s saved times: by id first, then the old position key */
@@ -7210,6 +7268,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   mediaEditLoad();
   try { tidyJunkEdits(); } catch (e) {}
   try { tidyMarks(); } catch (e) {}
+  try { applySchema(); } catch (e) {}
   loadAllLocal();
   loadSharedCache();
   try { migrateMarksToIds(); } catch (e) {}
