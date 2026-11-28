@@ -3392,11 +3392,6 @@ window.SANGEET = {
    "media": [
     {
           "kind": "audio",
-     "id": "bhairavi-mukt-2026-11",
-     "name": "२०२६१११२ - राग भैरवी - मुक्त आलाप Final.mp3"
-    },
-    {
-          "kind": "audio",
      "id": "1VyQW1iy5ilVGyoKWPm71lE9LzdfGsrGv",
      "name": "Raag भैरवी - Aaroh-Avroh - 1-4.mp3"
     },
