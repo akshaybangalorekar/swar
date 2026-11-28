@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.44.2";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.44.3";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6293,6 +6293,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
   /* five seconds either way on whatever is playing */
   function skipLine(n) {
+    /* -5 and +5 move the segment too, or the loop below would pull the playhead back
+       to the line start the moment it went behind it. */
+    if (state.segPlay) { state.segPlay.start = Math.max(0, state.segPlay.start + n); state.segPlay.fixes = 99; }
     var live = state.video || state.audio;
     if (!live) return;
     var d = live.duration;
@@ -6431,13 +6434,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   /* A file that is still streaming ignores a seek to a point it has not reached, and then
      plays from the top. Seek again as soon as the element says it is ready, and once more
      shortly after, so the offset always wins. */
+  /* Only ever used to correct a seek that did not take - a stream that had not reached the
+     point yet stays at 0 and then runs from the top. It must NEVER pull the playhead back
+     once playback has moved: doing that made -5 and +5 impossible, because every press was
+     undone a moment later. */
   function reseek(au, t) {
-    if (!au || t == null) return;
-    var once = function () { try { if (Math.abs(au.currentTime - t) > 0.4) au.currentTime = t; } catch (e) {} };
-    once();
-    au.addEventListener("loadeddata", once, { once: true });
-    setTimeout(once, 400);
-    setTimeout(once, 1200);
+    if (!au || t == null || t < 2) return;
+    var stuck = function () {
+      try { if (au.currentTime < 1) au.currentTime = t; } catch (e) {}
+    };
+    stuck();
+    au.addEventListener("loadeddata", stuck, { once: true });
+    setTimeout(stuck, 500);
   }
     }
 
