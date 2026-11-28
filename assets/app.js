@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.31.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.32.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1332,7 +1332,7 @@
     return (base ? base + " \u2014 " : "") + (kind === "video" ? "video " : "recording ") + n;
   }
 
-  function addMediaTo(l, kind, url, name) {
+  function addMediaTo(l, kind, url, name, quiet) {
     url = (url || "").trim(); if (!url) return false;
     /* A bare name means a file in the app's own audio folder, which is the only place audio
        can play from. A link is read for a Drive id, as before. */
@@ -1373,7 +1373,10 @@
     e.added.push(entry);
     mediaEditSave();
     applyMediaEdits(l);
-    renderList(); renderStage(l);
+    /* In a batch, render once at the end. Rebuilding the page after every file
+       destroyed the element the progress message was written into, so a batch
+       of six showed nothing about the five that followed the first. */
+    if (!quiet) { renderList(); renderStage(l); }
     mkMsg("Added the " + kind + " recording.");
     return true;
   }
@@ -1458,6 +1461,7 @@
   /* Upload one file. onEnd(ok) is called on EVERY path - success, refusal, network failure -
      so a queue can move to the next file without guessing. Without that, a single bad file
      stalled a batch forever. */
+var UPLOAD_SEQ = 0;
   function uploadRecording(l, file, statusEl, onDone, onEnd) {
     var ended = false;
     var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
@@ -1488,7 +1492,7 @@
       say("open the bandish itself first, then add its recording", "bad");
       return end(false);
     }
-    var id = mnSlug(file.name) + "-" + Date.now().toString(36).slice(-5);
+    var id = mnSlug(file.name) + "-" + Date.now().toString(36).slice(-5) + (++UPLOAD_SEQ);
     var api = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id) + ".mp3";
     say("reading the file\u2026");
     var fr = new FileReader();
@@ -1505,7 +1509,7 @@
           if (r.ok) {
             say("uploaded \u2014 it plays now", "ok");
             var kind = /\.(mp4|mov|webm|m4v)$/i.test(file.name) ? "video" : "audio";
-            addMediaTo(l, kind, id, file.name);
+            addMediaTo(l, kind, id, file.name, true);
             if (onDone) onDone(id);
             return end(true);
           }
@@ -1534,7 +1538,7 @@
       uploadRecording(l, list[0], statusEl, null, function (good) { if (onAllDone) onAllDone(good ? 1 : 0); });
       return;
     }
-    var i = 0, added = 0, failed = 0;
+    var i = 0, added = 0, failed = 0, bad = [];
     var say = function (t, cls) {
       if (!statusEl) return;
       statusEl.textContent = t;
@@ -1542,7 +1546,9 @@
     };
     function step() {
       if (i >= list.length) {
-        say("added " + added + " of " + list.length + (failed ? " \u2014 " + failed + " could not be added" : ""), failed ? "bad" : "ok");
+        try { renderList(); renderStage(l); } catch (e) {}
+        say("added " + added + " of " + list.length +
+          (failed ? " \u2014 " + failed + " could not be added: " + bad.join(", ") : ""), failed ? "bad" : "ok");
         if (onAllDone) onAllDone(added);
         return;
       }
@@ -1550,7 +1556,7 @@
       say("uploading " + (i + 1) + " of " + list.length + " \u2014 " + f.name);
       i++;
       uploadRecording(l, f, null, function () { added++; }, function (good) {
-        if (!good) failed++;
+        if (!good) { failed++; bad.push(f.name); }
         setTimeout(step, 300);
       });
     }
