@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.42.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.43.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1213,6 +1213,8 @@
   function mediaEditSave() {
     try { localStorage.setItem("sk_media_edit", JSON.stringify(state.mediaEdit || {})); } catch (e) {}
   }
+  /* any change to the list goes to the repo at once */
+  function mediaEditSaveAndPush() { mediaEditSave(); mediaSchedulePush(); }
   function mediaEditFor(id) {
     state.mediaEdit = state.mediaEdit || {};
     if (!state.mediaEdit[id]) state.mediaEdit[id] = { hidden: [], added: [] };
@@ -1291,7 +1293,7 @@
     if (e.hidden.indexOf(m.id) < 0) e.hidden.push(m.id);
     /* an added one can simply go */
     e.added = (e.added || []).filter(function (x) { return x.id !== m.id; });
-    mediaEditSave();
+    mediaEditSaveAndPush();
     if (String(state.mediaIdx) === String(idx)) {
       var vis = mediaVisible(l);
       state.mediaIdx = vis.length ? vis[0] : 0;
@@ -1305,7 +1307,7 @@
     var e = mediaEditFor(l.id);
     pushHistory("brought back the recording " + (m.name || ""));
     e.hidden = e.hidden.filter(function (x) { return x !== m.id; });
-    mediaEditSave();
+    mediaEditSaveAndPush();
     applyMediaEdits(l);
     renderList(); renderStage(l);
     mkMsg("Recording restored.");
@@ -1394,7 +1396,7 @@
     if (bnd) entry.bnd = bnd;
     pushHistory("added a " + kind + " recording");
     e.added.push(entry);
-    mediaEditSave();
+    mediaEditSaveAndPush();
     applyMediaEdits(l);
     /* In a batch, render once at the end. Rebuilding the page after every file
        destroyed the element the progress message was written into, so a batch
@@ -1435,7 +1437,7 @@
     if (pa < 0 || pb < 0) { ord = l.media.map(function (m) { return m.id; }); pa = idx; pb = to; }
     ord[pa] = b.id; ord[pb] = a.id;
     e.order = ord;
-    mediaEditSave();
+    mediaEditSaveAndPush();
     /* Swap the saved times of the two positions. Done on the STORED copy as well as the one
        in memory: the in-memory map is only what this page has touched, so a swap against it
        alone could move nothing and lose both. */
@@ -1464,7 +1466,7 @@
     if (!nn) return;
     pushHistory("renamed a recording to " + nn);
     e.renamed[id] = nn;
-    mediaEditSave();
+    mediaEditSaveAndPush();
     applyMediaEdits(l);
     renderList(); renderStage(l);
     mkMsg("Renamed.");
@@ -2889,6 +2891,10 @@ var UPLOAD_SEQ = 0;
   }
 
   var KANTH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/kanth.json";
+  /* the recordings list itself - which files belong to which page, their order, their
+     names. Kept in the repo so a file uploaded on one device reaches every device, and so
+     the entry cannot be lost by clearing a browser. */
+  var MEDIA = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/media.json";
   function kanthList() {
     /* Stored as { at, list } so the push carries a timestamp, the same shape मंच uses.
        Reading it as a bare array made kanthList() return an object, and adding a song threw. */
@@ -2941,6 +2947,41 @@ var UPLOAD_SEQ = 0;
   }
 
   function kanthSchedulePush() { listSchedulePush("kanth", kanthPush); }
+  function mediaSnapshot() { return JSON.parse(JSON.stringify(state.mediaEdit || {})); }
+  function mediaPush(cb) {
+    listPush(MEDIA, "Update the recordings list", mediaSnapshot, cb);
+  }
+  function mediaSchedulePush() { try { listSchedulePush("media", mediaPush); } catch (e) {} }
+  function mediaPull(cb) {
+    listPull(MEDIA, "media.json", function (j) {
+      /* MERGE, never replace: a device that has just added a recording must not lose it to an
+         older list, and a list from another device must arrive whole. */
+      var mine = state.mediaEdit || {}, theirs = (j && j.list && typeof j.list === "object") ? j.list : {};
+      Object.keys(theirs).forEach(function (lid) {
+        var a = mine[lid], b = theirs[lid];
+        if (!b) return;
+        if (!a) { mine[lid] = b; return; }
+        ["hidden", "added", "order"].forEach(function (f) {
+          if (!Array.isArray(b[f])) return;
+          var cur = Array.isArray(a[f]) ? a[f] : [];
+          b[f].forEach(function (x) {
+            if (f === "added") { if (!cur.some(function (y) { return y && y.id === x.id; })) cur.push(x); }
+            else if (cur.indexOf(x) < 0) cur.push(x);
+          });
+          a[f] = cur;
+        });
+        if (b.renamed && typeof b.renamed === "object") {
+          a.renamed = a.renamed || {};
+          Object.keys(b.renamed).forEach(function (k2) { if (!a.renamed[k2]) a.renamed[k2] = b.renamed[k2]; });
+        }
+      });
+      state.mediaEdit = mine;
+      mediaEditSaveAndPush();
+      var l = state.lessonId ? lesson(state.lessonId) : null;
+      if (l) { applyMediaEdits(l); renderList(); renderStage(l); }
+    }, cb);
+  }
+  
   function kanthPush(cb) {
     listPush(KANTH, "Update \u0915\u0902\u0920\u0938\u094d\u0925", kanthList, cb);
   }
@@ -6758,7 +6799,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
             });
             if (b.renamed) { a.renamed = a.renamed || {}; Object.keys(b.renamed).forEach(function (id) { a.renamed[id] = b.renamed[id]; }); }
           });
-          mediaEditSave();
+          mediaEditSaveAndPush();
         }
       } catch (e) {}
       try { if (j.photos) { state.photos = state.photos || {}; Object.keys(j.photos).forEach(function (k) { if (!state.photos[k]) state.photos[k] = j.photos[k]; }); photoSaveLocal(); } } catch (e) {}
@@ -7116,6 +7157,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   pullMarks();
   manchPull();
   try { kanthPull(); } catch (e) {}
+  try { mediaPull(); } catch (e) {}
   try { sadhanaPull(); } catch (e) {}
   pullEdits();
   setInterval(autoSaveTick, 60000);    // background save + push every minute
