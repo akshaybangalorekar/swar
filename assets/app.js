@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.32.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.33.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2220,7 +2220,15 @@ var UPLOAD_SEQ = 0;
   }
   function raagSect(x) { return raagSects(x)[0]; }
   function raagSectParts(l, k) {
-    var lines = [], media = [];
+  var lines = [], media = [];
+  /* A page that is not part of a raag - a kanth song - owns every recording it has and
+     every line on it. Without this the lookup matched nothing for it, so a song with six
+     recordings offered no tabs and only the first could ever be reached to be timed. */
+  if (!k) {
+    (l.lines || []).forEach(function (ln, i) { lines.push(i); });
+    (l.media || []).forEach(function (m, i) { if (m && !m.hidden) media.push(i); });
+    return { lines: lines, media: media };
+  }
     (l.lines || []).forEach(function (ln, i) { if (lineSection(l, ln.label) === k) lines.push(i); });
     /* The बंदिश page itself is an index, so it carries no recording at all. */
     if (k === "bandish") return { lines: lines, media: media };
@@ -3615,9 +3623,8 @@ var UPLOAD_SEQ = 0;
     b.type = "button"; b.className = "grp-h" + (open ? " open" : "");
     b.innerHTML = '<span class="grp-car">' + (open ? ico("chevD") : ico("chevR")) + "</span>" +
       "<span>" + esc(g) + " " + esc(raagSectLabel(state.raagSect)) + "</span>" +
-      /* no count on the heading - the number of lines is not something you act on, and it
-         took a column away from the card. */
-      "";
+      /* the count is hidden on a kanth song only, where the heading is just the part name */
+      (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925" ? "" : '<span class="grp-n">' + n + "</span>");
     b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
     /* No "Edit" button on the heading. Every line under it already has its own pencil, so a
        second one here was a third way to start editing - the Settings switch, this, and the
@@ -4171,7 +4178,11 @@ var UPLOAD_SEQ = 0;
            phone that column was eating a third of the card. This covered a bandish sub page and a
            merged tana row; a kanth song has the same headings but no "bandish:" section key, so
            its English label still showed. */
-        if (/^bandish:/.test(secKey || "") || tanaRowOf(l, li) !== null || (useGroups && grp)) lb.style.display = "none";
+        /* A label that is only the part name - Sthayi, Antara - is redundant under a heading
+           that says the same in Devanagari. One carrying a number is not: "Sthayi Laikari 3" is
+           how one line is told from another, so it stays. */
+        var pureName = !/[0-9\u0966-\u096f]/.test(line.label || "");
+        if (/^bandish:/.test(secKey || "") || tanaRowOf(l, li) !== null || (useGroups && grp && pureName)) lb.style.display = "none";
         row.appendChild(lb);
       }
       if (l.group === "Taal") {           // a taal gets its own lane: marks, matra numbers, bols
