@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.35.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.36.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3292,6 +3292,16 @@ var UPLOAD_SEQ = 0;
   }
 
   function renderStage(l) {
+    /* A re-render replaces the whole stage, which builds a new <audio> - and a new element
+       starts at 0:00 and is paused. That is why a recording stopped and jumped back to the
+       beginning in the middle of setting offsets: the background sync redraws the page, and
+       the player came back empty. Remember the position and put it back. */
+    try {
+      var _live = state.video || state.audio;
+      if (_live && state.mediaIdx >= 0 && _live.currentTime > 0.3) {
+        state.playKeep = { idx: state.mediaIdx, t: _live.currentTime, playing: !_live.paused };
+      } else if (!_live) { state.playKeep = null; }
+    } catch (e) {}
     state.editMode = editingNow();
     state._lastStage = l;
     var s = $("#stage");
@@ -3525,6 +3535,18 @@ var UPLOAD_SEQ = 0;
         '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">🎧 ' + esc(m.name) + "</div>";
       var au = $("#au");
       state.audio = au;
+      /* the same recording, so carry on where it was */
+      try {
+        var _k = state.playKeep;
+        if (_k && _k.idx === state.mediaIdx && _k.t > 0.3) {
+          var _restore = function () {
+            try { au.currentTime = _k.t; } catch (e) {}
+            if (_k.playing) au.play().catch(function () {});
+          };
+          if (au.readyState >= 1) _restore();
+          else au.addEventListener("loadedmetadata", _restore, { once: true });
+        }
+      } catch (e) {}
       /* A page can hold both a video and audio recordings. Once an audio plays, the video is
          no longer on screen, and the strip of recording tabs is not an obvious way back - so
          put the way back right here, under the player. */
