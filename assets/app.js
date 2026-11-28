@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.43.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.44.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -413,7 +413,7 @@
        Those can be seeked and timed; a Drive page cannot. */
     if (m && m.src) return [m.src];
     return [
-      "audio/" + m.id + ".mp3",  // self-hosted in this repo (same origin on GitHub Pages)
+      "audio/" + encodeURIComponent(m.id) + ".mp3",   // a Devanagari name is not a valid URL as it stands
       "https://raw.githubusercontent.com/akshaybangalorekar/riyaz/main/audio/" + m.id + ".mp3",
       "https://drive.usercontent.google.com/download?id=" + m.id + "&export=download&confirm=t"
     ];
@@ -2953,13 +2953,20 @@ var UPLOAD_SEQ = 0;
   }
   function mediaSchedulePush() { try { listSchedulePush("media", mediaPush); } catch (e) {} }
   function mediaPull(cb) {
-    listPull(MEDIA, "media.json", function (j) {
-      /* MERGE, never replace: a device that has just added a recording must not lose it to an
-         older list, and a list from another device must arrive whole. */
-      var mine = state.mediaEdit || {}, theirs = (j && j.list && typeof j.list === "object") ? j.list : {};
+    /* its own reader: listPull insists on an array, and this file is keyed by raag. That
+       check rejected it every time, so the list never arrived and the मुक्त recording never
+       showed up on any device. */
+    var tok = getToken();
+    var p = tok ? ghGet(tok, MEDIA).then(function (c) { return c.ok ? c.data : null; })
+                : fetchPublic("media.json?t=" + Date.now());
+    p.then(function (j) {
+      if (!j || typeof j !== "object") { if (cb) cb("fail"); return; }
+      var theirs = (j.list && typeof j.list === "object" && !Array.isArray(j.list)) ? j.list
+                 : (Array.isArray(j.list) ? {} : j);
+      var mine = state.mediaEdit || {};
       Object.keys(theirs).forEach(function (lid) {
         var a = mine[lid], b = theirs[lid];
-        if (!b) return;
+        if (!b || typeof b !== "object") return;
         if (!a) { mine[lid] = b; return; }
         ["hidden", "added", "order"].forEach(function (f) {
           if (!Array.isArray(b[f])) return;
@@ -2976,10 +2983,11 @@ var UPLOAD_SEQ = 0;
         }
       });
       state.mediaEdit = mine;
-      mediaEditSaveAndPush();
+      mediaEditSave();
       var l = state.lessonId ? lesson(state.lessonId) : null;
       if (l) { applyMediaEdits(l); renderList(); renderStage(l); }
-    }, cb);
+      if (cb) cb("ok");
+    }).catch(function () { if (cb) cb("fail"); });
   }
   
   function kanthPush(cb) {
@@ -3430,6 +3438,7 @@ var UPLOAD_SEQ = 0;
   }
 
   function renderStage(l) {
+  try { renderWhere(); } catch (e) {}
     /* A re-render replaces the whole stage, which builds a new <audio> - and a new element
        starts at 0:00 and is paused. That is why a recording stopped and jumped back to the
        beginning in the middle of setting offsets: the background sync redraws the page, and
@@ -6246,7 +6255,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!au) { mkMsg("This row plays from an audio recording \u2014 upload one and pick it above."); return; }
     var s = rowSeg(li, ri);
     if (!s) { mkMsg("This row has no start yet \u2014 play to where it begins, then press the clock."); return; }
-    seekTo(au, s.t);
+    seekTo(au, s.t); reseek(au, s.t);
     state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
     ensureLoop();
     au.play().catch(function () {});
@@ -6317,7 +6326,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var l1 = lesson(state.lessonId);
         var s2 = segsOf()[li] || (l1 && offsetForLine(l1, li));
         var stop = l1 ? endForLine(l1, li) : 1e9;
-        if (s2 && (au.currentTime < s2.t - 0.25 || au.currentTime >= stop - 0.05)) seekTo(au, s2.t);
+        if (s2) { if (au.currentTime < s2.t - 0.25 || au.currentTime >= stop - 0.05) { seekTo(au, s2.t); } reseek(au, s2.t); }
         /* re-arm: a finished segment clears segPlay, so without this the resumed line
            ran on past its end instead of stopping */
         state.segPlay = { line: li, start: s2.t, end: stop, loop: state.segLoop };
@@ -6409,12 +6418,24 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var stop = l ? endForLine(l, li) : 1e9;
 
     function go() {
-      seekTo(au, s.t);
+      seekTo(au, s.t); reseek(au, s.t);
       state.segPlay = { line: li, start: s.t, end: stop, loop: state.segLoop };
       ensureLoop();
       au.play().catch(function () {});
       highlightLine(li);
       syncLineBtns();
+  
+  /* A file that is still streaming ignores a seek to a point it has not reached, and then
+     plays from the top. Seek again as soon as the element says it is ready, and once more
+     shortly after, so the offset always wins. */
+  function reseek(au, t) {
+    if (!au || t == null) return;
+    var once = function () { try { if (Math.abs(au.currentTime - t) > 0.4) au.currentTime = t; } catch (e) {} };
+    once();
+    au.addEventListener("loadeddata", once, { once: true });
+    setTimeout(once, 400);
+    setTimeout(once, 1200);
+  }
     }
 
     /* A cold file cannot be seeked: until the browser has read the header, currentTime
