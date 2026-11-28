@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.40.0";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.41.1";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1248,6 +1248,19 @@
       l.media.push(copy);
       have[m.id] = 1;
     });
+    /* A saved order, if there is one. Reordering is remembered by recording id, never by
+       position - the positions are what the offsets are keyed to, so they are rebuilt from
+       the order each time rather than stored. */
+    try {
+      var _ord = (e && e.order) || null;
+      if (_ord && _ord.length && l.media && l.media.length > 1) {
+        var _by = {}, _out = [];
+        l.media.forEach(function (mm) { if (mm && mm.id) _by[mm.id] = mm; });
+        _ord.forEach(function (id) { if (_by[id]) { _out.push(_by[id]); delete _by[id]; } });
+        l.media.forEach(function (mm) { if (mm && _by[mm.id]) { _out.push(mm); delete _by[mm.id]; } });
+        if (_out.length === l.media.length) l.media = _out;
+      }
+    } catch (e2) {}
     return l;
   }
   /* the page's recordings, including removed ones, so the panel can offer "Bring back" */
@@ -1407,6 +1420,43 @@
 
   /* Renaming a recording changes only what is shown. m.cls keeps the name it was filed
      under, so the page it belongs to cannot move because of a rename. */
+  /* Move a recording up or down the list. THE OFFSETS ARE KEYED BY POSITION, so the two
+     positions swap their saved times along with the recordings - a time never changes which
+     recording it belongs to. The order itself is stored by id, so it survives a reload. */
+  function moveMedia(l, idx, dir) {
+    var to = idx + dir;
+    if (!l || !l.media || to < 0 || to >= l.media.length) return;
+    var a = l.media[idx], b = l.media[to];
+    if (!a || !b) return;
+    pushHistory("moved " + (a.name || a.id) + (dir < 0 ? " up" : " down"));
+    var e = mediaEditFor(l.id);
+    var ord = (e.order && e.order.length) ? e.order.slice() : l.media.map(function (m) { return m.id; });
+    var pa = ord.indexOf(a.id), pb = ord.indexOf(b.id);
+    if (pa < 0 || pb < 0) { ord = l.media.map(function (m) { return m.id; }); pa = idx; pb = to; }
+    ord[pa] = b.id; ord[pb] = a.id;
+    e.order = ord;
+    mediaEditSave();
+    /* Swap the saved times of the two positions. Done on the STORED copy as well as the one
+       in memory: the in-memory map is only what this page has touched, so a swap against it
+       alone could move nothing and lose both. */
+    try {
+      var _k = "sk_seg_" + l.id;
+      var _raw = JSON.parse(localStorage.getItem(_k) || "{}") || {};
+      var _sa = _raw[String(idx)], _sb = _raw[String(to)];
+      if (_sb) _raw[String(idx)] = _sb; else delete _raw[String(idx)];
+      if (_sa) _raw[String(to)] = _sa; else delete _raw[String(to)];
+      localStorage.setItem(_k, JSON.stringify(_raw));
+      state.segments[l.id] = _raw;
+    } catch (e3) {}
+    try { saveAllLocal(); } catch (err) {}
+    try { saveSharedCache(); } catch (err) {}
+    schedulePush();
+    applyMediaEdits(l);
+    if (String(state.mediaIdx) === String(idx)) state.mediaIdx = to;
+    else if (String(state.mediaIdx) === String(to)) state.mediaIdx = idx;
+    renderList(); renderStage(l);
+    mkMsg("Moved. Every offset stayed with its own recording.");
+  }
   function renameMedia(l, id, newName) {
     var e = mediaEditFor(l.id);
     e.renamed = e.renamed || {};
@@ -1631,6 +1681,19 @@ var UPLOAD_SEQ = 0;
         setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
       };
       row.appendChild(pen);
+      /* up / down — the order is yours to set, and the offsets follow their recordings */
+      var up = document.createElement("button");
+      up.type = "button"; up.className = "sk-btn mm-btn mm-mv"; up.textContent = "\u2191";
+      up.title = "Move this recording up";
+      up.disabled = (i <= 0);
+      up.onclick = function () { moveMedia(l, i, -1); };
+      row.appendChild(up);
+      var dn = document.createElement("button");
+      dn.type = "button"; dn.className = "sk-btn mm-btn mm-mv"; dn.textContent = "\u2193";
+      dn.title = "Move this recording down";
+      dn.disabled = (i >= (l.media || []).length - 1);
+      dn.onclick = function () { moveMedia(l, i, 1); };
+      row.appendChild(dn);
 
       /* and whether it can play at all */
       var st = document.createElement("span");
@@ -3605,8 +3668,17 @@ var UPLOAD_SEQ = 0;
       /* A page can hold both a video and audio recordings. Once an audio plays, the video is
          no longer on screen, and the strip of recording tabs is not an obvious way back - so
          put the way back right here, under the player. */
+      /* Only a video that belongs to THIS page. This used to take the last video anywhere in
+         the raag, so मुक्त आलाप offered "Show video" and opened the ताना ७-१५ recording - a
+         file from a different page entirely. */
       var vidIdx = -1;
-      (l.media || []).forEach(function (mm, i) { if (mm.kind === "video") vidIdx = i; });
+      try {
+        var _own = raagSectParts(l, state.raagSect).media;
+        _own.forEach(function (mi) {
+          var mm = (l.media || [])[mi];
+          if (mm && mm.kind === "video" && !mm.hidden) vidIdx = mi;
+        });
+      } catch (e) {}
       if (vidIdx >= 0 && String(vidIdx) !== String(state.mediaIdx)) {
         var sv = document.createElement("div");
         sv.className = "showvid";
