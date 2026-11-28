@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.44.3";   // major: final alankars, per-line spans, takes, safe playback
+  var APP_VERSION = "7.45.0";   // major: final alankars, per-line spans, takes, safe playback
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3622,7 +3622,7 @@ var UPLOAD_SEQ = 0;
     var h = audioHolder(), au = h.querySelector("audio");
     if (!au) {
       au = document.createElement("audio");
-      au.id = "au"; au.preload = "metadata"; au.setAttribute("referrerpolicy", "no-referrer");
+      au.id = "au"; au.preload = "auto"; au.setAttribute("referrerpolicy", "no-referrer");
       h.appendChild(au);
     }
     if (au.getAttribute("src") !== src) {
@@ -6258,7 +6258,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!au) { mkMsg("This row plays from an audio recording \u2014 upload one and pick it above."); return; }
     var s = rowSeg(li, ri);
     if (!s) { mkMsg("This row has no start yet \u2014 play to where it begins, then press the clock."); return; }
-    seekTo(au, s.t); reseek(au, s.t);
+    seekTo(au, s.t); seekWhenReady(au, s.t);
     state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
     ensureLoop();
     au.play().catch(function () {});
@@ -6332,7 +6332,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var l1 = lesson(state.lessonId);
         var s2 = segsOf()[li] || (l1 && offsetForLine(l1, li));
         var stop = l1 ? endForLine(l1, li) : 1e9;
-        if (s2) { if (au.currentTime < s2.t - 0.25 || au.currentTime >= stop - 0.05) { seekTo(au, s2.t); } reseek(au, s2.t); }
+        if (s2) { if (au.currentTime < s2.t - 0.25 || au.currentTime >= stop - 0.05) { seekTo(au, s2.t); } seekWhenReady(au, s2.t); }
         /* re-arm: a finished segment clears segPlay, so without this the resumed line
            ran on past its end instead of stopping */
         state.segPlay = { line: li, start: s2.t, end: stop, loop: state.segLoop };
@@ -6424,7 +6424,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var stop = l ? endForLine(l, li) : 1e9;
 
     function go() {
-      seekTo(au, s.t); reseek(au, s.t);
+      seekTo(au, s.t); seekWhenReady(au, s.t);
       state.segPlay = { line: li, start: s.t, end: stop, loop: state.segLoop };
       ensureLoop();
       au.play().catch(function () {});
@@ -6438,14 +6438,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      point yet stays at 0 and then runs from the top. It must NEVER pull the playhead back
      once playback has moved: doing that made -5 and +5 impossible, because every press was
      undone a moment later. */
-  function reseek(au, t) {
-    if (!au || t == null || t < 2) return;
-    var stuck = function () {
-      try { if (au.currentTime < 1) au.currentTime = t; } catch (e) {}
-    };
-    stuck();
-    au.addEventListener("loadeddata", stuck, { once: true });
-    setTimeout(stuck, 500);
+  /* THE SEEK HAS TO BE REPEATED. A 6 MB file is fetched header-first, and setting
+     currentTime to a point the browser has not reached is silently ignored - the recording
+     then plays from the top and the offset looks broken. So ask again, a few times a second,
+     for up to five seconds. It stops the moment the seek takes, and it never pulls back a
+     playhead that has already moved on by itself - so -5 and +5 are untouched. */
+  function seekWhenReady(au, t, tries) {
+    if (!au || t == null) return;
+    tries = tries || 0;
+    if (Math.abs((au.currentTime || 0) - t) < 0.5) return;      // it took
+    if (tries > 0 && au.currentTime > 1.5) return;               // playback moved on its own
+    try { au.currentTime = t; } catch (e) {}
+    if (tries < 20) setTimeout(function () { seekWhenReady(au, t, tries + 1); }, 250);
   }
     }
 
