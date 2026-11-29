@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.60.0";   // edit mode: an hour, and never while text is unsaved
+  var APP_VERSION = "7.61.0";   // leaving edit mode saves everything and pushes it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3219,11 +3219,11 @@ var UPLOAD_SEQ = 0;
     if (!state.canEdit) return;
     if (!editUntil) { editTouched(); return; }
     if (Date.now() < editUntil) return;
-    /* never on a timer while something is half-written */
-    try { if (unsavedCount() > 0) { editTouched(); return; } } catch (e) {}
+    /* The timer saves first, so nothing typed is ever lost to it. */
+    try { savePageAndPush(); } catch (e) {}
     setEditPage("");
     state.editOpen = {};
-    try { mkMsg("Editing switched off after an hour of no use."); } catch (e) {}
+    try { mkMsg("Editing switched off after an hour \u2014 the page was saved and pushed."); } catch (e) {}
     try { renderTabs(); renderList(); } catch (e) {}
     var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e) {} }
   }
@@ -6920,15 +6920,44 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
 
   /* the PIN, asked only when editing is being switched on */
+  /* ---------- leaving edit mode: save what is on the page, then push ----------
+     Everything typed is committed FIRST, through the same Save the button uses - there is
+     one way text is saved, not two. Then every store is written and pushed: the offsets
+     (marks), the notation (edits) and the media list that holds the audio and video links.
+     Only then are the clips cut, because they are cut from the offsets just saved. */
+  function commitOpenEditors() {
+    var n = 0, guard = 0;
+    while (guard++ < 60) {
+      var b = null;
+      try { b = document.querySelector(".ed-btn.dirty"); } catch (e) { break; }
+      if (!b || !b.onclick) break;
+      try { b.onclick(); } catch (e) { break; }     // the redraw replaces the button, so look again
+      n++;
+    }
+    return n;
+  }
+  function savePageAndPush() {
+    var committed = 0;
+    try { committed = commitOpenEditors(); } catch (e) {}
+    try { saveAllLocal(); } catch (e) {}            // this device's offsets
+    try { saveEdits(); } catch (e) {}               // the notation
+    try { mediaEditSave(); } catch (e) {}           // the audio and video links
+    try { flushPush(); } catch (e) {}               // offsets -> marks.json
+    try { flushEdits(); } catch (e) {}              // notation -> edits.json
+    try { mediaSchedulePush(); } catch (e) {}       // links -> media.json
+    try { cutClipsForPage(); } catch (e) {}         // and then the clips
+    return committed;
+  }
+
   function applyEditToggle(on) {
     var was = state.canEdit;
+    /* Save before the redraw takes the editors away, and only when we are LEAVING edit. */
+    if (was && !on) { try { savePageAndPush(); } catch (e) {} }
     setEditPage(on ? pageKeyNow() : "");
     if (!state.canEdit) state.editOpen = {};          // pens away, every editor closed
     var l = state.lessonId && lesson(state.lessonId);
     if (l) renderStage(l);
     try { editBadge(); } catch (e) {}
-    /* Switching this page back to view mode is the moment its clips are cut. */
-    if (was && !state.canEdit) { try { cutClipsForPage(); } catch (e) {} }
   }
 
   /* --------------------------------------------------------------------------
