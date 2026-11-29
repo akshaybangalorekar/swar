@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.66.0";   // alankar takes are part of the notation, not of the recordings
+  var APP_VERSION = "7.67.0";   // one way to add a recording; name renames, x removes
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1495,7 +1495,9 @@
   function mediaPlayStatus(m, el) {
     if (!m) return;
     if (m.kind === "video") { el.textContent = "plays in Drive\u2019s player"; el.className = "mm-state ok"; return; }
-    var probe = "audio/" + encodeURIComponent(m.id) + ".mp3";
+    /* Ask the same question the player asks. This used to look only in audio/<id>.mp3, so a
+       recording added as a LINK - which plays perfectly well - was reported as unplayable. */
+    var probe = (typeof audioSources === "function" ? audioSources(m)[0] : "audio/" + encodeURIComponent(m.id) + ".mp3");
     el.textContent = "checking\u2026"; el.className = "mm-state";
     fetch(probe, { method: "HEAD", cache: "no-store" }).then(function (r) {
       if (r && r.ok) { el.textContent = "plays here"; el.className = "mm-state ok"; return; }
@@ -1671,34 +1673,30 @@ var UPLOAD_SEQ = 0;
       kind.className = "mm-kind";
       kind.textContent = m.kind === "video" ? "\ud83c\udfac" : "\ud83c\udfa7";
       row.appendChild(kind);
+      /* THE NAME IS THE RENAME CONTROL. There was a pen button beside it that did the same
+         thing, which is one control too many on a row that already has up, down and remove.
+         Click the name, type, Enter. Renaming changes what the app calls it; the file in
+         Drive or YouTube keeps its own name. */
       var nm = document.createElement("span");
       nm.className = "mm-name";
       nm.textContent = m.name || m.id;
-      nm.title = m.name || m.id;
-      row.appendChild(nm);
-
-      /* rename */
-      var pen = document.createElement("button");
-      pen.type = "button"; pen.className = "sk-btn mm-btn mm-pen"; pen.innerHTML = ico("pen");
-      pen.title = "Rename this recording";
-      pen.onclick = function () {
+      nm.title = "Click to rename this recording in the app";
+      nm.onclick = function () {
         var inp = document.createElement("input");
         inp.className = "mm-in mm-rename"; inp.type = "text";
         inp.value = m.name || m.id;
         row.replaceChild(inp, nm);
-        row.replaceChild((function () {
-          var ok = document.createElement("button");
-          ok.type = "button"; ok.className = "sk-btn mm-btn"; ok.textContent = "Save";
-          ok.onclick = function () { renameMedia(l, m.id, inp.value); };
-          return ok;
-        })(), pen);
         inp.onkeydown = function (ev) {
           if (ev.key === "Enter") { ev.preventDefault(); renameMedia(l, m.id, inp.value); }
           if (ev.key === "Escape") { renderStage(l); }
         };
+        inp.onblur = function () {
+          /* clicking away keeps what was typed rather than throwing it away */
+          if (inp.parentNode) renameMedia(l, m.id, inp.value);
+        };
         setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
       };
-      row.appendChild(pen);
+      row.appendChild(nm);
       /* up / down — the order is yours to set, and the offsets follow their recordings */
       var up = document.createElement("button");
       up.type = "button"; up.className = "sk-btn mm-btn mm-mv"; up.textContent = "\u2191";
@@ -1720,13 +1718,14 @@ var UPLOAD_SEQ = 0;
       setTimeout(function () { try { mediaPlayStatus(m, st); } catch (e) {} }, 60);
 
       var b = document.createElement("button");
-      b.type = "button"; b.className = "sk-btn mm-btn";
+      b.type = "button"; b.className = "sk-btn mm-btn mm-rm";
       if (m.hidden) {
         b.textContent = "Bring back";
+        b.className = "sk-btn mm-btn";
         b.onclick = function () { unhideMedia(l, i); };
       } else {
-        b.textContent = "\u2715 Remove";
-        b.className += " mm-rm";
+        b.textContent = "\u2715";
+        b.title = "Remove this recording from the page";
         b.onclick = function () {
           askConfirm("Remove this recording from the page?\n\n" + (m.name || m.id) +
                      "\n\nThe file itself is not deleted, and Revert puts it back.",
@@ -3330,23 +3329,7 @@ var UPLOAD_SEQ = 0;
     });
     return out;
   }
-  function audioBanner(l) {
-    if (!l) return "";
-    if (l.group === "Raag" && state.raagSect === "bandish") return "";   // page 5 is an index: no player, no audio
-    var st = pageAudioState(l);
-    if (st.audio > 0) return "";                       // it has one; say nothing
-    if (noAudioAck(l)) {
-      return '<div class="sk-audio ok">No audio file for this page' +
-        (state.canEdit ? ' <label class="sk-audio-ack"><input type="checkbox" id="noAudioBox" checked> change</label>' : '') +
-        '</div>';
-    }
-    return '<div class="sk-audio warn"><b>Audio file needs to be uploaded</b>' +
-      (state.canEdit
-        ? '<button class="sk-btn" id="noAudioUpload" type="button">Upload audio</button>' +
-          '<label class="sk-audio-ack"><input type="checkbox" id="noAudioBox"> no audio for this page</label>'
-        : '<span class="dim">switch Edit on to upload it</span>') +
-      '</div>';
-  }
+
 
 
   /* --------------------------------------------------------------------------
@@ -3549,7 +3532,10 @@ var UPLOAD_SEQ = 0;
       "</div>";
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
     try { html += syncStaleBanner(); } catch (e) {}
-    try { html += audioBanner(l); } catch (e) {}
+    /* The red "Audio file needs to be uploaded / Upload audio" strip is gone. The recordings
+       panel already says how many recordings a page has and already offers the one way to
+       add them, so this was a second way to do the same thing, in a louder voice. */
+
     try { html += notWrittenBanner(l); } catch (e) {}
     try { html += pageTaalBar(l); } catch (e) {}
 
@@ -3621,31 +3607,7 @@ var UPLOAD_SEQ = 0;
     var bareLesson = l.group === "Alankar";
     s.innerHTML = html;
 
-    // the page's audio banner: acknowledge, or upload straight from here
-    var sos = $("#staleOpenSettings");
-    if (sos) sos.onclick = function () { openSettings(); };
-    var naBox = $("#noAudioBox");
-    if (naBox) naBox.onchange = function () { setNoAudioAck(l, naBox.checked); renderStage(l); };
-    var naUp = $("#noAudioUpload");
-    if (naUp) naUp.onclick = function () {
-      var inp = document.createElement("input");
-        inp.type = "file"; inp.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.flac";
-        inp.multiple = true;
-      inp.onchange = function () {
-        var fs = inp.files;
-        if (!fs || !fs.length) return;
-        var note = document.createElement("span");
-        note.className = "mm-state";
-        naUp.parentNode.insertBefore(note, naUp.nextSibling);
-        uploadRecordings(l, fs, note, function (added) {
-          /* Re-render only if something arrived, and a moment later, so the message is read
-             first. Re-rendering on a refusal wiped the reason before anyone could see it. */
-          if (added > 0) setTimeout(function () { renderStage(l); }, 1200);
-        });
-      };
-
-      inp.click();
-    };
+  
 
     /* the taal of this whole page - a grid is meaningless without it */
     var pt = $("#pageTaal");
