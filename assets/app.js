@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.67.0";   // one way to add a recording; name renames, x removes
+  var APP_VERSION = "7.68.0";   // the rail stays put and scrolls inside itself
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7669,6 +7669,19 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   } catch (e) {}
   /* The welcome card used to sit on the page itself. It lives in Settings now, collapsed - */
   /* see the "Getting started" section, which is always there rather than shown once. */
+  /* The rail's sticky top is measured from the real header, which wraps to two or three
+     rows on a narrow screen. A guessed number put it under the header on a phone. */
+  function syncHeadHeight() {
+    try {
+      var h = document.querySelector(".sk-head");
+      if (h) document.documentElement.style.setProperty("--head-h", h.offsetHeight + "px");
+    } catch (e) {}
+  }
+  try {
+    syncHeadHeight();
+    window.addEventListener("resize", syncHeadHeight);
+    window.addEventListener("orientationchange", function () { setTimeout(syncHeadHeight, 250); });
+  } catch (e) {}
   try { setInterval(editBadge, 20000); editBadge(); } catch (e) {}
   try { setTimeout(function () { selfCheck(true); }, 1500); } catch (e) {}
   /* One tap to edit, and one tap to stop. Editing used to live behind Settings and a PIN,
