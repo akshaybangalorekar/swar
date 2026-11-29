@@ -73,7 +73,16 @@ def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budge
            '})();</script>')
     s = s.replace('<script src="assets/app.js', fix + '<script src="assets/app.js', 1)
     i = s.index('</body>')
-    page = s[:i] + HELPERS + '<script>\nsetTimeout(function(){ try{\n' + body + '\n}catch(e){ window.__R.push("FAIL  scenario threw -> "+(e&&e.message)); } done(); }, 5000);\n</script>' + s[i:]
+    # A scenario may return a promise: cutting a clip is not instant, so a check that has
+    # to wait for it returns one and the harness finishes when it settles.
+    page = s[:i] + HELPERS + ('<script>\nsetTimeout(function(){\n'
+        '  var fin = function(){ done(); };\n'
+        '  try {\n'
+        '    var r = (function(){\n' + body + '\n})();\n'
+        '    if (r && typeof r.then === "function") { r.then(fin, fin); return; }\n'
+        '  } catch(e) { window.__R.push("FAIL  scenario threw -> "+(e&&e.message)); }\n'
+        '  fin();\n'
+        '}, 5000);\n</script>') + s[i:]
     p = os.path.join(ROOT, '__qa.html')
     io.open(p,'w',encoding='utf-8').write(page)
     out = subprocess.run(['chromium','--headless=new','--disable-gpu','--no-sandbox',

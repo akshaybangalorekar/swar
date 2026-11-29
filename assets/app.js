@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.64.0";   // leaving a page saves it and switches edit off
+  var APP_VERSION = "7.65.0";   // playing a line cuts its clip on the spot
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6566,6 +6566,53 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var e = lineEnds()[li];
     return (e != null) ? e : 1e9;
   }
+  /* ---------- playing a line that has no clip yet ----------
+     Cut the clip on the spot, upload it, then play it. Falls back to seeking if the file
+     cannot be read or the upload fails, so a line is never silent for want of a clip. */
+  var SKIP_CUT = false;
+  function seekInstead(li) {
+    SKIP_CUT = true;
+    try { startSeg(li); } catch (e) {}
+    finally { SKIP_CUT = false; }
+  }
+  function cutAndPlay(li, off) {
+    var l = lesson(state.lessonId);
+    var pick = l ? trackForLine(l, li) : null;
+    var ix = pick ? mediaIndexById(l, pick.t) : -1;
+    var m = ix >= 0 ? l.media[ix] : null;
+    if (!l || !pick || !m || m.kind !== "audio" || !getToken() || typeof cutMp3 !== "function") {
+      seekInstead(li); return;
+    }
+    mkMsg("getting this line ready\u2026");
+    (async function () {
+      try {
+        var r = await fetch(audioSources(m)[0]);
+        if (!r || !r.ok) throw new Error("read");
+        var buf = new Uint8Array(await r.arrayBuffer());
+        var cut = cutMp3(buf, off.t, off.end);
+        if (!cut) throw new Error("cut");
+        var aid = String(pick.t), key = String(li);
+        var path = "audio/clips/" + aid + "/" + key + ".mp3";
+        var up = await ghPutFile(path, cut.bytes, "Clip for line " + key);
+        if (!up.ok) {
+          /* The clip was cut but could not be saved. Play it anyway from this device, so
+             the line still starts where it should - it simply will not be there tomorrow. */
+          var url = URL.createObjectURL(new Blob([cut.bytes], { type: "audio/mpeg" }));
+          playClipForLine(li, url);
+          mkMsg("Playing this line \u2014 its clip could not be saved to the repo.");
+          return;
+        }
+        var store = localStoreFor(aid, l.id);
+        setTakeEndClip(store, key, +cut.end.toFixed(3), path);
+        saveAllLocal(); schedulePush();
+        mkMsg("");
+        playClipForLine(li, path);
+      } catch (e) {
+        seekInstead(li);
+      }
+    })();
+  }
+
   function startSeg(li) {
     var l = lesson(state.lessonId);
     var au = state.audio, s = segsOf()[li];
@@ -6576,6 +6623,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       highlightLine(li); syncLineBtns();
       return;
     }
+    /* No clip yet: cut one now and play that. Seeking inside the full recording is only a
+       fallback, because a host that will not serve byte ranges cannot be seeked - which is
+       what made every line start at 0:00. */
+    if (off && off.t != null && !SKIP_CUT) { cutAndPlay(li, off); return; }
     state.clipLine = -1;
     if (!s && off) s = { t: off.t };
     if (!au || !s) return;

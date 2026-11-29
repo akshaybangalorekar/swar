@@ -83,14 +83,27 @@ window.__PLAY=[];
 var _p=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){ window.__PLAY.push({rs:this.readyState, at:+(this.currentTime||0).toFixed(2)}); return _p.apply(this,arguments).catch(function(){}); };
 var b=$('.ln-btn.playb'); if(b) b.click();
-setTimeout(function(){},0);
-chk('first play() was called with the file ready', function(){
-  if(!window.__PLAY.length) return 'play() never called';
-  var p=window.__PLAY[0];
-  return p.rs>=1 || ('readyState was '+p.rs); });
-chk('first play() began at the offset, not 0', function(){
-  if(!window.__PLAY.length) return 'play() never called';
-  return window.__PLAY[0].at>1 || ('began at '+window.__PLAY[0].at); });
+/* pressing play now cuts a clip for that line first, which is not instant, so wait */
+return new Promise(function(res){
+  setTimeout(function(){
+    /* A line starts at its offset one of two ways now: it plays its own clip, which begins
+       at 0 BY DESIGN because the clip is the line; or, with no clip to be had, the full
+       recording is seeked to the offset. Both are correct; starting at the top of the
+       recording is not. */
+    chk('pressing play starts the LINE, not the top of the recording', function(){
+      var clip = document.querySelector('#auClip');
+      if (clip && clip.getAttribute('src')) return true;          // it has its own clip
+      if (!window.__PLAY.length) return 'nothing was played';
+      var p = window.__PLAY[0];
+      return (p.at > 1 && p.rs >= 1) || ('played at ' + p.at + ', readyState ' + p.rs); });
+    chk('the whole recording is not left playing from the top', function(){
+      var a = document.querySelector('#auHolder audio:not(#auClip)');
+      var clip = document.querySelector('#auClip');
+      if (clip && clip.getAttribute('src')) return true;
+      return (!a || (a.currentTime||0) > 1) || ('the recording is at ' + a.currentTime); });
+    res();
+  }, 3000);
+});
 """, sect="aaroh")
 a,b=report("15b. PLAYBACK — FIRST PRESS", L); P+=a; F+=b
 
