@@ -53,7 +53,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.54.0";   // editing belongs to the page you are on
+  var APP_VERSION = "7.55.0";   // the edit switch, one per page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3237,6 +3237,7 @@ var UPLOAD_SEQ = 0;
   function syncEditFlag() {
     state.canEdit = !!state.editPage && state.editPage === pageKeyNow();
     if (!state.canEdit) state.editOpen = {};
+    try { paintEditBtn(); } catch (e) {}     // the switch always shows the page in front
     return state.canEdit;
   }
   function setEditPage(key) {
@@ -3254,7 +3255,7 @@ var UPLOAD_SEQ = 0;
   }
   /* A line's editor is open when its own ✎ was pressed — or when the heading it sits under
      was, which is how स्थाई and अंतरा open for a whole bandish. */
-  /* ONE GATE. Editing is switched on in Settings or it is not. There used to be a second
+  /* ONE GATE. Editing is switched on for this page or it is not. There used to be a second
      gate on every line - a pencil that had to be pressed before the field appeared - so
      "edit mode" could be on while the page was still read-only. */
   function lineEditOpen(l, li) {
@@ -3316,7 +3317,7 @@ var UPLOAD_SEQ = 0;
       (state.canEdit
         ? '<button class="sk-btn" id="noAudioUpload" type="button">Upload audio</button>' +
           '<label class="sk-audio-ack"><input type="checkbox" id="noAudioBox"> no audio for this page</label>'
-        : '<span class="dim">switch editing on in Settings to upload</span>') +
+        : '<span class="dim">switch Edit on to upload it</span>') +
       '</div>';
   }
 
@@ -3467,9 +3468,9 @@ var UPLOAD_SEQ = 0;
       } catch (e) {}
       how = isGrid
         ? "the fields are open \u2014 type into them, then press Save."
-        : "the guru has not taught this page yet. Switch editing on in Settings to write it.";
+        : "the guru has not taught this page yet. Switch Edit on to write it.";
     } else {
-      how = "the guru has not taught this page yet. Switch editing on in Settings to write it.";
+      how = "the guru has not taught this page yet. Switch Edit on to write it.";
     }
     return '<div class="sk-notyetbar"><b>Not written yet</b> \u2014 ' + how + "</div>";
   }
@@ -5712,7 +5713,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       ["तान", "ONE grid for the page. Each तान is a row, with its number, play button and sun on that row. No lyric lane."],
       ["बंदिश index", "A list only - the bandish names, renaming, and Add a bandish, all while editing. No player."],
       ["बंदिश page", "Heading reads 'Raag <raag>: <name>'. Two collapsibles, स्थाई and अंतरा, both closed. Each holds one row of four buttons with its offset, then the taal heading, then the grid."],
-      ["On every page", "Video plays in both modes, audio only while editing. No Drive link or file name while viewing. Editing belongs to the page you are on - another page opens in view mode - and it switches off after fifteen minutes."],
       ["Which recording a line uses", "Decided by the range in the recording's own name - 'मुक्त आलाप 1-10' holds 1 to 10, '... 11-14' holds 11 to 14. Times on the wrong recording are moved to the right one whenever the app opens."],
       ["दुर्गा is final", "दुर्गा's pages, notation and offsets are finished and are not changed. Only तान and लयकारी will be added, when Atharva's guru teaches them."]
     ];
@@ -5748,7 +5748,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       "Inside a raag each part \u2014 \u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939 \u00b7 \u092a\u0915\u0921, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936 \u2014 is its own page. " +
       "Where a part has a heading with a \u25b8 beside it, tap to open it."));
     box.appendChild(helpSection("Writing notation",
-      "Switch <b>editing on</b> in Settings (\u2699) and every field on the page opens at once \u2014 there is " +
+      "Switch <b>Edit</b> on, at the top right of the page, and every field opens at once \u2014 there is " +
       "no second button to press. A sung line has one box for the swar; a bandish grid has two per row \u2014 " +
       "the swar and the song\u2019s letters. The Save button turns gold while its line holds something not yet saved."));
     box.appendChild(helpSection("\u0915\u0902\u0920\u0938\u094d\u0925 \u2014 songs learnt by ear",
@@ -6452,8 +6452,12 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
          saying how is a dead end. Make the note the way in. */
       if (!state.canEdit) {
         n.classList.add("ln-note-btn");
-        n.title = "Open Settings and switch editing on";
-        n.onclick = function (ev) { ev.stopPropagation(); openSettings(); };
+        n.title = "Switch Edit on for this page";
+        n.onclick = function (ev) {
+          ev.stopPropagation();
+          applyEditToggle(true);                       // the switch is the way in now
+          var l2 = lesson(state.lessonId); if (l2) renderStage(l2);
+        };
       }
       var ctl = r.querySelector(".ln-ctl");
       if (ctl) ctl.appendChild(n); else r.appendChild(n);
@@ -7051,12 +7055,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     box.innerHTML =
       '<div class="set-h">Settings</div>' +
 
-      '<label class="set-switch">' +
-        '<span class="set-switch-l">Allow editing</span>' +
-        '<input type="checkbox" id="setCanEdit"' + (state.canEdit ? ' checked' : '') + '>' +
-        '<span class="set-switch-t" aria-hidden="true"></span>' +
-      '</label>' +
-
       /* Getting started: always available, never in the way. This is the card that used to
          sit on top of the page until it was dismissed. */
       '<details class="set-sec"><summary>Getting started</summary>' +
@@ -7171,9 +7169,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     };
     $("#setClear").onclick = function () { try { localStorage.removeItem("sk_gh_token"); } catch (e) {} $("#setMsg").textContent = "Token removed"; updateMarksMsg(); };
     $("#setClose").onclick = closeSettings;
-    /* the one switch at the top of Settings */
-    var ecb = $("#setCanEdit");
-    if (ecb) ecb.onchange = function () { applyEditToggle(ecb.checked); };
     appendHistoryPanel(box);
     appendProjectPrompt(box);
     /* Help lives here now, so the header carries one button instead of two */
@@ -7387,10 +7382,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function paintEditBtn() {
     var b = $("#btnEdit"); if (!b) return;
     var on = !!state.canEdit;
-    b.textContent = on ? "Editing" : "Edit";
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.title = on ? "Editing is on \u2014 tap to stop" : "Switch editing on";
+    b.checked = on;                                   // the switch shows THIS page's state
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    var lab = (b.closest ? b.closest(".sk-editsw") : null);
+    if (lab) {
+      lab.classList.toggle("on", on);
+      lab.title = on ? "Editing this page \u2014 switch off to finish" : "Edit this page";
+    }
   }
   /* the two marks in the header, drawn rather than typed */
   try {
@@ -7398,7 +7396,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var gr = $("#skGear"); if (gr) gr.innerHTML = ico("gear");
   } catch (e) {}
   var editBtn = $("#btnEdit");
-  if (editBtn) editBtn.onclick = function () { applyEditToggle(!state.canEdit); paintEditBtn(); };
+  if (editBtn) editBtn.onchange = function () { applyEditToggle(editBtn.checked); paintEditBtn(); };
   paintEditBtn();
   var _aet = applyEditToggle;
   applyEditToggle = function (on) { _aet(on); try { paintEditBtn(); } catch (e) {} };

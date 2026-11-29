@@ -34,7 +34,7 @@ chk('settings button exists', function(){ return has('#btnSettings'); });
 $('#btnSettings').click();
 setTimeout(function(){},0);
 chk('settings opens', function(){ return has('.set-h') || 'no settings heading'; });
-chk('editing switch present', function(){ return has('.set-switch-l') || 'no switch'; });
+chk('the edit switch is on the page', function(){ return has('.sk-editsw') || 'no switch'; });
 chk('four folded sections', function(){ return n('.set-sec')>=4 || 'sections='+n('.set-sec'); });
 chk('sync section has Save a copy', function(){ return has('#setSaveMarks'); });
 chk('sync section has Put a copy back', function(){ return has('#setRestoreMarks'); });
