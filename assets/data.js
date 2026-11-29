@@ -33,7 +33,11 @@ window.SANGEET = {
      "unit": 3
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha"
+   ]
   },
   {
    "id": "al2",
@@ -51,7 +55,11 @@ window.SANGEET = {
      "unit": 3
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha"
+   ]
   },
   {
    "id": "al3",
@@ -69,7 +77,11 @@ window.SANGEET = {
      "unit": 4
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha"
+   ]
   },
   {
    "id": "al4",
@@ -87,7 +99,11 @@ window.SANGEET = {
      "unit": 5
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha"
+   ]
   },
   {
    "id": "al5",
@@ -110,7 +126,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al6",
@@ -133,7 +154,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al7",
@@ -156,7 +182,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al8",
@@ -179,7 +210,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al9",
@@ -202,7 +238,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al10",
@@ -225,7 +266,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al11",
@@ -248,7 +294,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al12",
@@ -271,7 +322,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al13",
@@ -294,7 +350,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al14",
@@ -317,7 +378,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al15",
@@ -340,7 +406,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al16",
@@ -363,7 +434,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al17",
@@ -386,7 +462,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al18",
@@ -409,7 +490,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al19",
@@ -432,7 +518,12 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al20",
@@ -455,7 +546,11 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al21",
@@ -478,7 +573,11 @@ window.SANGEET = {
      "onlyVideo": true
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "shuddha",
+    "video"
+   ]
   },
   {
    "id": "al22",
@@ -496,7 +595,10 @@ window.SANGEET = {
      "unit": 5
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "shuddha"
+   ]
   },
   {
    "id": "al23",
@@ -508,7 +610,11 @@ window.SANGEET = {
      "text": "^सा ^रे ^सा ^ग ^रे ^ग ^रे ^म ^रे"
     }
    ],
-   "media": []
+   "media": [],
+   "takes": [
+    "komal",
+    "shuddha"
+   ]
   },
   {
    "id": "tl_दादरा",

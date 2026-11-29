@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.65.0";   // playing a line cuts its clip on the spot
+  var APP_VERSION = "7.66.0";   // alankar takes are part of the notation, not of the recordings
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1377,6 +1377,11 @@
        now it was inferred later by matching the file name, which is how a लयकारी recording
        turned up on other pages and how a rename could move one. */
     try { entry.page = (l.group === "Raag" && state.raagSect) ? String(state.raagSect) : ""; } catch (e0) {}
+    /* An alankar is practised in komal and in shuddha, and the recording belongs to the
+       take you were looking at when you added it. */
+    try {
+      if (l.group === "Alankar" && /^(komal|shuddha)$/.test(state.raagSect || "")) entry.tr = state.raagSect;
+    } catch (e1) {}
 
     /* A recording added from a page belongs to THAT page. Which part it was filed under used
        to be decided by its file name alone, so an upload called anything other than
@@ -2542,14 +2547,23 @@ var UPLOAD_SEQ = 0;
       var anyMedia = lessonsOf("Alankar").some(function (l) {
         return mediaIdxFor(l, "komal") >= 0 || mediaIdxFor(l, "shuddha") >= 0 || mediaIdxFor(l, "video") >= 0;
       });
-      if (!anyMedia) secs = [{ k: "all", h: "Alankars" }];
+      var anyTakes = lessonsOf("Alankar").some(function (l) { return (l.takes || []).length; });
+      if (!anyMedia && !anyTakes) secs = [{ k: "all", h: "Alankars" }];
+      /* WHICH TAKES A LESSON HAS IS NOT THE SAME QUESTION AS WHICH RECORDINGS IT HAS.
+         Komal and Shuddha are how an alankar is practised, and that is written on the
+         lesson as l.takes. Deriving the headings from the recordings alone emptied the
+         whole tab the moment the recordings were removed. */
+      function hasTake(l, k) {
+        if ((l.takes || []).indexOf(k) >= 0) return true;
+        return mediaIdxFor(l, k) >= 0;
+      }
       var html = "";
       secs.forEach(function (sec) {
         var items = lessonsOf("Alankar")
           .filter(function (l) {
             if (!alankarInScope(l)) return false;
             if (sec.k === "all") return (l.lines || []).length > 0;   // the content itself
-            return mediaIdxFor(l, sec.k) >= 0;
+            return hasTake(l, sec.k);
           })
           .sort(function (a, b) { return alNumber(a) - alNumber(b); });
         if (!items.length) return;

@@ -22,6 +22,10 @@ def out(rows):
 
 
 BODY = """
+  chk('the rail keeps its Komal / Shuddha / Alankar+Taal headings', function () {
+    var h = [].slice.call(document.querySelectorAll('.sk-sec-h')).map(function(x){return x.textContent.trim();}).join(' | ');
+    return (/Komal/.test(h) && /Shuddha/.test(h)) ? true : ('headings were: ' + h); });
+
   chk('the rail lists alankars', function () {
     var n = document.querySelectorAll('.sk-num').length;
     return n > 0 ? true : 'no alankar buttons in the rail'; });
@@ -39,7 +43,7 @@ BODY = """
 
 BODY_OPEN_ALL = """
   var nums = [].slice.call(document.querySelectorAll('.sk-num'));
-  chk('the rail lists every alankar', function () {
+  chk('the rail lists them across the takes', function () {
     return nums.length >= 20 ? true : ('only ' + nums.length + ' listed'); });
   chk('opening one shows its notation', function () {
     if (!nums.length) return 'none to open';
