@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Recordings that only the browser knows about, on a कंठस्थ song, are cleared once.
+"""Recordings that only the browser knows about are cleared once, on every page.
 
-A kanth song is built with media: [] and the repository's media.json is empty, so any
-recording shown on a कंठस्थ page came from this browser's sk_media_edit and points at a
-file that no longer exists. The purge is scoped to kn_* so nothing else is touched.
+The repository holds no recordings at all - media.json is {}, data.js carries no media and
+audio/ has no files - so every recording the app can still show came from this browser's
+sk_media_edit and points at a file that no longer exists. The purge empties the added lists
+once, and leaves renames, order and hidden flags alone.
 """
 import lib
 
@@ -23,27 +24,40 @@ def out(rows):
 
 MEDIA = {
     "kn_mwzhgmsv": {"hidden": [], "renamed": {}, "order": [], "added": [
-        {"aid": "aGhost1", "id": "idGhost1", "kind": "audio", "name": "बोलतो मृदंग 1.mp3"},
+        {"aid": "aGhost1", "id": "idGhost1", "kind": "audio", "name": "bolto mrudung 1.mp3"},
         {"aid": "aGhost2", "id": "idGhost2", "kind": "video", "name": "video 7"}]},
-    "rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
-        {"aid": "aKeep1", "id": "idKeep1", "kind": "audio", "page": "aaroh",
-         "name": "a recording that must be kept.mp3"}]},
+    "rg_bhairavi": {"hidden": [], "renamed": {"aKeep1": "a renamed recording"},
+                    "order": ["aKeep1"], "added": [
+        {"aid": "aKeep1", "id": "idKeep1", "kind": "audio", "page": "mukt",
+         "name": "the mukt aalap recording.mp3"}]},
 }
 
 BODY = """
-  chk('the kanth song\\'s browser-only recordings are gone', function () {
-    var raw = JSON.parse(localStorage.getItem('sk_media_edit') || '{}');
-    return (raw['kn_mwzhgmsv'] === undefined) ? true : JSON.stringify(raw['kn_mwzhgmsv']); });
-  chk('another page\\'s recordings are untouched', function () {
-    var raw = JSON.parse(localStorage.getItem('sk_media_edit') || '{}');
-    var b = raw['rg_bhairavi'];
-    return (b && b.added && b.added.length === 1 && b.added[0].aid === 'aKeep1') ? true : JSON.stringify(b); });
+  function mediaEdit(){ return JSON.parse(localStorage.getItem('sk_media_edit') || '{}'); }
+
+  chk('the kanth song has no browser-only recordings left', function () {
+    var b = mediaEdit()['kn_mwzhgmsv'];
+    return (!b || !b.added || b.added.length === 0) ? true : JSON.stringify(b.added); });
+
+  chk('the raag page\\'s browser-only recording is gone too', function () {
+    var b = mediaEdit()['rg_bhairavi'];
+    return (!b || !b.added || b.added.length === 0) ? true : JSON.stringify(b.added); });
+
+  chk('your rename survives the purge', function () {
+    var b = mediaEdit()['rg_bhairavi'];
+    return (b && b.renamed && b.renamed['aKeep1'] === 'a renamed recording') ? true : JSON.stringify(b); });
+
+  chk('your saved order survives the purge', function () {
+    var b = mediaEdit()['rg_bhairavi'];
+    return (b && b.order && b.order.length === 1 && b.order[0] === 'aKeep1') ? true : JSON.stringify(b); });
+
   chk('the purge leaves a mark, so it never runs twice', function () {
-    return localStorage.getItem('sk_purge_kanth') === '1' ? true : localStorage.getItem('sk_purge_kanth'); });
+    return localStorage.getItem('sk_purge_ghost') === '1' ? true : localStorage.getItem('sk_purge_ghost'); });
+
   chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
-print("=== 31. A KANTH SONG'S BROWSER-ONLY RECORDINGS ARE CLEARED ONCE ===")
-out(lib.run(BODY, sect="aaroh", media=MEDIA))
+print("=== 31. BROWSER-ONLY RECORDINGS ARE CLEARED ONCE, ON EVERY PAGE ===")
+out(lib.run(BODY, sect="aaroh", media=MEDIA, purged=False))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

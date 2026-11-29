@@ -14,6 +14,7 @@ SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_can_edit","%s");'
         'localStorage.setItem("sk_edit_page", "%s");'
         'localStorage.setItem("sk_seen","1");localStorage.setItem("sk_schema","2");'
+        'localStorage.setItem("sk_purge_ghost", "%s");'
         'localStorage.setItem("sk_group","%s");'
         'localStorage.setItem("sk_lesson","%s");'
         'localStorage.setItem("sk_sect","%s");'
@@ -51,7 +52,8 @@ function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R
 </script>
 """
 
-def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000, marks=None, edits=True, media=None):
+def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000,
+        marks=None, edits=True, media=None, purged=True):
     s = io.open(APP, encoding='utf-8').read()
     # the app itself now ships with no offsets; the suite tests against the real ones
     mk = marks if marks is not None else json.load(open(os.path.join(ROOT, 'qa', 'fixture_marks.json'), encoding='utf-8'))
@@ -59,7 +61,9 @@ def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budge
     mc = json.load(open(os.path.join(ROOT, 'manch.json'), encoding='utf-8'))
     me = media if media is not None else {}
     edit_key = (lesson + "|" + (sect or "")) if edit else ""
-    seed = SEED % ('1' if edit else '0', edit_key, group, lesson, sect,
+    # purged=True simulates a browser that has already been through the one-time purge,
+    # which is every browser except the first load of the version that introduced it.
+    seed = SEED % ('1' if edit else '0', edit_key, '1' if purged else '', group, lesson, sect,
                    json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)),
                    json.dumps(json.dumps(me)))
     s = s.replace('<script src="assets/data.js', seed + '<script src="assets/data.js', 1)

@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.58.0";   // ghost कंठस्थ recordings cleared from the browser
+  var APP_VERSION = "7.59.0";   // every browser-only recording cleared, on every page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6055,24 +6055,33 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     } catch (e) {}
     return true;
   }
-  /* ---------- one-time: कंठस्थ recordings that only this browser knows about ----------
-     A kanth song is built with no recordings at all (kanthLesson), and the repo's media.json
-     is empty, so any recording shown on a कंठस्थ page came from this browser's own
-     sk_media_edit and points at a file that no longer exists. They are removed once, here.
-     Scoped to kn_* on purpose: nothing else on any page is touched, and recordings added to
-     a kanth song afterwards are kept, because this only ever runs once. */
-  var PURGE_KANTH = 1;
-  function purgeKanthMedia() {
+  /* ---------- one-time: the recordings that only this browser knows about ----------
+     The repository now holds no recordings at all - media.json is {}, data.js carries no
+     media, and audio/ has no files - so EVERY recording the app can still show came out of
+     this browser's own sk_media_edit and points at a file that no longer exists. They were
+     visible on कंठस्थ and on भैरवी's मुक्त आलाप, each playing 0:00 of nothing.
+
+     This empties the added lists once, on the first load of this version. Renames, the
+     saved order and the hidden flags are left alone - those are your work, not a file
+     reference. A mark is written so it never runs again, so anything added afterwards is
+     kept. */
+  var PURGE_GHOST = 1;
+  function purgeGhostMedia() {
     var done = 0;
-    try { done = +(localStorage.getItem("sk_purge_kanth") || 0); } catch (e) {}
-    if (done >= PURGE_KANTH) return false;
+    try { done = +(localStorage.getItem("sk_purge_ghost") || 0); } catch (e) {}
+    if (done >= PURGE_GHOST) return false;
     var changed = false;
     Object.keys(state.mediaEdit || {}).forEach(function (lid) {
-      if (!/^kn_/.test(lid)) return;
-      delete state.mediaEdit[lid];
-      changed = true;
+      var e = state.mediaEdit[lid];
+      if (!e || typeof e !== "object") return;
+      if (Array.isArray(e.added) && e.added.length) { e.added = []; changed = true; }
+      var empty = (!e.added || !e.added.length) &&
+                  (!e.hidden || !e.hidden.length) &&
+                  (!e.renamed || !Object.keys(e.renamed).length) &&
+                  (!e.order || !e.order.length);
+      if (empty) { delete state.mediaEdit[lid]; changed = true; }
     });
-    try { localStorage.setItem("sk_purge_kanth", String(PURGE_KANTH)); } catch (e) {}
+    try { localStorage.setItem("sk_purge_ghost", String(PURGE_GHOST)); } catch (e) {}
     if (changed) { try { mediaEditSave(); } catch (e) {} }
     return changed;
   }
@@ -7487,7 +7496,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   manchLoad();
   photoLoad();
   mediaEditLoad();
-  try { purgeKanthMedia(); } catch (e) {}
+  try { purgeGhostMedia(); } catch (e) {}
   try { tidyJunkEdits(); } catch (e) {}
   try { tidyMarks(); } catch (e) {}
   try { applySchema(); } catch (e) {}
