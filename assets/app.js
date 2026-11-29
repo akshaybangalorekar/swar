@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.68.0";   // the rail stays put and scrolls inside itself
+  var APP_VERSION = "7.69.0";   // a stop sign sets where a line ends
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4346,6 +4346,13 @@ var UPLOAD_SEQ = 0;
         mb.title = "Set this line's start at the current position";
         mb.onclick = function () { markLine(li); };
         ctl.appendChild(mb);
+        /* the stop sign: where this line ENDS. Clock at the start, stop at the end, both
+           taken from wherever the recording is playing. */
+        var sb = document.createElement("button");
+        sb.className = "ln-btn mark stopmark"; sb.type = "button"; sb.innerHTML = "\u25a0";
+        sb.title = "Set where this line ends, at the current position";
+        sb.onclick = function () { markEnd(li); };
+        ctl.appendChild(sb);
       }
       /* A bandish part keeps its own row of four under the heading, so this lone sun is not
          needed there - it was the only one of the line's buttons that showed, and it sat on
@@ -6391,12 +6398,51 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var m = (l && l.media && l.media[i]) || null;
     return m ? String(m.name || m.cls || "") : "";
   }
+  /* ---------- where a line ENDS ----------
+     The clock marks a line's start; this marks its end, from the same playhead. That makes
+     a line's span something you decide rather than something guessed from the next line -
+     which is what keeps one line's offset from moving when its neighbour is retimed. */
+  function markEnd(li) {
+    if (!state.audio) { mkMsg("Press play first, then stop where this line ends."); return; }
+    var l = lesson(state.lessonId);
+    var pick = l ? trackForLine(l, li) : null;
+    if (!pick) { mkMsg("This line has no recording to take an end from."); return; }
+    var aid = String(pick.t);
+    var store = localStoreFor(aid, l.id);
+    var e = store[li], ts = takesOf(e);
+    if (!ts || !ts.length) {
+      mkMsg("Set this line's start first \u2014 press the clock \u2014 then set its end.");
+      return;
+    }
+    var t = +state.audio.currentTime.toFixed(2);
+    var start = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)].t;
+    if (t <= start + 0.05) {
+      mkMsg("The end has to come after the start (" + fmtTime(start) + ").");
+      return;
+    }
+    /* the old clip covered a different span, so it is no longer the clip for this line */
+    setTakeEndClip(store, li, t, "");
+    saveAllLocal();
+    renderNotation(l);
+    updateMarksMsg();
+    schedulePush();
+    mkMsg("This line ends at " + fmtTime(t) + ".");
+  }
+
   function markLine(li) {
     if (!state.audio) return;
     delete state.cleared[state.lessonId];
     var _l = lesson(state.lessonId);
     var _store = localSegs();
     writeTake(_store, li, +state.audio.currentTime.toFixed(2));
+    try {
+      /* the span just changed, so a clip cut for the old span is no longer this line */
+      var _e = _store[li], _ts = takesOf(_e);
+      if (_ts && _ts.length) {
+        var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
+        if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
+      }
+    } catch (e) {}
     _store[li].of = mediaNameOf(_l, state.mediaIdx);
     saveAllLocal();
     renderNotation(lesson(state.lessonId));

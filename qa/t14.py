@@ -55,6 +55,31 @@ BODY = """
     var t = (document.querySelector('.ln-time') || {}).textContent || '';
     return t.indexOf('0:04') === 0 ? true : ('after a redraw the row reads: ' + t); });
 
+  chk('a stop sign sits beside the clock', function () {
+    return document.querySelectorAll('.ln-btn.mark.stopmark').length > 0 ? true : 'no stop button'; });
+
+  chk('pressing stop at 6 seconds sets where the line ends', function () {
+    var a = audioEl();
+    var st = document.querySelectorAll('.ln-btn.mark.stopmark')[0];
+    if (!a || !st) return 'nothing to press';
+    a.currentTime = 6;
+    st.click();
+    var t = (document.querySelector('.ln-time') || {}).textContent || '';
+    return t.indexOf('0:04') === 0 && t.indexOf('0:06') > 0 ? true : ('the row reads: ' + t); });
+
+  chk('the end is stored on the line itself', function () {
+    var raw = localStorage.getItem('sk_seg_rg_bhairavi') || '{}';
+    return /"end":6|"end":6\.0/.test(raw) || ('stored: ' + raw.slice(0, 200)); });
+
+  chk('an end before the start is refused', function () {
+    var a = audioEl();
+    var st = document.querySelectorAll('.ln-btn.mark.stopmark')[0];
+    if (!a || !st) return 'nothing to press';
+    a.currentTime = 1;
+    st.click();
+    var t = (document.querySelector('.ln-time') || {}).textContent || '';
+    return t.indexOf('0:06') > 0 ? true : ('the end moved to: ' + t); });
+
   chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
