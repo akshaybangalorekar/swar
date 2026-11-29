@@ -7,7 +7,7 @@ P=F=0
 L = run(r"""
 chk('aaroh page heading names the raag', function(){ return /भैरवी/.test(txt('.sk-h1')) || txt('.sk-h1'); });
 chk('aaroh draws swar', function(){ return n('.sk-sw')>0 || 'none'; });
-chk('aaroh has the media panel', function(){ return has('.mm-sec'); });
+chk('aaroh offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink'); });
 chk('aaroh shows the taal bar? (no - sung lines, not a grid)', function(){ return !has('.sk-taalbar'); });
 chk('aaroh line play buttons present', function(){ return n('.ln-btn.playb')>0 || 'none'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
@@ -17,7 +17,7 @@ a,b=report("5. RAAG — आरोह", L); P+=a; F+=b
 L = run(r"""
 chk('mukt page draws swar', function(){ return n('.sk-sw')>0 || 'none'; });
 chk('mukt page has no taal bar', function(){ return !has('.sk-taalbar'); });
-chk('mukt page has the media panel', function(){ return has('.mm-sec'); });
+chk('mukt page offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink'); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, sect="mukt")
 a,b=report("6. RAAG — मुक्त आलाप", L); P+=a; F+=b
@@ -34,7 +34,7 @@ chk('tana grid cells match its matras', function(){
   var sizes=$$('.bnd-row .bnd-lane').map(function(l){return l.querySelectorAll('.bnd-cell').length;});
   var u=[...new Set(sizes)];
   return (u.length===1 && u[0]===want) || ('want '+want+' got '+JSON.stringify(u)); });
-chk('tana page has the media panel', function(){ return has('.mm-sec'); });
+chk('tana page offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink'); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, sect="tana")
 a,b=report("7. RAAG — तान", L); P+=a; F+=b
@@ -56,7 +56,7 @@ a,b=report("8. BANDISH INDEX", L); P+=a; F+=b
 L = run(r"""
 chk('sub page heading names raag and bandish', function(){ var h=txt('.sk-h1'); return /भैरवी/.test(h) && /:/.test(h) || h; });
 chk('sub page has a taal bar', function(){ return has('.sk-taalbar'); });
-chk('sub page has the media panel', function(){ return has('.mm-sec'); });
+chk('sub page offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink'); });
 chk('sub page has two grids (sthai + antara)', function(){ expandAll(); return n('.bnd')===2 || 'grids='+n('.bnd'); });
 chk('changing taal to दादरा reshapes both grids', function(){
   var sel=$('#pageTaal'); if(!sel) return 'no selector';

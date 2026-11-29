@@ -34,10 +34,10 @@ a,b = report("2. TAB SWITCHING", L); P+=a; F+=b
 L = run(r"""
 chk('alankar page has a heading', function(){ return txt('.sk-h1').length>0 || 'no heading'; });
 chk('alankar notation renders swar', function(){ var c=n('.sk-sw'); return c>0 || 'no swar drawn'; });
-chk('alankar has the media panel', function(){ return has('.mm-sec') || 'no panel'; });
+chk('alankar offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink') || 'no add controls'; });
 chk('alankar has a link field', function(){ return has('.mm-in[type=url]') || 'no link field'; });
-chk('alankar upload accepts several files', function(){ var f=$('.mm-file'); return (f && f.multiple===true) || 'multiple='+(f&&f.multiple); });
-chk('alankar upload is audio only', function(){ var f=$('.mm-file'); return (f && /audio/.test(f.accept)) || 'accept='+(f&&f.accept); });
+chk('alankar upload accepts several files', function(){ var f=$('#mtabFile'); return (f && f.multiple===true) || 'multiple='+(f&&f.multiple); });
+chk('alankar upload is audio only', function(){ var f=$('#mtabFile'); return (f && /audio/.test(f.accept)) || 'accept='+(f&&f.accept); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, group="Alankar", lesson="al1", sect="komal")
 a,b = report("3. ALANKAR PAGE", L); P+=a; F+=b
@@ -52,7 +52,7 @@ chk('taal grid cells match its matras', function(){
   var sizes=$$('.tl-row.tl-nums').map(function(l){return l.querySelectorAll('.tl-cell').length;});
   var u=[...new Set(sizes)];
   return (u.length===1 && u[0]===want) || ('want '+want+' got '+JSON.stringify(u)); });
-chk('taal page has the media panel', function(){ return has('.mm-sec') || 'no panel'; });
+chk('taal page offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink') || 'no add controls'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, group="Taal", lesson="tl_दादरा", sect="")
 a,b = report("4. TAAL PAGE", L); P+=a; F+=b

@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.69.0";   // a stop sign sets where a line ends
+  var APP_VERSION = "7.70.0";   // the recording tabs carry rename and remove
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1492,25 +1492,7 @@
      a browser refuses to load Drive audio because of the cross-origin policy Drive sends, so
      a Drive link looks fine and plays nothing. Say which it is rather than leaving a silent
      player. Videos are different - they go through Drive's iframe, which does work. */
-  function mediaPlayStatus(m, el) {
-    if (!m) return;
-    if (m.kind === "video") { el.textContent = "plays in Drive\u2019s player"; el.className = "mm-state ok"; return; }
-    /* Ask the same question the player asks. This used to look only in audio/<id>.mp3, so a
-       recording added as a LINK - which plays perfectly well - was reported as unplayable. */
-    var probe = (typeof audioSources === "function" ? audioSources(m)[0] : "audio/" + encodeURIComponent(m.id) + ".mp3");
-    el.textContent = "checking\u2026"; el.className = "mm-state";
-    fetch(probe, { method: "HEAD", cache: "no-store" }).then(function (r) {
-      if (r && r.ok) { el.textContent = "plays here"; el.className = "mm-state ok"; return; }
-      el.textContent = "cannot play \u2014 the file is not in the app\u2019s audio folder";
-      el.className = "mm-state bad";
-      el.title = "A browser will not load audio from Google Drive, so this file has to live in " +
-                 "the app's own audio folder as audio/" + m.id + ".mp3. Until then it cannot play " +
-                 "and its timings cannot be set.";
-    }).catch(function () {
-      el.textContent = "cannot play \u2014 the file is not in the app\u2019s audio folder";
-      el.className = "mm-state bad";
-    });
-  }
+
 
 
   /* --------------------------------------------------------------------------
@@ -1644,171 +1626,19 @@ var UPLOAD_SEQ = 0;
   }
 
   /* the panel itself, editing only */
-  function appendMediaManager(l) {
-    if (!editingNow()) return;
-    var st = $("#stage"); if (!st) return;
-    var d = document.createElement("details");
-    d.className = "mm-sec";
-    var sm = document.createElement("summary");
-    sm.className = "mm-sum";
-    var pageAll = 0, pageVis = 0;
-    pageMediaAll(l).forEach(function (i) {
-      var m = (l.media || [])[i]; if (!m) return;
-      pageAll++; if (!m.hidden) pageVis++;
-    });
-    sm.textContent = "\ud83c\udfa7 Recordings on this page \u2014 " + pageVis + " of " + pageAll;
-    d.appendChild(sm);
-    var body = document.createElement("div");
-    body.className = "mm-body";
-
-    /* only the recordings that belong to this page - a bandish page lists its own, not
-       every recording the raag owns */
-    var idxList = pageMediaAll(l);
-    idxList.forEach(function (i) {
-      var m = (l.media || [])[i];
-      if (!m) return;
-      var row = document.createElement("div");
-      row.className = "mm-row" + (m.hidden ? " off" : "");
-      var kind = document.createElement("span");
-      kind.className = "mm-kind";
-      kind.textContent = m.kind === "video" ? "\ud83c\udfac" : "\ud83c\udfa7";
-      row.appendChild(kind);
-      /* THE NAME IS THE RENAME CONTROL. There was a pen button beside it that did the same
-         thing, which is one control too many on a row that already has up, down and remove.
-         Click the name, type, Enter. Renaming changes what the app calls it; the file in
-         Drive or YouTube keeps its own name. */
-      var nm = document.createElement("span");
-      nm.className = "mm-name";
-      nm.textContent = m.name || m.id;
-      nm.title = "Click to rename this recording in the app";
-      nm.onclick = function () {
-        var inp = document.createElement("input");
-        inp.className = "mm-in mm-rename"; inp.type = "text";
-        inp.value = m.name || m.id;
-        row.replaceChild(inp, nm);
-        inp.onkeydown = function (ev) {
-          if (ev.key === "Enter") { ev.preventDefault(); renameMedia(l, m.id, inp.value); }
-          if (ev.key === "Escape") { renderStage(l); }
-        };
-        inp.onblur = function () {
-          /* clicking away keeps what was typed rather than throwing it away */
-          if (inp.parentNode) renameMedia(l, m.id, inp.value);
-        };
-        setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
-      };
-      row.appendChild(nm);
-      /* up / down — the order is yours to set, and the offsets follow their recordings */
-      var up = document.createElement("button");
-      up.type = "button"; up.className = "sk-btn mm-btn mm-mv"; up.textContent = "\u2191";
-      up.title = "Move this recording up";
-      up.disabled = (i <= 0);
-      up.onclick = function () { moveMedia(l, i, -1); };
-      row.appendChild(up);
-      var dn = document.createElement("button");
-      dn.type = "button"; dn.className = "sk-btn mm-btn mm-mv"; dn.textContent = "\u2193";
-      dn.title = "Move this recording down";
-      dn.disabled = (i >= (l.media || []).length - 1);
-      dn.onclick = function () { moveMedia(l, i, 1); };
-      row.appendChild(dn);
-
-      /* and whether it can play at all */
-      var st = document.createElement("span");
-      st.className = "mm-state";
-      row.appendChild(st);
-      setTimeout(function () { try { mediaPlayStatus(m, st); } catch (e) {} }, 60);
-
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "sk-btn mm-btn mm-rm";
-      if (m.hidden) {
-        b.textContent = "Bring back";
-        b.className = "sk-btn mm-btn";
-        b.onclick = function () { unhideMedia(l, i); };
-      } else {
-        b.textContent = "\u2715";
-        b.title = "Remove this recording from the page";
-        b.onclick = function () {
-          askConfirm("Remove this recording from the page?\n\n" + (m.name || m.id) +
-                     "\n\nThe file itself is not deleted, and Revert puts it back.",
-            function () { hideMedia(l, i, m.name); });
-        };
-      }
-      row.appendChild(b);
-      body.appendChild(row);
-    });
-
-    if (!idxList.length) {
-      var none = document.createElement("div");
-      none.className = "sk-dim mm-note";
-      none.textContent = "No recordings on this page yet. Add one below.";
-      body.appendChild(none);
-    }
-
-    if (state.raagSect === "bandish") {
-      var nidx = document.createElement("div");
-      nidx.className = "sk-dim mm-note";
-      nidx.textContent = "The bandish index holds no recordings of its own \u2014 open a bandish to see and add its recordings.";
-      body.appendChild(nidx);
-      d.appendChild(body); st.appendChild(d);
-      return;
-    }
-    /* choose a file from this device - the route that actually works for audio */
-    var upRow = document.createElement("div");
-    upRow.className = "mm-add mm-up";
-      var fileIn = document.createElement("input");
-      /* Audio only, and several at a time. A video is a LINK, not an upload - it plays in
-         Drive's or YouTube's own player. */
-      fileIn.type = "file"; fileIn.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.flac";
-      fileIn.multiple = true;
-      fileIn.className = "mm-file";
-      var upStatus = document.createElement("span");
-      upStatus.className = "mm-state";
-      upStatus.textContent = "choose one or more audio files to put them in the app";
-      fileIn.onchange = function () {
-        var fs = fileIn.files;
-        if (!fs || !fs.length) return;
-        uploadRecordings(l, fs, upStatus, function (added) {
-          fileIn.value = "";
-          if (added > 0) setTimeout(function () { renderStage(l); }, 1200);
-        });
-      };
-    upRow.appendChild(fileIn);
-    upRow.appendChild(upStatus);
-    body.appendChild(upRow);
-
-    var addRow = document.createElement("div");
-    addRow.className = "mm-add";
-    var inp = document.createElement("input");
-    inp.className = "mm-in"; inp.type = "url";
-    inp.placeholder = "Paste a video or mp3 link";
-    /* Two buttons, not a dropdown: a link is either an audio recording or a video, and
-       saying which one with a button means the choice is never a silent guess. */
-    function addAs(kind) {
-      var v = (inp.value || "").trim();
-      if (!v) { mkMsg("Paste a link first."); return; }
-      if (addMediaTo(l, kind, v, "")) inp.value = "";
-    }
-    var bA = document.createElement("button");
-    bA.type = "button"; bA.className = "sk-btn mm-go"; bA.textContent = "Add audio";
-    bA.onclick = function () { addAs("audio"); };
-    var bV = document.createElement("button");
-    bV.type = "button"; bV.className = "sk-btn mm-go ghost"; bV.textContent = "Add video";
-    bV.onclick = function () { addAs("video"); };
-    inp.oninput = function () { where.textContent = mnWhereLine(); };
-    var where = document.createElement("div");
-    where.className = "sk-dim mm-note";
-    where.textContent = mnWhereLine();
-    addRow.appendChild(inp); addRow.appendChild(bA); addRow.appendChild(bV);
-    body.appendChild(addRow);
-    body.appendChild(where);
-
-    var note = document.createElement("div");
-    note.className = "sk-dim mm-note";
-    note.textContent = "Removing a recording does not delete the file. Timings are kept, so bringing it back restores them too.";
-    body.appendChild(note);
-
-    d.appendChild(body);
-    st.appendChild(d);
+  /* The single place a recording is added: choose a file, or paste a link. It sits with the
+     tabs, because the tabs are where the recordings are. */
+  function mediaAddRow(l) {
+    return '<div class="mtab-add">' +
+      '<label class="sk-btn ghost mtab-upload" title="Upload one or more audio files from this device">Upload audio' +
+        '<input type="file" id="mtabFile" class="mtab-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple></label>' +
+      '<input type="url" id="mtabLink" class="mm-in" placeholder="Paste a video or mp3 link">' +
+      '<button class="sk-btn" id="mtabAudio" type="button">Add audio</button>' +
+      '<button class="sk-btn ghost" id="mtabVideo" type="button">Add video</button>' +
+      '<span class="mm-state" id="mtabNote"></span>' +
+    '</div>';
   }
+
 
   /* ==========================================================================
      EXPORT A RAAG - every page of it in one document, for print or PDF.
@@ -3573,11 +3403,24 @@ var UPLOAD_SEQ = 0;
         var seg = nm.split(" - ");
         if (seg.length > 2) nm = seg.slice(2).join(" - ");          /* past the raag and the singer */
         nm = esc(nm);
-        if (m.missing) return '<button class="sk-mtab miss' + (i === state.mediaIdx ? " on" : "") + '" data-i="' + i + '">' + ico("audio") + " " + nm + ' <b class="sk-mtag">no mp3</b></button>';
-        return '<button class="sk-mtab' + (i === state.mediaIdx ? " on" : "") + '" data-i="' + i + '">' +
-          (m.kind === "video" ? ico("video") + " " : ico("audio") + " ") + nm + "</button>";
+        /* THE TAB IS THE RECORDING'S CONTROL. Clicking it plays that recording; clicking its
+           NAME renames it for the app; the x on it takes it off the page. There used to be a
+           separate panel at the foot of the page listing the same recordings and offering the
+           same three things, which is one list too many. */
+        var body = (m.kind === "video" ? ico("video") + " " : ico("audio") + " ") +
+                   '<span class="mtab-name" data-i="' + i + '" title="' +
+                   (state.canEdit ? "Click to rename this recording in the app" : esc(m.name || "")) + '">' + nm + "</span>" +
+                   (m.missing ? ' <b class="sk-mtag">no mp3</b>' : "");
+        return '<span class="sk-mtabwrap' + (i === state.mediaIdx ? " on" : "") + '">' +
+                 '<button class="sk-mtab' + (m.missing ? " miss" : "") + (i === state.mediaIdx ? " on" : "") +
+                 '" data-i="' + i + '" type="button">' + body + "</button>" +
+                 (state.canEdit ? '<button class="mtab-x" data-i="' + i + '" type="button" title="Take this recording off the page">\u2715</button>' : "") +
+               "</span>";
       }).join("") + "</div>";
     }
+    /* adding a recording lives here, with the tabs, in edit mode only */
+    if (state.canEdit && state.raagSect !== "bandish") html += mediaAddRow(l);
+
     /* The बंदिश page is an index: it gets no player at all, not even an empty one. */
     if (state.raagSect !== "bandish") {
       html += '<div class="sk-player' + (curVideo ? " vidstick" : "") + '" id="player"></div>';
@@ -3618,12 +3461,62 @@ var UPLOAD_SEQ = 0;
       b.onclick = function () { state.mediaIdx = +b.dataset.i; renderList(); renderStage(l); };
     });
 
+    /* clicking a tab's NAME renames it, without also selecting it */
+    Array.prototype.forEach.call(s.querySelectorAll(".mtab-name"), function (nmEl) {
+      nmEl.onclick = function (ev) {
+        ev.stopPropagation();
+        if (!state.canEdit) return;
+        var mi = +nmEl.dataset.i, mm = l.media[mi];
+        if (!mm) return;
+        var inp = document.createElement("input");
+        inp.className = "mm-in mtab-rename"; inp.type = "text";
+        inp.value = mm.name || mm.id;
+        nmEl.parentNode.replaceChild(inp, nmEl);
+        var key = (typeof aidOf === "function" && aidOf(mm)) ? aidOf(mm) : mm.id;
+        inp.onkeydown = function (e2) {
+          if (e2.key === "Enter") { e2.preventDefault(); renameMedia(l, key, inp.value); }
+          if (e2.key === "Escape") renderStage(l);
+        };
+        inp.onblur = function () { if (inp.parentNode) renameMedia(l, key, inp.value); };
+        setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
+      };
+    });
+
+    /* the x on a tab takes that recording off the page */
+    Array.prototype.forEach.call(s.querySelectorAll(".mtab-x"), function (xb) {
+      xb.onclick = function (ev) {
+        ev.stopPropagation();
+        var xi = +xb.dataset.i, xm = l.media[xi];
+        if (!xm) return;
+        askConfirm("Take this recording off the page?\n\n" + (xm.name || xm.id) +
+          "\n\nThe file itself is not deleted, and Revert puts it back.",
+          function () { hideMedia(l, xi, xm.name); });
+      };
+    });
+
+    /* and the one place a recording is added */
+    var mf = $("#mtabFile");
+    if (mf) mf.onchange = function () {
+      var fs = mf.files; if (!fs || !fs.length) return;
+      uploadRecordings(l, fs, $("#mtabNote"), function (added) {
+        if (added > 0) setTimeout(function () { renderStage(l); }, 1200);
+      });
+    };
+    var mlink = $("#mtabLink");
+    function addFromLink(kind) {
+      var v = (mlink && mlink.value || "").trim();
+      if (!v) { mkMsg("Paste a link first."); return; }
+      if (addMediaTo(l, kind, v, "")) { mlink.value = ""; renderStage(l); }
+    }
+    var ma = $("#mtabAudio"); if (ma) ma.onclick = function () { addFromLink("audio"); };
+    var mv = $("#mtabVideo"); if (mv) mv.onclick = function () { addFromLink("video"); };
+
     /* The बंदिश page is an index of bandishes: no lines to play and no recording of its own,
        so no player and no recordings panel - only the list, the add button and the photo. */
     var isIndex = (state.raagSect === "bandish");
     if (!isIndex) renderPlayer(l);
     try { appendPhotoSection(l); } catch (e) {}
-    if (!isIndex) { try { appendMediaManager(l); } catch (e) {} }
+    /* the recordings panel at the foot of the page is gone: the tabs above do its job */
     if (l.lines && l.lines.length && secHasLines) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
     /* each line carries its own ✎, so there is no page-level one */
     var ubtn = $("#btnUndo");

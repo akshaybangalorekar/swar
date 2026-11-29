@@ -2024,3 +2024,21 @@ body::before, body::after { background: none !important; }
 .sk-editsw input:checked + .sk-editsw-t{background:var(--saffron)}
 .sk-editsw input:checked + .sk-editsw-t::after{transform:translateX(17px)}
 .sk-editsw input:focus-visible + .sk-editsw-t{outline:2px solid var(--saffron); outline-offset:3px}
+
+/* THE RECORDING TABS carry the controls now: the tab selects, its name renames, its x
+   removes. The add row sits under them. */
+.sk-mtabwrap{display:inline-flex; align-items:center; gap:2px}
+.sk-mtabwrap .sk-mtab{border-radius:999px 4px 4px 999px}
+.mtab-name{cursor:text}
+.sk-mtabwrap:not(.on) .mtab-name{color:inherit}
+.mtab-x{
+  border:1px solid var(--line); background:var(--panel2); color:var(--dim);
+  border-radius:4px 999px 999px 4px; cursor:pointer; font:inherit; font-size:12px;
+  padding:0 8px; align-self:stretch; min-width:26px; line-height:1;
+}
+.mtab-x:hover{background:var(--danger, #b4413a); border-color:var(--danger, #b4413a); color:#fff}
+.mtab-rename{min-width:150px; font-size:13px}
+.mtab-add{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 2px}
+.mtab-add .mtab-upload{cursor:pointer; display:inline-flex; align-items:center}
+.mtab-add .mtab-file{display:none}
+.mtab-add .mm-in{flex:1 1 200px; min-width:150px}
