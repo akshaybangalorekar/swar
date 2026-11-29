@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.57.0";   // the repository is cleaned of everything that is not the app
+  var APP_VERSION = "7.58.0";   // ghost कंठस्थ recordings cleared from the browser
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6055,6 +6055,27 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     } catch (e) {}
     return true;
   }
+  /* ---------- one-time: कंठस्थ recordings that only this browser knows about ----------
+     A kanth song is built with no recordings at all (kanthLesson), and the repo's media.json
+     is empty, so any recording shown on a कंठस्थ page came from this browser's own
+     sk_media_edit and points at a file that no longer exists. They are removed once, here.
+     Scoped to kn_* on purpose: nothing else on any page is touched, and recordings added to
+     a kanth song afterwards are kept, because this only ever runs once. */
+  var PURGE_KANTH = 1;
+  function purgeKanthMedia() {
+    var done = 0;
+    try { done = +(localStorage.getItem("sk_purge_kanth") || 0); } catch (e) {}
+    if (done >= PURGE_KANTH) return false;
+    var changed = false;
+    Object.keys(state.mediaEdit || {}).forEach(function (lid) {
+      if (!/^kn_/.test(lid)) return;
+      delete state.mediaEdit[lid];
+      changed = true;
+    });
+    try { localStorage.setItem("sk_purge_kanth", String(PURGE_KANTH)); } catch (e) {}
+    if (changed) { try { mediaEditSave(); } catch (e) {} }
+    return changed;
+  }
   function loadAllLocal() {
     try {
       Object.keys(localStorage).forEach(function (kk) {
@@ -7466,6 +7487,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   manchLoad();
   photoLoad();
   mediaEditLoad();
+  try { purgeKanthMedia(); } catch (e) {}
   try { tidyJunkEdits(); } catch (e) {}
   try { tidyMarks(); } catch (e) {}
   try { applySchema(); } catch (e) {}
