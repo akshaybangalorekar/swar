@@ -133,14 +133,14 @@ a,b=report("22c. TAB AND PAGE MATCH — ताल", L); P+=a; F+=b
 # ---------- 22d. unsaved text ----------
 L = run(r"""
 expandAll();
-chk('Save starts in its normal colour', function(){
-  var b=document.querySelector('.ed-btn');
-  return (b && !b.classList.contains('dirty')) || (b&&b.className); });
-chk('typing turns the Save button gold', function(){
-  var ta=document.querySelector('textarea.ed-ta'), b=document.querySelector('.ed-btn');
-  if(!ta||!b) return 'no field';
+chk('a field starts unmarked', function(){
+  var ta=document.querySelector('textarea.ed-ta');
+  return (ta && !ta.classList.contains('dirty')) || 'no field or already marked'; });
+chk('typing marks the field as unsaved', function(){
+  var ta=document.querySelector('textarea.ed-ta');
+  if(!ta) return 'no field';
   ta.value = ta.value + ' re'; ta.dispatchEvent(new Event('input'));
-  return b.classList.contains('dirty') || b.className; });
+  return ta.classList.contains('dirty') || ta.className; });
 chk('the typed text survives a re-render', function(){
   var ta=document.querySelector('textarea.ed-ta');
   var want = ta.value;

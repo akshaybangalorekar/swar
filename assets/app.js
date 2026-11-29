@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.61.0";   // leaving edit mode saves everything and pushes it
+  var APP_VERSION = "7.62.0";   // no Save buttons, separate Add audio / Add video, push report
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1773,35 +1773,27 @@ var UPLOAD_SEQ = 0;
 
     var addRow = document.createElement("div");
     addRow.className = "mm-add";
-    var sel = document.createElement("select");
-    sel.className = "mm-sel";
-    /* Audio first, because a Drive link carries no extension to read the kind from, and a
-       practice recording added for its timings is usually audio. The button then says which
-       it will be, so the choice can never be a silent guess. */
-    sel.innerHTML = '<option value="audio">\ud83c\udfa7 Audio</option><option value="video">\ud83c\udfac Video</option>';
     var inp = document.createElement("input");
     inp.className = "mm-in"; inp.type = "url";
     inp.placeholder = "Paste a video or mp3 link";
-    var go = document.createElement("button");
-    go.type = "button"; go.className = "sk-btn mm-go"; go.textContent = "Add";
-    go.onclick = function () {
-      if (!(inp.value || "").trim()) { mkMsg("Paste a link first."); return; }
-      var k = mnKindOf(inp.value) || sel.value;
-      if (addMediaTo(l, k, inp.value, "")) inp.value = "";
-    };
-    function syncGo() { go.textContent = sel.value === "video" ? "Add as video" : "Add as audio"; }
-    sel.onchange = syncGo;
-    inp.oninput = function () {
-      var k = mnKindOf(inp.value);
-      if (k) sel.value = k;
-      syncGo();
-      where.textContent = mnWhereLine();
-    };
-    syncGo();
+    /* Two buttons, not a dropdown: a link is either an audio recording or a video, and
+       saying which one with a button means the choice is never a silent guess. */
+    function addAs(kind) {
+      var v = (inp.value || "").trim();
+      if (!v) { mkMsg("Paste a link first."); return; }
+      if (addMediaTo(l, kind, v, "")) inp.value = "";
+    }
+    var bA = document.createElement("button");
+    bA.type = "button"; bA.className = "sk-btn mm-go"; bA.textContent = "Add audio";
+    bA.onclick = function () { addAs("audio"); };
+    var bV = document.createElement("button");
+    bV.type = "button"; bV.className = "sk-btn mm-go ghost"; bV.textContent = "Add video";
+    bV.onclick = function () { addAs("video"); };
+    inp.oninput = function () { where.textContent = mnWhereLine(); };
     var where = document.createElement("div");
     where.className = "sk-dim mm-note";
     where.textContent = mnWhereLine();
-    addRow.appendChild(sel); addRow.appendChild(inp); addRow.appendChild(go);
+    addRow.appendChild(inp); addRow.appendChild(bA); addRow.appendChild(bV);
     body.appendChild(addRow);
     body.appendChild(where);
 
@@ -5604,8 +5596,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   function unsavedCount() { return Object.keys(DRAFTS).length; }
   function editorOf(ta) { return (ta && ta.closest) ? ta.closest(".ed") : null; }
   function saveBtnOf(ta) { var ed = editorOf(ta); return ed ? ed.querySelector(".ed-btn") : null; }
-  function markDirty(ta) { var b = saveBtnOf(ta); if (b) b.classList.add("dirty"); }
-  function clearDirty(ta) { var b = saveBtnOf(ta); if (b) b.classList.remove("dirty"); }
+  /* The field itself carries the mark. There are no Save buttons any more - leaving edit
+     mode saves the page - so "this has text that is not saved yet" has to live on the
+     textarea, or closing edit would have nothing to find. */
+  function markDirty(ta) { if (ta) ta.classList.add("dirty"); }
+  function clearDirty(ta) { if (ta) ta.classList.remove("dirty"); }
   
   var lastTa = null;
   function trackTa(ta) {
@@ -5818,13 +5813,18 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     trackTa(ta);
     d.appendChild(ta);
     var bar = document.createElement("div"); bar.className = "ed-bar";
-    var sv = document.createElement("button"); sv.className = "ed-btn"; sv.type = "button"; sv.textContent = "Save";
-      sv.setAttribute("data-ekey", editKeyFor(l, li));
-    if (dv !== null) sv.classList.add("dirty");
-    sv.onclick = function () { draftClear(dk); clearDirty(ta); flashSaved(l, sv, editKeyFor(l, li), { t: ta.value }); };
+    /* No Save button: leaving edit mode saves the page, so a second way to save would only
+       be a way to forget. The commit is kept on the field so closing edit runs exactly the
+       code the button used to run. */
+    function commitLine() {
+      draftClear(dk); clearDirty(ta);
+      flashSaved(l, null, editKeyFor(l, li), { t: ta.value });
+    }
+    ta._commit = commitLine;
+    if (dv !== null) ta.classList.add("dirty");
     var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
     rs.onclick = function () { draftClear(dk); setLineEdit(l.id, editKeyFor(l, li), null); renderNotation(l); };
-    bar.appendChild(sv); bar.appendChild(rs);
+    bar.appendChild(rs);
     if (l.lines[li] && l.lines[li].added) {
       var rm = document.createElement("button");
       rm.className = "ed-btn ghost"; rm.type = "button"; rm.textContent = "Remove this line";
@@ -5897,10 +5897,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     d.appendChild(sw.wrap); d.appendChild(ly.wrap);
 
     var bar = document.createElement("div"); bar.className = "ed-bar";
-    var sv = document.createElement("button"); sv.className = "ed-btn"; sv.type = "button"; sv.textContent = "Save";
-      sv.setAttribute("data-ekey", editKeyFor(l, li));
-    if (draftGet(draftKey(l, li, "swar")) !== null || draftGet(draftKey(l, li, "bol")) !== null) sv.classList.add("dirty");
-    sv.onclick = function () {
+    function commitGrid() {
       draftClear(draftKey(l, li, "swar")); draftClear(draftKey(l, li, "bol"));
       clearDirty(sw.ta); clearDirty(ly.ta);
       var swL = sw.ta.value.split("\n"), lyL = ly.ta.value.split("\n");
@@ -5914,16 +5911,20 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       }
       var curBd = ((state.edits[l.id] || {})[li] || {}).bd || {};
       var lineBd = line.bandish || {};
-      flashSaved(l, sv, li, { b: b, bd: {
+      flashSaved(l, null, li, { b: b, bd: {
         taal: curBd.taal || lineBd.taal,
         matras: curBd.matras || lineBd.matras,
         vibhag: curBd.vibhag || lineBd.vibhag,
         rows: n
       } }, ["b"]);
-    };
+    }
+    /* both boxes commit together - one bandish row, one save */
+    sw.ta._commit = commitGrid; ly.ta._commit = commitGrid;
+    if (draftGet(draftKey(l, li, "swar")) !== null) sw.ta.classList.add("dirty");
+    if (draftGet(draftKey(l, li, "bol")) !== null) ly.ta.classList.add("dirty");
     var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
     rs.onclick = function () { setLineEdit(l.id, li, null); renderNotation(l); };
-    bar.appendChild(sv); bar.appendChild(rs);
+    bar.appendChild(rs);
     bar.appendChild(markHelp("\u0938\u094d\u0935\u0930 = the swar line, \u092c\u094b\u0932 = the words. " +
       "Each line of the bandish is one line in the box, and each matra is one word \u2014 a lone - leaves it empty. " +
       "<b>Press Enter for another line.</b> \u2715 on a row takes that line out. " +
@@ -6060,36 +6061,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     } catch (e) {}
     return true;
   }
-  /* ---------- one-time: the recordings that only this browser knows about ----------
-     The repository now holds no recordings at all - media.json is {}, data.js carries no
-     media, and audio/ has no files - so EVERY recording the app can still show came out of
-     this browser's own sk_media_edit and points at a file that no longer exists. They were
-     visible on कंठस्थ and on भैरवी's मुक्त आलाप, each playing 0:00 of nothing.
-
-     This empties the added lists once, on the first load of this version. Renames, the
-     saved order and the hidden flags are left alone - those are your work, not a file
-     reference. A mark is written so it never runs again, so anything added afterwards is
-     kept. */
-  var PURGE_GHOST = 1;
-  function purgeGhostMedia() {
-    var done = 0;
-    try { done = +(localStorage.getItem("sk_purge_ghost") || 0); } catch (e) {}
-    if (done >= PURGE_GHOST) return false;
-    var changed = false;
-    Object.keys(state.mediaEdit || {}).forEach(function (lid) {
-      var e = state.mediaEdit[lid];
-      if (!e || typeof e !== "object") return;
-      if (Array.isArray(e.added) && e.added.length) { e.added = []; changed = true; }
-      var empty = (!e.added || !e.added.length) &&
-                  (!e.hidden || !e.hidden.length) &&
-                  (!e.renamed || !Object.keys(e.renamed).length) &&
-                  (!e.order || !e.order.length);
-      if (empty) { delete state.mediaEdit[lid]; changed = true; }
-    });
-    try { localStorage.setItem("sk_purge_ghost", String(PURGE_GHOST)); } catch (e) {}
-    if (changed) { try { mediaEditSave(); } catch (e) {} }
-    return changed;
-  }
+  /* The one-time purge that removed browser-only recordings lived here. It has done its
+     job - media.json is now written by the app, and the list is no longer empty on every
+     device - so it is gone. Left in, it would have deleted real recordings from any new
+     browser the first time it opened, because it could not tell a ghost from a recording
+     that had simply not been pulled yet. */
   function loadAllLocal() {
     try {
       Object.keys(localStorage).forEach(function (kk) {
@@ -6926,14 +6902,15 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      (marks), the notation (edits) and the media list that holds the audio and video links.
      Only then are the clips cut, because they are cut from the offsets just saved. */
   function commitOpenEditors() {
-    var n = 0, guard = 0;
-    while (guard++ < 60) {
-      var b = null;
-      try { b = document.querySelector(".ed-btn.dirty"); } catch (e) { break; }
-      if (!b || !b.onclick) break;
-      try { b.onclick(); } catch (e) { break; }     // the redraw replaces the button, so look again
-      n++;
-    }
+    var n = 0, done = [];
+    var tas = [];
+    try { tas = Array.prototype.slice.call(document.querySelectorAll("textarea.dirty")); } catch (e) {}
+    tas.forEach(function (ta) {
+      var f = ta && ta._commit;
+      if (!f || done.indexOf(f) >= 0) return;        // a grid's two boxes share one commit
+      done.push(f);
+      try { f(); n++; } catch (e) {}
+    });
     return n;
   }
   function savePageAndPush() {
@@ -6946,7 +6923,27 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     try { flushEdits(); } catch (e) {}              // notation -> edits.json
     try { mediaSchedulePush(); } catch (e) {}       // links -> media.json
     try { cutClipsForPage(); } catch (e) {}         // and then the clips
+    try { reportAfterPush(0); } catch (e) {}         // and say whether it reached the repo
     return committed;
+  }
+
+  /* Report the outcome of the push that leaving edit mode started. Silence was the
+     problem: the work was safe on the device either way, but there was no way to know
+     whether the repo had it. Polls until the pushes have settled. */
+  function reportAfterPush(attempt) {
+    attempt = attempt || 0;
+    var busy = false;
+    try { busy = !!(pushing || dirty || editPushing || editDirty); } catch (e) {}
+    if (busy && attempt < 14) { setTimeout(function () { reportAfterPush(attempt + 1); }, 700); return; }
+    if (!getToken()) {
+      mkMsg("Saved on this device \u2014 there is no GitHub token, so nothing was pushed to the repo.");
+      return;
+    }
+    if (state.pushProblem) {
+      mkMsg("Saved on this device, but the push did not go through (" + state.pushProblem + "). It will be tried again.");
+      return;
+    }
+    mkMsg("Saved and pushed to the repo.");
   }
 
   function applyEditToggle(on) {
@@ -7530,7 +7527,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   manchLoad();
   photoLoad();
   mediaEditLoad();
-  try { purgeGhostMedia(); } catch (e) {}
   try { tidyJunkEdits(); } catch (e) {}
   try { tidyMarks(); } catch (e) {}
   try { applySchema(); } catch (e) {}

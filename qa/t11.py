@@ -27,14 +27,13 @@ BODY = """
   chk('a line editor is open on the page', function () {
     return ta ? true : 'no textarea found'; });
 
-  chk('typing marks the Save as dirty', function () {
+  chk('typing marks the field as unsaved', function () {
     if (!ta) return 'no textarea';
     ta.value = 'sa re ga ma';
     ta.dispatchEvent(new Event('input', { bubbles: true }));
-    var b = document.querySelector('.ed-btn.dirty');
-    return b ? true : 'the Save button is not marked dirty'; });
+    return ta.classList.contains('dirty') ? true : 'the field is not marked'; });
 
-  chk('switching Edit off saves it without pressing Save', function () {
+  chk('switching Edit off saves it, with no Save button to press', function () {
     if (!ta) return 'no textarea';
     var sw = document.querySelector('#btnEdit');
     if (!sw) return 'no edit switch';
