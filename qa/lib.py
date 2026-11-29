@@ -2,9 +2,13 @@
 import io, json, subprocess, re, html as H, os, sys
 
 APP = '/scratch/work/bv/index.html'
+# The app ships with no recordings - the owner reset it. The regression suite still needs
+# the real ones to test against, so it puts them back from this fixture before app.js boots.
+FIXTURE = json.load(open('/scratch/work/bv/qa/fixture_media.json', encoding='utf-8'))
 SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_gh_token","test-token");'
         'localStorage.setItem("sk_can_edit","%s");'
+        'localStorage.setItem("sk_edit_page", "%s");'
         'localStorage.setItem("sk_seen","1");localStorage.setItem("sk_schema","2");'
         'localStorage.setItem("sk_group","%s");'
         'localStorage.setItem("sk_lesson","%s");'
@@ -45,14 +49,21 @@ function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R
 
 def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000, marks=None, edits=True, media=None):
     s = io.open(APP, encoding='utf-8').read()
-    mk = marks if marks is not None else json.load(open('/scratch/work/bv/marks.json', encoding='utf-8'))
+    # the app itself now ships with no offsets; the suite tests against the real ones
+    mk = marks if marks is not None else json.load(open('/scratch/work/bv/qa/fixture_marks.json', encoding='utf-8'))
     ed = json.load(open('/scratch/work/bv/edits.json', encoding='utf-8')) if edits else {}
     mc = json.load(open('/scratch/work/bv/manch.json', encoding='utf-8'))
     me = media if media is not None else {}
-    seed = SEED % ('1' if edit else '0', group, lesson, sect,
+    edit_key = (lesson + "|" + (sect or "")) if edit else ""
+    seed = SEED % ('1' if edit else '0', edit_key, group, lesson, sect,
                    json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)),
                    json.dumps(json.dumps(me)))
     s = s.replace('<script src="assets/data.js', seed + '<script src="assets/data.js', 1)
+    fix = ('<script>window.__QAMEDIA = ' + json.dumps(FIXTURE) +
+           ';(function(){var M=window.__QAMEDIA;'
+           'window.SANGEET.lessons.forEach(function(l){ if (M[l.id]) l.media = M[l.id]; });'
+           '})();</script>')
+    s = s.replace('<script src="assets/app.js', fix + '<script src="assets/app.js', 1)
     i = s.index('</body>')
     page = s[:i] + HELPERS + '<script>\nsetTimeout(function(){ try{\n' + body + '\n}catch(e){ window.__R.push("FAIL  scenario threw -> "+(e&&e.message)); } done(); }, 5000);\n</script>' + s[i:]
     p = '/scratch/work/bv/__qa.html'

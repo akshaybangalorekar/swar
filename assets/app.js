@@ -35,9 +35,12 @@
     edits: {},         // user corrections to the written notation
     editMode: false,   // set from the pen below
     editOpen: {},      // which lines have their editor open — each ✎ toggles one
-    /* Editing is off unless it is switched on in Settings, so a stray tap cannot change
-       the notation or a bandish. */
-    canEdit: (function () { try { return localStorage.getItem("sk_can_edit") === "1"; } catch (e) { return false; } })(),
+    /* EDITING BELONGS TO ONE PAGE. editPage holds the page that is being edited -
+       "<lessonId>|<section>" - or "" for none. canEdit is derived from it, so it always
+       answers "is THIS page being edited", never "is the app in edit mode". Every one of the
+       places that reads canEdit keeps working unchanged; what changed is where it comes from. */
+    editPage: (function () { try { return localStorage.getItem("sk_edit_page") || ""; } catch (e) { return ""; } })(),
+    canEdit: false,
     grp: {},           // which Sthayi / Antara headings are folded away
     raagSect: null,    // which part of a raag is showing (aaroh / mukt / …)
     raagOpen: {},      // which raags are expanded in the rail
@@ -3154,6 +3157,10 @@ var UPLOAD_SEQ = 0;
     stopAll();
     state.lessonId = id;
     state.raagSect = sect || null;
+    /* Editing follows the page, not the app: this page is in edit mode only if it is the
+       page that was being edited. A different page opens in view mode, whatever the last
+       one was doing. */
+    syncEditFlag();
     if (l.group === "Raag") {                          // one part per page, never the whole raag
       var rs = raagSections(l);
       /* a section remembered from last time is only honoured if this raag really has it */
@@ -3208,8 +3215,8 @@ var UPLOAD_SEQ = 0;
     if (!state.canEdit) return;
     if (!editUntil) { editTouched(); return; }
     if (Date.now() < editUntil) return;
-    state.canEdit = false; state.editOpen = {};
-    try { localStorage.setItem("sk_can_edit", "0"); } catch (e) {}
+    setEditPage("");
+    state.editOpen = {};
     try { mkMsg("Editing switched off after fifteen minutes of no use."); } catch (e) {}
     try { renderTabs(); renderList(); } catch (e) {}
     var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e) {} }
@@ -3223,6 +3230,20 @@ var UPLOAD_SEQ = 0;
     document.addEventListener("visibilitychange", function () { if (!document.hidden) editTimedOut(); });
   }
   function editingNow() { return !!state.canEdit; }
+
+  /* ---------- which page is being edited ---------- */
+  function pageKeyNow() { return (state.lessonId || "") + "|" + (state.raagSect || ""); }
+  /* canEdit is only ever set here, and only ever from the page you are looking at. */
+  function syncEditFlag() {
+    state.canEdit = !!state.editPage && state.editPage === pageKeyNow();
+    if (!state.canEdit) state.editOpen = {};
+    return state.canEdit;
+  }
+  function setEditPage(key) {
+    state.editPage = key || "";
+    try { localStorage.setItem("sk_edit_page", state.editPage); } catch (e) {}
+    syncEditFlag();
+  }
   /* View mode is a page with no editor open, even when editing is allowed. Audio and the
      clock belong to editing, so they stay out of the way until a pen is pressed. */
   function pageEditing(l) {
@@ -5691,7 +5712,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       ["तान", "ONE grid for the page. Each तान is a row, with its number, play button and sun on that row. No lyric lane."],
       ["बंदिश index", "A list only - the bandish names, renaming, and Add a bandish, all while editing. No player."],
       ["बंदिश page", "Heading reads 'Raag <raag>: <name>'. Two collapsibles, स्थाई and अंतरा, both closed. Each holds one row of four buttons with its offset, then the taal heading, then the grid."],
-      ["On every page", "Video plays in both modes, audio only while editing. No Drive link or file name while viewing. Editing switches off after fifteen minutes."],
+      ["On every page", "Video plays in both modes, audio only while editing. No Drive link or file name while viewing. Editing belongs to the page you are on - another page opens in view mode - and it switches off after fifteen minutes."],
       ["Which recording a line uses", "Decided by the range in the recording's own name - 'मुक्त आलाप 1-10' holds 1 to 10, '... 11-14' holds 11 to 14. Times on the wrong recording are moved to the right one whenever the app opens."],
       ["दुर्गा is final", "दुर्गा's pages, notation and offsets are finished and are not changed. Only तान and लयकारी will be added, when Atharva's guru teaches them."]
     ];
@@ -6824,9 +6845,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
   /* the PIN, asked only when editing is being switched on */
   function applyEditToggle(on) {
-    state.canEdit = !!on;
+    setEditPage(on ? pageKeyNow() : "");
     if (!state.canEdit) state.editOpen = {};          // pens away, every editor closed
-    try { localStorage.setItem("sk_can_edit", state.canEdit ? "1" : "0"); } catch (e) {}
     var l = state.lessonId && lesson(state.lessonId);
     if (l) renderStage(l);
     try { editBadge(); } catch (e) {}
