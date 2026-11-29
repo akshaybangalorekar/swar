@@ -50,7 +50,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.52.0";   // no built-in recordings: the app starts empty
+  var APP_VERSION = "7.53.0";   // the clip cutter, ready to be used when a page leaves edit mode
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
