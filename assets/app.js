@@ -45,6 +45,7 @@
     raagSect: null,    // which part of a raag is showing (aaroh / mukt / …)
     raagOpen: {},      // which raags are expanded in the rail
     playingLine: -1,   // which line the play button is currently running
+    clipLine: -1,      // which line is playing its own clip, -1 for none
     lineBtns: {}       // lineIndex -> its play button
   };
 
@@ -53,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.55.0";   // the edit switch, one per page
+  var APP_VERSION = "7.56.0";   // clips: a stored end per line, cut when editing ends
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5942,6 +5943,15 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
    song where each row is timed on its own. Both must pass, or normalizeLesson throws the
    row's time away the moment the marks are loaded or tidied. */
 function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
+  /* A take's own end and its clip MUST survive every rebuild of the store. This function
+     used to return {name, t, at} and nothing else, so a clip written to disk was stripped
+     on the very next load - and on the way out to the repo, because the push is built with
+     the same function. Nothing that is stored here may be dropped silently. */
+  function withClip(o, src) {
+    if (src && typeof src.end === "number") o.end = +src.end;
+    if (src && src.clip) o.clip = String(src.clip);
+    return o;
+  }
   function normalizeLesson(src) {
     var dst = {};
     function put(tr, ln, e) {
@@ -5962,9 +5972,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         if (isLine(k2) && e && typeof e === "object" && e.del)
           put(key, k2, { del: true, at: e.at || 0 });
         else if (isLine(k2) && e && typeof e === "object" && typeof e.t === "number")
-          put(key, k2, { t: e.t, at: e.at || 0 });
+          put(key, k2, withClip({ t: e.t, at: e.at || 0 }, e));
         else if (isLine(k2) && e && typeof e === "object" && e.takes && e.takes.length)
-          put(key, k2, { takes: e.takes.map(function (x) { return { name: x.name || "", t: +x.t || 0, at: +x.at || 0 }; }),
+          put(key, k2, { takes: e.takes.map(function (x) {
+                           return withClip({ name: x.name || "", t: +x.t || 0, at: +x.at || 0 }, x); }),
                          cur: +e.cur || 0 });
       });
       // legacy shape: the value is itself one line's mark (key = line)
@@ -6140,12 +6151,23 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function offsetForLine(l, li) {
     var pick = trackForLine(l, li);
     if (!pick) return null;
-    var tr = String(pick.t), t = pick.at, lines = l.lines || [], end = null;
-    for (var j = li + 1; j < lines.length; j++) {
-      var e2 = entryOn(l, j, tr), tk2 = takesOf(e2);
-      if (tk2 && tk2.length && tk2[+e2.cur || 0].t > t + 0.05) { end = tk2[+e2.cur || 0].t; break; }
+    var tr = String(pick.t), t = pick.at, lines = l.lines || [], end = null, clip = "";
+    var own = entryOn(l, li, tr), tk0 = takesOf(own);
+    var take = (tk0 && tk0.length) ? tk0[Math.min(Math.max(+own.cur || 0, 0), tk0.length - 1)] : null;
+    if (take) {
+      if (typeof take.end === "number") end = take.end;     // its own end, if it has one
+      clip = take.clip || "";
     }
-    return { t: t, end: end, track: pick.t };
+    if (end == null) {
+      /* No clip has been cut for this line yet, so its end is the next line's start. This is
+         only a stand-in: once a clip exists, the take's own end is used and the line no
+         longer moves when a neighbour does. */
+      for (var j = li + 1; j < lines.length; j++) {
+        var e2 = entryOn(l, j, tr), tk2 = takesOf(e2);
+        if (tk2 && tk2.length && tk2[+e2.cur || 0].t > t + 0.05) { end = tk2[+e2.cur || 0].t; break; }
+      }
+    }
+    return { t: t, end: end, clip: clip, track: pick.t };
   }
   /* ---------- a recording is identified by its id, never by where it sits ----------
      Offsets used to be keyed by the recording’s position in the list. Deleting, reordering
@@ -6208,7 +6230,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function takesOf(e) {
     if (!e) return null;
     if (e.takes && e.takes.length) return e.takes;
-    if (typeof e.t === "number") return [{ name: "", t: e.t, at: e.at || 0 }];
+    if (typeof e.t === "number") return [{ name: "", t: e.t, at: e.at || 0, end: e.end, clip: e.clip }];
     return null;
   }
   function isMukt(label) { return /mukt aalap|\u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a/i.test(label || ""); }
@@ -6218,10 +6240,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (isMukt(lab)) return n === 0 ? "Komal" : (n === 1 ? "Shuddha" : "Take " + (n + 1));
     return "Take " + (n + 1);
   }
-  function segOfEntry(e) {                    // {t, at} for the take on screen
+  function segOfEntry(e) {                    // {t, end, clip, at} for the take on screen
     var ts = takesOf(e); if (!ts) return null;
     var c = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)];
-    return { t: c.t, at: c.at || 0, of: e ? e.of : "" };
+    /* end and clip are the take's OWN, captured when its clip was cut. They are what makes a
+       line independent: changing one line's start cannot move the line before it. */
+    return { t: c.t, at: c.at || 0, of: e ? e.of : "",
+             end: (typeof c.end === "number") ? c.end : null,
+             clip: c.clip || "" };
   }
   function entryOf(lid, li) {                 // newest entry for a line, on THIS recording
     var l = lesson(lid), tr = trackKey();
@@ -6406,6 +6432,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     });
   }
   function toggleLine(li) {
+    if (state.clipLine === li) {
+      var ce = document.querySelector("#auClip");
+      if (ce) { if (ce.paused) ce.play().catch(function () {}); else ce.pause(); syncLineBtns(); return; }
+    }
     var vd = state.video, l0 = lesson(state.lessonId);
     if (vd && l0 && (l0.media[state.mediaIdx] || {}).kind === "video") {
       if (state.playingLine === li) { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); }
@@ -6514,6 +6544,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var l = lesson(state.lessonId);
     var au = state.audio, s = segsOf()[li];
     var off = l ? offsetForLine(l, li) : null;
+    /* a line that has its own clip plays that: it starts at zero, so no seek is needed */
+    if (off && off.clip) {
+      playClipForLine(li, off.clip);
+      highlightLine(li); syncLineBtns();
+      return;
+    }
+    state.clipLine = -1;
     if (!s && off) s = { t: off.t };
     if (!au || !s) return;
     var stop = l ? endForLine(l, li) : 1e9;
@@ -6849,11 +6886,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
   /* the PIN, asked only when editing is being switched on */
   function applyEditToggle(on) {
+    var was = state.canEdit;
     setEditPage(on ? pageKeyNow() : "");
     if (!state.canEdit) state.editOpen = {};          // pens away, every editor closed
     var l = state.lessonId && lesson(state.lessonId);
     if (l) renderStage(l);
     try { editBadge(); } catch (e) {}
+    /* Switching this page back to view mode is the moment its clips are cut. */
+    if (was && !state.canEdit) { try { cutClipsForPage(); } catch (e) {} }
   }
 
   /* --------------------------------------------------------------------------
@@ -7267,6 +7307,151 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         else { au.pause(); state.segPlay = null; clearLineHL(); }
       }
     }
+  }
+
+  /* ==========================================================================
+     CLIPS — one short recording per timed line
+
+     A line's clip is cut from the mp3 itself: whole frames copied out, so there is no
+     encoder, no re-encoding and no loss. It is stored in the repository under the
+     attachment's own id, and the take remembers both the clip and the exact end it was
+     cut to. That is what keeps a line still: its clip does not move when a file is added
+     or deleted, and it does not move when the line before or after it is retimed.
+
+     A clip also plays from zero, so a line never has to seek - which is the whole reason
+     the offsets used to start at 0:00 on a host that does not serve byte ranges.
+     ========================================================================== */
+  var GH_ROOT = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/";
+
+  function b64bytes(bytes) {
+    var out = "", CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    }
+    return btoa(out);
+  }
+
+  /* write one file into the repo, replacing it if it is already there */
+  function ghPutFile(path, bytes, message) {
+    return new Promise(function (resolve) {
+      var tok = getToken();
+      if (!tok) return resolve({ ok: false, why: "no token" });
+      var h = ghHdr(tok); h["Content-Type"] = "application/json";
+      var api = GH_ROOT + path.split("/").map(encodeURIComponent).join("/");
+      fetch(api, { headers: h, cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          var body = { message: message, branch: "main", content: b64bytes(bytes) };
+          if (j && j.sha) body.sha = j.sha;              // replacing an existing clip
+          return fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) });
+        })
+        .then(function (r) { resolve({ ok: !!(r && r.ok), status: r && r.status }); })
+        .catch(function () { resolve({ ok: false, why: "network" }); });
+    });
+  }
+
+  /* the store for a named recording, not merely the one on screen */
+  function localStoreFor(aid) {
+    var k = state.lessonId;
+    if (!state.segments[k]) state.segments[k] = {};
+    if (!state.segments[k][aid]) state.segments[k][aid] = {};
+    return state.segments[k][aid];
+  }
+
+  function setTakeEndClip(store, li, end, clip) {
+    var e = store[li], ts = takesOf(e);
+    if (!ts || !ts.length) return false;
+    var i = Math.min(Math.max(+e.cur || 0, 0), ts.length - 1);
+    var at = Date.now();
+    if (e.takes && e.takes.length) {
+      e.takes[i].end = end; e.takes[i].clip = clip; e.takes[i].at = at;
+    } else {
+      store[li] = { takes: [{ name: defaultTakeName(li, 0), t: ts[i].t, at: ts[i].at || at,
+                              end: end, clip: clip }], cur: 0 };
+    }
+    return true;
+  }
+
+  /* cut every timed line on the page that is being left in edit mode */
+  var cutting = false;
+  function cutClipsForPage() {
+    if (cutting) return;
+    var l = lesson(state.lessonId); if (!l) return;
+    var part = raagSectParts(l, state.raagSect);
+    var lines = (part && part.lines) || [];
+    var byAid = {}, order = [];
+    lines.forEach(function (li) {
+      var pick = trackForLine(l, li); if (!pick) return;
+      var off = offsetForLine(l, li);
+      if (!off || off.t == null) return;
+      var aid = String(pick.t);
+      if (!byAid[aid]) { byAid[aid] = []; order.push(aid); }
+      byAid[aid].push(li);
+    });
+    if (!order.length) return;
+    if (!getToken()) { mkMsg("Clips are cut into the repo \u2014 add the GitHub token in Settings first."); return; }
+
+    cutting = true;
+    (async function () {
+      var done = 0, failed = 0;
+      for (var k = 0; k < order.length; k++) {
+        var aid = order[k];
+        var ix = mediaIndexById(l, aid);
+        var m = ix >= 0 ? l.media[ix] : null;
+        if (!m || m.kind !== "audio") continue;
+        mkMsg("cutting clips \u2014 " + String(m.name || "recording").slice(0, 40) + "\u2026");
+        var buf;
+        try {
+          var r = await fetch(audioSources(m)[0]);
+          if (!r || !r.ok) throw new Error("read " + (r && r.status));
+          buf = new Uint8Array(await r.arrayBuffer());
+        } catch (e) {
+          failed += byAid[aid].length;
+          mkMsg("could not read that recording to cut clips from it");
+          continue;
+        }
+        var store = localStoreFor(aid);
+        for (var j = 0; j < byAid[aid].length; j++) {
+          var li = byAid[aid][j];
+          var off = offsetForLine(l, li);
+          if (!off || off.t == null) continue;
+          var cut = cutMp3(buf, off.t, off.end);
+          if (!cut) { failed++; continue; }
+          var key = String(li);
+          var path = "audio/clips/" + aid + "/" + key + ".mp3";
+          var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " line " + key);
+          if (!up.ok) { failed++; continue; }
+          setTakeEndClip(store, key, +cut.end.toFixed(3), path);
+          done++;
+        }
+      }
+      cutting = false;
+      saveAllLocal();
+      try { schedulePush(); } catch (e) {}
+      var l2 = lesson(state.lessonId); if (l2) { try { renderStage(l2); } catch (e) {} }
+      if (done) mkMsg("cut " + done + " clip" + (done === 1 ? "" : "s") + (failed ? " \u2014 " + failed + " could not be cut" : ""));
+      else if (failed) mkMsg("no clips were cut \u2014 " + failed + " failed");
+    })();
+  }
+
+  /* ---------- playing a clip ---------- */
+  function clipAudioFor(src) {
+    var h = audioHolder(), au = h.querySelector("#auClip");
+    if (!au) {
+      au = document.createElement("audio");
+      au.id = "auClip"; au.preload = "auto";
+      h.appendChild(au);
+    }
+    if (au.getAttribute("src") !== src) au.setAttribute("src", src);
+    return au;
+  }
+  function playClipForLine(li, src) {
+    var au = clipAudioFor(src);
+    if (state.audio) { try { state.audio.pause(); } catch (e) {} }
+    if (state.video) { try { state.video.pause(); } catch (e) {} }
+    state.clipLine = li;
+    try { au.currentTime = 0; } catch (e) {}
+    au.play().catch(function () {});
   }
 
   /* ---------- boot ---------- */
