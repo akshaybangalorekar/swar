@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.71.0";   // every page can be played and timed, found by the sweep
+  var APP_VERSION = "7.72.0";   // dead code removed after the architecture review
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1323,12 +1323,6 @@
   /* The kind of a recording can be read from its link, so a dropdown should not decide it.
      Video is the first option and therefore the default, and a pasted .mp3 stored as a video
      is played through Drive's iframe, where it shows nothing. */
-  function mnKindOf(url) {
-    var u = String(url || "").toLowerCase();
-    if (/\.(mp3|m4a|aac|wav|ogg|opus)(\?|#|$)/.test(u)) return "audio";
-    if (/youtube\.com|youtu\.be|\.(mp4|mov|webm|m4v)(\?|#|$)/.test(u)) return "video";
-    return "";
-  }
 
 
   /* A recording needs a name a person can read. It used to take the last piece of the link,
@@ -1424,16 +1418,6 @@
 
 
   /* say where a new recording will be filed, so it can never be a surprise */
-  function mnWhereLine() {
-    var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
-    if (bm) {
-      var nm = "";
-      try { var l = lesson(state.lessonId); nm = (bandishNames(l) || [])[+bm[1] - 1] || ""; } catch (e) {}
-      return "This will be added to \u092c\u0902\u0926\u093f\u0936 " + bm[1] + (nm ? " \u2014 " + nm : "") + ".";
-    }
-    if (state.raagSect === "bandish") return "This is the bandish index \u2014 open a bandish to add its recording.";
-    return "This will be added to " + (raagSectLabel(state.raagSect) || "this page") + ".";
-  }
 
 
   /* Renaming a recording changes only what is shown. m.cls keeps the name it was filed
@@ -3158,33 +3142,6 @@ var UPLOAD_SEQ = 0;
        nothing, not acknowledged -> "Audio file needs to be uploaded"
        nothing, acknowledged     -> "No audio file for this page"
      -------------------------------------------------------------------------- */
-  function noAudioKey(l) { return (l && l.id) + "|" + (state.raagSect || ""); }
-  function noAudioAck(l) {
-    try { return !!((JSON.parse(localStorage.getItem("sk_noaudio") || "{}") || {})[noAudioKey(l)]); }
-    catch (e) { return false; }
-  }
-  function setNoAudioAck(l, on) {
-    try {
-      var m = JSON.parse(localStorage.getItem("sk_noaudio") || "{}") || {};
-      if (on) m[noAudioKey(l)] = 1; else delete m[noAudioKey(l)];
-      localStorage.setItem("sk_noaudio", JSON.stringify(m));
-    } catch (e) {}
-  }
-  function pageAudioState(l) {
-    var out = { audio: 0, video: 0 };
-    if (!l) return out;
-    /* Every page counts its own media, not only a raag page. The बंदिश index is the one
-       page with no recording of its own. */
-    if (l.group === "Raag" && state.raagSect === "bandish") return out;
-    var idx = [];
-    try { idx = pageMediaAll(l); } catch (e) { idx = (l.media || []).map(function (_, i2) { return i2; }); }
-    idx.forEach(function (i3) {
-      var m = (l.media || [])[i3];
-      if (!m || m.hidden) return;
-      if (m.kind === "video") out.video++; else out.audio++;
-    });
-    return out;
-  }
 
 
 
@@ -3886,11 +3843,6 @@ var UPLOAD_SEQ = 0;
   }
   function saveFiles() { try { localStorage.setItem("sk_files", JSON.stringify(state.files || {})); } catch (e) {} }
   function fileKey(l) { return l.id + "|" + (state.raagSect || ""); }
-  function fileList(l) {
-    var all = loadFiles(), k = fileKey(l);
-    if (!all[k]) all[k] = [];
-    return all[k];
-  }
   /* Pull the Drive file id out of a link, whichever shape it was pasted in. */
   function driveId(url) {
     var u = String(url || "");
@@ -3901,26 +3853,6 @@ var UPLOAD_SEQ = 0;
   /* A file that is ticked to show plays at the top like any other recording, so it is added
      to this page's media. Drive serves it through its own player, which is the same route a
      Drive-hosted video already takes. */
-  function isAudioURL(u) { return /\.(mp3|m4a|wav|ogg|aac|opus)(\?|#|$)/i.test(String(u || "")); }
-  function fileMedia(l) {
-    var list = fileList(l);
-    /* While editing, every file is offered as a recording so it can be picked and given its
-       line timings. The tick then means what it says: show it in view mode as well. */
-    return list.filter(function (f) { return (f.view || state.canEdit) && (driveId(f.url) || isAudioURL(f.url)); })
-      .map(function (f, i) {
-        var nm = f.name || ("File " + (i + 1));
-        if (isAudioURL(f.url)) {
-          /* a direct link to the audio: plays here, so its lines can be timed */
-          return { id: "u" + i, src: f.url, name: nm, kind: "audio", file: true };
-        }
-        /* A Drive file plays through Drive's direct address, the same route the app's own
-           recordings use, so it can be seeked and timed. Only if that fails does it fall back
-           to Drive's page player, which cannot. */
-        var did = driveId(f.url);
-        return { id: did, src: "https://drive.usercontent.google.com/download?id=" + did + "&export=download&confirm=t",
-                 name: nm, kind: "audio", file: true };
-      });
-  }
   /* The Files box is gone. Files are added to the sheet itself, so there is no Add a file,
      no Save files and no per-page link list. A stale build had brought it back. */
   function filesBox(l) { return null; }
@@ -5540,10 +5472,8 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   function draftSet(k, v) { DRAFTS[k] = v; }
   function draftGet(k) { return Object.prototype.hasOwnProperty.call(DRAFTS, k) ? DRAFTS[k] : null; }
   function draftClear(k) { delete DRAFTS[k]; }
-  function draftClearAll() { DRAFTS = {}; }
   function unsavedCount() { return Object.keys(DRAFTS).length; }
   function editorOf(ta) { return (ta && ta.closest) ? ta.closest(".ed") : null; }
-  function saveBtnOf(ta) { var ed = editorOf(ta); return ed ? ed.querySelector(".ed-btn") : null; }
   /* The field itself carries the mark. There are no Save buttons any more - leaving edit
      mode saves the page - so "this has text that is not saved yet" has to live on the
      textarea, or closing edit would have nothing to find. */
