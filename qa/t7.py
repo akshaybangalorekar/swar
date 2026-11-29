@@ -3,7 +3,8 @@
 
 The owner's rule: you switch Edit on for the page you are on, set its offsets, and switch
 it off again. Another page must never come up in edit mode because a different page was
-being edited, and the switch in the header must always show the page in front of you.
+being edited, and LEAVING a page switches its edit mode off (saving it first). So coming
+back to a page you edited is a view-mode visit, not a resumed editing session.
 
 The clock button (".ln-btn.mark") is drawn only while editing, so it is the indicator.
 """
@@ -45,12 +46,12 @@ BODY = HEAD + """
   chk('the switch itself shows that page as off', function(){
     return switchOn() === false ? true : 'the switch is still on for mukt'; });
 
-  chk('coming back, that page is still the one in edit mode', function(){
+  chk('coming back, that page is in view mode now', function(){
     if(!goSect('aaroh')) return 'could not switch back';
-    return clocks() > 0 ? true : 'aaroh lost its edit mode'; });
+    return clocks() === 0 ? true : 'aaroh came back still editable'; });
 
-  chk('and the switch shows that page as on', function(){
-    return switchOn() === true ? true : 'the switch is off on the page being edited'; });
+  chk('and the switch shows it as off', function(){
+    return switchOn() === false ? true : 'the switch is on again'; });
 
   chk('no JS errors', function(){ return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """

@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.63.0";   // the alankar notation shows without any recording
+  var APP_VERSION = "7.64.0";   // leaving a page saves it and switches edit off
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3144,19 +3144,22 @@ var UPLOAD_SEQ = 0;
   }
 
   function open(id, mIdx, sect) {
-    /* Leaving with something typed and not saved loses it, so ask first. open() is the one
-       door every page change goes through - the rail, the tabs, the daily rows, a bandish
-       sub page - so the guard belongs here rather than in each of them. */
-    if (unsavedCount() && !open._force) {
-      askConfirm("You have written something that is not saved.\n\n" +
-        "Leaving this page will lose it. Press Save first if you want to keep it.",
-        function () {
-          draftClearAll();
-          open._force = true;
-          try { open(id, mIdx, sect); } finally { open._force = false; }
-        }, "Leave and lose it");
-      return;
-    }
+    /* open() is the one door every page change goes through - the rail, the tabs, the daily
+       rows, a bandish sub page - so this belongs here rather than in each of them.
+
+       LEAVING A PAGE IN EDIT MODE SAVES IT AND SWITCHES IT OFF. Two pages can never be left
+       editable at once, so you cannot walk away from one still in edit mode without knowing.
+       This also replaces the old "you will lose what you typed" prompt: nothing is lost now,
+       it is saved and pushed. That prompt also told you to press a Save button that no
+       longer exists. */
+    try {
+      var newKey = id + "|" + (sect || "");
+      if (state.editPage && state.editPage !== newKey) {
+        var oldLid = state.lessonId, oldSect = state.raagSect;
+        try { savePageAndPush(oldLid, oldSect); } catch (e) {}
+        setEditPage("");
+      }
+    } catch (e) {}
     var l = lesson(id);
     if (!l) return;
     stopAll();
@@ -6925,7 +6928,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     });
     return n;
   }
-  function savePageAndPush() {
+  function savePageAndPush(lid, sect) {
     var committed = 0;
     try { committed = commitOpenEditors(); } catch (e) {}
     try { saveAllLocal(); } catch (e) {}            // this device's offsets
@@ -6934,7 +6937,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     try { flushPush(); } catch (e) {}               // offsets -> marks.json
     try { flushEdits(); } catch (e) {}              // notation -> edits.json
     try { mediaSchedulePush(); } catch (e) {}       // links -> media.json
-    try { cutClipsForPage(); } catch (e) {}         // and then the clips
+    try { cutClipsForPage(lid, sect); } catch (e) {}  // and then the clips
     try { reportAfterPush(0); } catch (e) {}         // and say whether it reached the repo
     return committed;
   }
@@ -7424,8 +7427,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
 
   /* the store for a named recording, not merely the one on screen */
-  function localStoreFor(aid) {
-    var k = state.lessonId;
+  function localStoreFor(aid, lid) {
+    var k = lid || state.lessonId;
     if (!state.segments[k]) state.segments[k] = {};
     if (!state.segments[k][aid]) state.segments[k][aid] = {};
     return state.segments[k][aid];
@@ -7447,10 +7450,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
   /* cut every timed line on the page that is being left in edit mode */
   var cutting = false;
-  function cutClipsForPage() {
+  function cutClipsForPage(lid, sect) {
     if (cutting) return;
-    var l = lesson(state.lessonId); if (!l) return;
-    var part = raagSectParts(l, state.raagSect);
+    /* Named explicitly, because leaving a page pushes the OLD page while the new one is
+       already open. Reading state here would cut the wrong page's clips. */
+    var useLid = lid || state.lessonId;
+    var useSect = (sect !== undefined) ? sect : state.raagSect;
+    var l = lesson(useLid); if (!l) return;
+    var part = raagSectParts(l, useSect);
     var lines = (part && part.lines) || [];
     var byAid = {}, order = [];
     lines.forEach(function (li) {
@@ -7483,7 +7490,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           mkMsg("could not read that recording to cut clips from it");
           continue;
         }
-        var store = localStoreFor(aid);
+        var store = localStoreFor(aid, useLid);
         for (var j = 0; j < byAid[aid].length; j++) {
           var li = byAid[aid][j];
           var off = offsetForLine(l, li);
@@ -7501,7 +7508,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       cutting = false;
       saveAllLocal();
       try { schedulePush(); } catch (e) {}
-      var l2 = lesson(state.lessonId); if (l2) { try { renderStage(l2); } catch (e) {} }
+      if (state.lessonId === useLid) {
+        var l2 = lesson(useLid); if (l2) { try { renderStage(l2); } catch (e) {} }
+      }
       if (done) mkMsg("cut " + done + " clip" + (done === 1 ? "" : "s") + (failed ? " \u2014 " + failed + " could not be cut" : ""));
       else if (failed) mkMsg("no clips were cut \u2014 " + failed + " failed");
     })();

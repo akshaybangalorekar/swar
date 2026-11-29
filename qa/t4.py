@@ -154,7 +154,7 @@ a,b=report("22d. UNSAVED TEXT IS KEPT", L); P+=a; F+=b
 
 L = run(r"""
 expandAll();
-chk('leaving with unsaved text asks first', function(){
+chk('leaving with unsaved text does not prompt any more', function(){
   var ta=document.querySelector('textarea.ed-ta');
   if(!ta) return 'no field';
   ta.value = ta.value + ' re'; ta.dispatchEvent(new Event('input'));
@@ -162,13 +162,13 @@ chk('leaving with unsaved text asks first', function(){
   if(!mukt) return 'no other page';
   mukt.click();
   var m=document.querySelector('#skConfirm');
-  return (m && m.classList.contains('on')) || 'no prompt'; });
-chk('the prompt says the text will be lost', function(){
-  var t=(document.querySelector('#cfText')||{}).textContent||'';
-  return /not saved|lose it/i.test(t) || t; });
+  return !(m && m.classList.contains('on')) || 'a lose-it prompt still appeared'; });
+chk('the text was saved instead of being lost', function(){
+  var raw=localStorage.getItem('sk_edits')||'{}';
+  return raw.indexOf(' re')>=0 ? true : ('not in the saved notation: '+raw.slice(0,100)); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, sect="laikari")
-a,b=report("22e. LEAVING WITH UNSAVED TEXT", L); P+=a; F+=b
+a,b=report("22e. LEAVING SAVES WHAT WAS TYPED", L); P+=a; F+=b
 
 # ---------- 23. refresh keeps the page ----------
 L = run(r"""
