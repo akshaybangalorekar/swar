@@ -59,10 +59,30 @@ BODY = """
     return (up === 1 && link === 1 && a === 1 && v === 1) ? true
       : ('upload ' + up + ', link ' + link + ', audio ' + a + ', video ' + v); });
 
+  chk('a tab can be dragged to move it', function () {
+    var w = document.querySelector('.sk-mtabwrap');
+    return (w && w.getAttribute('draggable') === 'true') ? true : 'not draggable'; });
+
   chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
+"""
+
+RENAMED = {"rg_bhairavi": {"hidden": [], "order": [], "added": [],
+    "renamed": {"1VyQW1iy5ilVGyoKWPm71lE9LzdfGsrGv": "आरोह (my name)"}}}
+
+BODY_RENAME = """
+  chk('the tab shows the name I gave it', function () {
+    var t = (document.querySelector('.sk-mtab') || {}).textContent || '';
+    return t.indexOf('my name') >= 0 ? true : ('the tab reads: ' + t); });
+
+  chk('hovering shows the ORIGINAL file name', function () {
+    var n = document.querySelector('.mtab-name');
+    var title = n ? (n.getAttribute('title') || '') : '';
+    return title.indexOf('Aaroh-Avroh') >= 0 ? true : ('the tooltip says: ' + title); });
 """
 
 print("=== 36. THE RECORDING TABS CARRY THE CONTROLS ===")
 out(lib.run(BODY, sect="aaroh", edit=True, media=MEDIA, marks={}))
+
+out(lib.run(BODY_RENAME, sect="aaroh", edit=True, media=RENAMED, marks={}))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

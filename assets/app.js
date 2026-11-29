@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.72.0";   // dead code removed after the architecture review
+  var APP_VERSION = "7.73.0";   // drag to reorder, original name on hover, permanent remove
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1242,6 +1242,9 @@
          friendlier would silently move it to another page. */
       if (!m.cls) m.cls = m.name || "";
       var rn = (e.renamed && (e.renamed[aidOf(m)] || e.renamed[m.id]));
+      /* keep the file's OWN name before it is renamed for the app: it is the only way to
+         tell two recordings apart once they have been given app names */
+      if (!m.orig) m.orig = m.name;
       if (rn) m.name = rn;
     });
     /* added recordings are appended once, and keep their own flag */
@@ -1307,17 +1310,7 @@
     }
     applyMediaEdits(l);
     renderList(); renderStage(l);
-    mkMsg("Removed that recording \u2014 press Revert to put it back.");
-  }
-  function unhideMedia(l, idx) {
-    var m = (l.media || [])[idx]; if (!m) return;
-    var e = mediaEditFor(l.id);
-    pushHistory("brought back the recording " + (m.name || ""));
-    e.hidden = e.hidden.filter(function (x) { return x !== m.id; });
-    mediaEditSaveAndPush();
-    applyMediaEdits(l);
-    renderList(); renderStage(l);
-    mkMsg("Recording restored.");
+    mkMsg("Removed that recording. Its offsets are kept, so adding the same file again brings them back.");
   }
 
   /* The kind of a recording can be read from its link, so a dropdown should not decide it.
@@ -1425,6 +1418,37 @@
   /* Move a recording up or down the list. THE OFFSETS ARE KEYED BY POSITION, so the two
      positions swap their saved times along with the recordings - a time never changes which
      recording it belongs to. The order itself is stored by id, so it survives a reload. */
+  /* Drag a recording to a new position. The order is stored by id, and the offsets that
+     belong to each position are carried across, exactly as moveMedia does - otherwise a
+     drag would silently move everybody's timings. */
+  function moveMediaTo(l, from, to) {
+    if (!l || !l.media || from === to) return;
+    var a = l.media[from];
+    if (!a || !l.media[to]) return;
+    pushHistory("moved " + (a.name || a.id));
+    var e = mediaEditFor(l.id);
+    var ord = (e.order && e.order.length === l.media.length) ? e.order.slice()
+                                                           : l.media.map(function (m) { return m.id; });
+    var at = ord.indexOf(a.id);
+    if (at < 0) { ord = l.media.map(function (m) { return m.id; }); at = from; }
+    ord.splice(at, 1);
+    ord.splice(Math.min(to, ord.length), 0, a.id);
+    e.order = ord;
+    mediaEditSaveAndPush();
+    /* carry the times with the recording: swap the stored entries for the two positions */
+    try {
+      var _k = "sk_seg_" + l.id;
+      var _raw = JSON.parse(localStorage.getItem(_k) || "{}") || {};
+      var _sa = _raw[String(from)], _sb = _raw[String(to)];
+      if (_sb) _raw[String(from)] = _sb; else delete _raw[String(from)];
+      if (_sa) _raw[String(to)] = _sa; else delete _raw[String(to)];
+      localStorage.setItem(_k, JSON.stringify(_raw));
+    } catch (e2) {}
+    state.mediaIdx = to;
+    applyAdds(); renderList(); renderStage(l);
+    mkMsg("Moved that recording.");
+  }
+
   function moveMedia(l, idx, dir) {
     var to = idx + dir;
     if (!l || !l.media || to < 0 || to >= l.media.length) return;
@@ -3395,10 +3419,13 @@ var UPLOAD_SEQ = 0;
            separate panel at the foot of the page listing the same recordings and offering the
            same three things, which is one list too many. */
         var body = (m.kind === "video" ? ico("video") + " " : ico("audio") + " ") +
+                   /* the tooltip always shows the ORIGINAL file name, even after the tab has
+                      been renamed for the app - that is how you tell two files apart */
                    '<span class="mtab-name" data-i="' + i + '" title="' +
-                   (state.canEdit ? "Click to rename this recording in the app" : esc(m.name || "")) + '">' + nm + "</span>" +
+                   esc(m.orig || m.name || m.id) + (state.canEdit ? " \u2014 click to rename it in the app" : "") + '">' + nm + "</span>" +
                    (m.missing ? ' <b class="sk-mtag">no mp3</b>' : "");
-        return '<span class="sk-mtabwrap' + (i === state.mediaIdx ? " on" : "") + '">' +
+        return '<span class="sk-mtabwrap' + (i === state.mediaIdx ? " on" : "") + '" data-i="' + i + '"' +
+                 (state.canEdit ? ' draggable="true" title="Drag to move this recording"' : '') + '>' +
                  '<button class="sk-mtab' + (m.missing ? " miss" : "") + (i === state.mediaIdx ? " on" : "") +
                  '" data-i="' + i + '" type="button">' + body + "</button>" +
                  (state.canEdit ? '<button class="mtab-x" data-i="' + i + '" type="button" title="Take this recording off the page">\u2715</button>' : "") +
@@ -3466,6 +3493,25 @@ var UPLOAD_SEQ = 0;
         };
         inp.onblur = function () { if (inp.parentNode) renameMedia(l, key, inp.value); };
         setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
+      };
+    });
+
+    /* drag a tab to move that recording: no arrows, no extra buttons */
+    var dragFrom = -1;
+    Array.prototype.forEach.call(s.querySelectorAll(".sk-mtabwrap"), function (w) {
+      w.ondragstart = function (ev) {
+        dragFrom = +w.dataset.i;
+        try { ev.dataTransfer.setData("text/plain", String(dragFrom)); ev.dataTransfer.effectAllowed = "move"; } catch (e) {}
+        w.classList.add("dragging");
+      };
+      w.ondragend = function () { w.classList.remove("dragging"); dragFrom = -1; };
+      w.ondragover = function (ev) { if (dragFrom >= 0) { ev.preventDefault(); w.classList.add("drophere"); } };
+      w.ondragleave = function () { w.classList.remove("drophere"); };
+      w.ondrop = function (ev) {
+        ev.preventDefault(); w.classList.remove("drophere");
+        var to = +w.dataset.i;
+        if (dragFrom >= 0 && to >= 0 && dragFrom !== to) moveMediaTo(l, dragFrom, to);
+        dragFrom = -1;
       };
     });
 
@@ -3836,13 +3882,7 @@ var UPLOAD_SEQ = 0;
   /* ---------- files: a Drive link per page ----------
      Every page carries its own list of links. In edit mode you add them and tick whether each
      one shows in view mode; in view mode you see only the ticked ones. Kept on this device. */
-  function loadFiles() {
-    if (state.files) return state.files;
-    try { state.files = JSON.parse(localStorage.getItem("sk_files") || "{}"); } catch (e) { state.files = {}; }
-    return state.files;
-  }
   function saveFiles() { try { localStorage.setItem("sk_files", JSON.stringify(state.files || {})); } catch (e) {} }
-  function fileKey(l) { return l.id + "|" + (state.raagSect || ""); }
   /* Pull the Drive file id out of a link, whichever shape it was pasted in. */
   function driveId(url) {
     var u = String(url || "");
@@ -5473,7 +5513,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
   function draftGet(k) { return Object.prototype.hasOwnProperty.call(DRAFTS, k) ? DRAFTS[k] : null; }
   function draftClear(k) { delete DRAFTS[k]; }
   function unsavedCount() { return Object.keys(DRAFTS).length; }
-  function editorOf(ta) { return (ta && ta.closest) ? ta.closest(".ed") : null; }
   /* The field itself carries the mark. There are no Save buttons any more - leaving edit
      mode saves the page - so "this has text that is not saved yet" has to live on the
      textarea, or closing edit would have nothing to find. */
@@ -5496,29 +5535,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     ["\u092e", "\u092e"], ["\u092a", "\u092a"], ["\u0927", "\u0927"], ["\u0928\u0940", "\u0928\u0940"],   // nishad, written deergh
     ["^", "^"], ["_", "_"], ["|", "|"], ["\u2013", "-"]
   ];
-  function insertSwar(txt) {
-    var ta = lastTa;
-    if (!ta) return;
-    var v = ta.value, s0 = ta.selectionStart, e0 = ta.selectionEnd;
-    if (s0 === null || s0 === undefined) s0 = e0 = v.length;
-    var before = v.slice(0, s0), after = v.slice(e0);
-    try { ta.focus({ preventScroll: true }); } catch (x) { ta.focus(); }
-    // inside a kan ( ) or shruti [ ] the swar must not bring spaces with it,
-    // or the token would break in two
-    if (/[([{][^)\]}]*$/.test(before)) {
-      var skip = /^[)\]}]/.test(after) ? 1 : 0;      // a closing bracket right here
-      ta.value = before + txt + after;               // keep it, do not eat it
-      var q = s0 + txt.length + skip;                // caret steps past it
-      ta.setSelectionRange(q, q);
-      return;
-    }
-    var lead = (before && !/\s$/.test(before)) ? " " : "";
-    var ins = lead + txt + " ";
-    ta.value = before + ins + after;
-    var pos = s0 + ins.length;
-    ta.setSelectionRange(pos, pos);
-  }
-
 
   // how to write each mark, since there are no buttons for them any more
   /* The notation rules, shown rather than described: for every rule the box on the
