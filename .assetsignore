@@ -16,5 +16,8 @@ migrations
 # the deploy config itself
 wrangler.toml
 
+# the harness page is written by every test run - it must never be published
+__qa.html
+
 # triggered: verify the deploy after excluding .git
 qa

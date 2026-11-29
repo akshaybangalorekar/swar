@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Editing belongs to ONE page, not to the app.
 
-The owner's rule: you tap edit on the page you are on, set its offsets, and tap again to
-go back to that page's view mode. Another page must never come up in edit mode because a
-different page was being edited.
+The owner's rule: you switch Edit on for the page you are on, set its offsets, and switch
+it off again. Another page must never come up in edit mode because a different page was
+being edited, and the switch in the header must always show the page in front of you.
 
 The clock button (".ln-btn.mark") is drawn only while editing, so it is the indicator.
 """
@@ -23,17 +23,18 @@ def out(rows):
             F += 1
 
 
-BODY = """
+HEAD = """
   function clocks(){ return $$('.ln-btn.mark').length; }
   function goSect(k){ var b=$('[data-s="'+k+'"]'); if(!b) return false; b.click(); return true; }
   function turnEdit(on){
-    var g=$('#btnSettings'); if(g) g.click();
-    var c=$('#setCanEdit'); if(!c) return 'no switch';
+    var c=$('#btnEdit'); if(!c) return 'no edit switch in the header';
     c.checked=on; c.dispatchEvent(new Event('change'));
-    var x=$('#setClose'); if(x) x.click();
     return true;
   }
+  function switchOn(){ var c=$('#btnEdit'); return !!(c && c.checked); }
+"""
 
+BODY = HEAD + """
   chk('the page that was being edited opens in edit mode', function(){
     return clocks() > 0 ? true : 'no clock buttons on aaroh'; });
 
@@ -41,24 +42,20 @@ BODY = """
     if(!goSect('mukt')) return 'could not switch to mukt';
     return clocks() === 0 ? true : ('mukt still shows '+clocks()+' clock buttons'); });
 
+  chk('the switch itself shows that page as off', function(){
+    return switchOn() === false ? true : 'the switch is still on for mukt'; });
+
   chk('coming back, that page is still the one in edit mode', function(){
     if(!goSect('aaroh')) return 'could not switch back';
     return clocks() > 0 ? true : 'aaroh lost its edit mode'; });
 
+  chk('and the switch shows that page as on', function(){
+    return switchOn() === true ? true : 'the switch is off on the page being edited'; });
+
   chk('no JS errors', function(){ return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
-BODY_FROM_VIEW = """
-  function clocks(){ return $$('.ln-btn.mark').length; }
-  function goSect(k){ var b=$('[data-s="'+k+'"]'); if(!b) return false; b.click(); return true; }
-  function turnEdit(on){
-    var g=$('#btnSettings'); if(g) g.click();
-    var c=$('#setCanEdit'); if(!c) return 'no switch';
-    c.checked=on; c.dispatchEvent(new Event('change'));
-    var x=$('#setClose'); if(x) x.click();
-    return true;
-  }
-
+BODY_FROM_VIEW = HEAD + """
   chk('nothing is being edited at the start', function(){
     return clocks() === 0 ? true : clocks()+' clock buttons already'; });
 

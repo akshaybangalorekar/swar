@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.56.0";   // clips: a stored end per line, cut when editing ends
+  var APP_VERSION = "7.57.0";   // the repository is cleaned of everything that is not the app
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

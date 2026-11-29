@@ -502,19 +502,22 @@
   {
    "kind": "audio",
    "id": "1VyQW1iy5ilVGyoKWPm71lE9LzdfGsrGv",
-   "name": "Raag भैरवी - Aaroh-Avroh - 1-4.mp3"
+   "name": "Raag भैरवी - Aaroh-Avroh - 1-4.mp3",
+   "src": "qa/fixture_silence.mp3"
   },
   {
    "kind": "audio",
    "bnd": "1",
    "id": "185KtuSkvvwwnu6rweBq3EKs-l7_5wRS9",
-   "name": "Raag भैरवी - Mahadev Maheshwar - Antara.mp3"
+   "name": "Raag भैरवी - Mahadev Maheshwar - Antara.mp3",
+   "src": "qa/fixture_silence.mp3"
   },
   {
    "kind": "audio",
    "bnd": "1",
    "id": "1-or4_XEsVACJQbM_mdLHbOYoB3XUlBWQ",
-   "name": "Raag भैरवी - Mahadev Maheshwar - Chhota Khayal.mp3"
+   "name": "Raag भैरवी - Mahadev Maheshwar - Chhota Khayal.mp3",
+   "src": "qa/fixture_silence.mp3"
   },
   {
    "kind": "video",
@@ -529,7 +532,8 @@
   {
    "kind": "audio",
    "id": "1h8rH0agaZnSSesPjeZiK1-FUgUX2S5Bu",
-   "name": "२०२६०३०३ - भैरवी - महादेव महेश्वर - अन्तरा लैकारी - आकार १ - ७.mp3"
+   "name": "२०२६०३०३ - भैरवी - महादेव महेश्वर - अन्तरा लैकारी - आकार १ - ७.mp3",
+   "src": "qa/fixture_silence.mp3"
   },
   {
    "kind": "video",
@@ -552,12 +556,14 @@
   {
    "kind": "audio",
    "id": "11K7NTsKeeRHCdO0e7R-uosq0Dot1xtdj",
-   "name": "२०२६०३०३ - भैरवी - महादेव महेश्वर - स्थाई लैकारी - आकार.mp3"
+   "name": "२०२६०३०३ - भैरवी - महादेव महेश्वर - स्थाई लैकारी - आकार.mp3",
+   "src": "qa/fixture_silence.mp3"
   },
   {
    "kind": "audio",
    "id": "1I3-tqZTv56tNAsVDG3hHwiKe4ZR2gJyr",
-   "name": "२०२६०३३० - भैरवी - महादेव महेश्वर - अन्तरा लैकारी - आकार ८ - १०.mp3"
+   "name": "२०२६०३३० - भैरवी - महादेव महेश्वर - अन्तरा लैकारी - आकार ८ - १०.mp3",
+   "src": "qa/fixture_silence.mp3"
   },
   {
    "kind": "video",
@@ -572,7 +578,8 @@
   {
    "kind": "audio",
    "id": "२०२६१११२---राग-भैरवी---मुक्त-आलाप-final-uc6301",
-   "name": "२०२६१११२ - राग भैरवी - मुक्त आलाप Final.mp3"
+   "name": "२०२६१११२ - राग भैरवी - मुक्त आलाप Final.mp3",
+   "src": "qa/fixture_silence.mp3"
   }
  ],
  "rg_bhimpalasi": [
