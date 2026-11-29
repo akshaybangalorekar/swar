@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.62.0";   // no Save buttons, separate Add audio / Add video, push report
+  var APP_VERSION = "7.63.0";   // the alankar notation shows without any recording
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2535,10 +2535,22 @@ var UPLOAD_SEQ = 0;
     if (state.group === "Alankar") {
       el.classList.add("sections");
       var secs = [{ k: "komal", h: "Komal" }, { k: "shuddha", h: "Shuddha" }, { k: "video", h: "Alankar + Taal" }];
+      /* THE NOTATION DOES NOT NEED A RECORDING. Those three headings are the takes a lesson
+         has RECORDINGS for. With no recordings at all - which is the state of the app now -
+         every heading filtered out and the whole अलंकार tab went blank. When there is
+         nothing to divide by, list the alankars themselves. */
+      var anyMedia = lessonsOf("Alankar").some(function (l) {
+        return mediaIdxFor(l, "komal") >= 0 || mediaIdxFor(l, "shuddha") >= 0 || mediaIdxFor(l, "video") >= 0;
+      });
+      if (!anyMedia) secs = [{ k: "all", h: "Alankars" }];
       var html = "";
       secs.forEach(function (sec) {
         var items = lessonsOf("Alankar")
-          .filter(function (l) { return alankarInScope(l) && mediaIdxFor(l, sec.k) >= 0; })
+          .filter(function (l) {
+            if (!alankarInScope(l)) return false;
+            if (sec.k === "all") return (l.lines || []).length > 0;   // the content itself
+            return mediaIdxFor(l, sec.k) >= 0;
+          })
           .sort(function (a, b) { return alNumber(a) - alNumber(b); });
         if (!items.length) return;
         var sc = { kind: "alankarSec", key: sec.k };
