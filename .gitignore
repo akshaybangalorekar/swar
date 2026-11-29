@@ -1,0 +1,3 @@
+# written by the test harness on every run, never part of the app
+__qa.html
+qa/__pycache__/

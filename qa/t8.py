@@ -5,7 +5,9 @@ When they disagree the browser fetches a file under one name while the footer re
 another, so a fix looks like it was never deployed. That has happened here four times
 (4.5.1, 5.3.1, 7.16.2, and again in 7.54.0) - so it is checked rather than remembered.
 """
-import io, re
+import io, os, re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 P = 0
 F = 0
@@ -23,8 +25,8 @@ def out(rows):
 
 print("=== 28. THE BUILD STAMP AND THE CACHE-BUSTER AGREE ===")
 
-app = io.open('/scratch/work/bv/assets/app.js', encoding='utf-8').read()
-idx = io.open('/scratch/work/bv/index.html', encoding='utf-8').read()
+app = io.open(os.path.join(ROOT, 'assets', 'app.js'), encoding='utf-8').read()
+idx = io.open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
 m = re.search(r'var APP_VERSION\s*=\s*"([^"]+)"', app)
 v = m.group(1) if m else None

@@ -9,8 +9,10 @@ No audio file is needed: a frame of silence is a valid frame, so the test builds
 """
 import json, subprocess, sys, os
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 JS = r'''
-const path = '/scratch/work/bv/assets/clipcut.js';
+const path = '__ROOT__/assets/clipcut.js';
 const fs = require('fs');
 eval(fs.readFileSync(path, 'utf8'));
 
@@ -77,6 +79,7 @@ process.exit(out.some(l => l.startsWith('FAIL')) ? 1 : 0);
 P = 0
 F = 0
 print("=== 26. A LINE'S CLIP IS CUT AT FRAME BOUNDARIES ===")
+JS = JS.replace('__ROOT__', ROOT)
 r = subprocess.run(['node', '-e', JS], capture_output=True, text=True, timeout=120)
 for line in r.stdout.strip().splitlines():
     print("  " + line)

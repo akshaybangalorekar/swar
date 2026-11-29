@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 import io, json, subprocess, re, html as H, os, sys
 
-APP = '/scratch/work/bv/index.html'
+# The suite must test THE TREE IT LIVES IN. It used to point at a copy in another
+# directory, so a test could be fixed here and the stale one committed - which is exactly
+# what happened to qa/t7.py. Everything below is resolved from this file's own location.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP = os.path.join(ROOT, 'index.html')
 # The app ships with no recordings - the owner reset it. The regression suite still needs
 # the real ones to test against, so it puts them back from this fixture before app.js boots.
-FIXTURE = json.load(open('/scratch/work/bv/qa/fixture_media.json', encoding='utf-8'))
+FIXTURE = json.load(open(os.path.join(ROOT, 'qa', 'fixture_media.json'), encoding='utf-8'))
 SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_gh_token","test-token");'
         'localStorage.setItem("sk_can_edit","%s");'
@@ -50,9 +54,9 @@ function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R
 def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000, marks=None, edits=True, media=None):
     s = io.open(APP, encoding='utf-8').read()
     # the app itself now ships with no offsets; the suite tests against the real ones
-    mk = marks if marks is not None else json.load(open('/scratch/work/bv/qa/fixture_marks.json', encoding='utf-8'))
-    ed = json.load(open('/scratch/work/bv/edits.json', encoding='utf-8')) if edits else {}
-    mc = json.load(open('/scratch/work/bv/manch.json', encoding='utf-8'))
+    mk = marks if marks is not None else json.load(open(os.path.join(ROOT, 'qa', 'fixture_marks.json'), encoding='utf-8'))
+    ed = json.load(open(os.path.join(ROOT, 'edits.json'), encoding='utf-8')) if edits else {}
+    mc = json.load(open(os.path.join(ROOT, 'manch.json'), encoding='utf-8'))
     me = media if media is not None else {}
     edit_key = (lesson + "|" + (sect or "")) if edit else ""
     seed = SEED % ('1' if edit else '0', edit_key, group, lesson, sect,
@@ -66,7 +70,7 @@ def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budge
     s = s.replace('<script src="assets/app.js', fix + '<script src="assets/app.js', 1)
     i = s.index('</body>')
     page = s[:i] + HELPERS + '<script>\nsetTimeout(function(){ try{\n' + body + '\n}catch(e){ window.__R.push("FAIL  scenario threw -> "+(e&&e.message)); } done(); }, 5000);\n</script>' + s[i:]
-    p = '/scratch/work/bv/__qa.html'
+    p = os.path.join(ROOT, '__qa.html')
     io.open(p,'w',encoding='utf-8').write(page)
     out = subprocess.run(['chromium','--headless=new','--disable-gpu','--no-sandbox',
         '--allow-file-access-from-files','--hide-scrollbars','--virtual-time-budget=%d'%budget,
