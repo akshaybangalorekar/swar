@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.59.0";   // every browser-only recording cleared, on every page
+  var APP_VERSION = "7.60.0";   // edit mode: an hour, and never while text is unsaved
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3207,18 +3207,23 @@ var UPLOAD_SEQ = 0;
   /* Editing is per page now: a pen beside the heading opens that page's editor, and clicking
      it again closes it. The Settings switch only decides whether the pens are offered. */
   /* ---------- editing switches itself off ----------
-     Editing is on only while it is being used. Left alone for fifteen minutes it returns to
-     view mode by itself. Any tap, click, keypress or touch restarts the fifteen minutes. */
-  var EDIT_IDLE_MS = 15 * 60 * 1000;
+     Editing is on only while it is being used. Left alone for an hour it returns to view
+     mode by itself, so a page cannot be left editable and changed by a later stray tap.
+     Any tap, click, keypress or touch restarts the hour. It NEVER switches off while a
+     field holds text that has not been saved - losing what you were writing to a timer
+     would be worse than leaving the page editable. */
+  var EDIT_IDLE_MS = 60 * 60 * 1000;
   var editUntil = 0;
   function editTouched() { if (state.canEdit) editUntil = Date.now() + EDIT_IDLE_MS; }
   function editTimedOut() {
     if (!state.canEdit) return;
     if (!editUntil) { editTouched(); return; }
     if (Date.now() < editUntil) return;
+    /* never on a timer while something is half-written */
+    try { if (unsavedCount() > 0) { editTouched(); return; } } catch (e) {}
     setEditPage("");
     state.editOpen = {};
-    try { mkMsg("Editing switched off after fifteen minutes of no use."); } catch (e) {}
+    try { mkMsg("Editing switched off after an hour of no use."); } catch (e) {}
     try { renderTabs(); renderList(); } catch (e) {}
     var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e) {} }
   }
@@ -7131,7 +7136,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         '<div class="set-gs">' +
           '<div class="gs-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +
           '<div class="gs-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. The <b>\u23f1</b> sets where that line starts.</div>' +
-          '<div class="gs-i"><b>3.</b> To change anything, switch <b>Allow editing</b> on above. It switches itself off after fifteen idle minutes.</div>' +
+          '<div class="gs-i"><b>3.</b> To change anything, switch <b>Edit</b> on at the top right \u2014 it applies to the page you are on. It switches itself off after an hour idle, and never while a field has unsaved text.</div>' +
           '<div class="gs-i"><b>4.</b> The <b>\u2913</b> beside a raag exports all of it as a PDF you can save or share.</div>' +
           '<div class="gs-i"><b>5.</b> \u0928\u093f\u0924\u094d\u092f \u0938\u093e\u0927\u0928\u093e is today\u2019s practice \u2014 write your own lines and tick them off.</div>' +
           '<div class="gs-i"><b>6.</b> On a tablet or phone, swipe in from the left edge to bring the list out.</div>' +
