@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.70.0";   // the recording tabs carry rename and remove
+  var APP_VERSION = "7.71.0";   // every page can be played and timed, found by the sweep
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3037,17 +3037,43 @@ var UPLOAD_SEQ = 0;
          it must not be played either - the player would otherwise open on it */
       var usable = part.media.filter(function (i) { var m2 = l.media[i] || {}; return state.canEdit || !m2.edit; });
       var timed = usable.filter(function (i) { return markCountOn(l.id, i) > 0; });
-      if (timed.length) state.mediaIdx = bestOf(usable, id);
-      else if (!pageEditing(l) && vids.length) state.mediaIdx = vids[0];
-      else if (usable.length) state.mediaIdx = bestOf(usable, id);
+      /* bestOf already prefers a recording that has been timed, and then an AUDIO one,
+         because a video cannot be timed and a page that opens on a video shows no clock.
+         There used to be a separate "open on the video" branch here that ran first and
+         undid exactly that: a page holding both opened on the video, so it had no clock
+         and its first offset could never be set. */
+      if (usable.length) state.mediaIdx = bestOf(usable, id);
       else state.mediaIdx = -1;                        /* nothing of this part's is viewable now */
     }
     else if (part) {
       var fm = -1;
       l.media.forEach(function (m, i) { if (fm < 0 && m.file) fm = i; });
+      if (fm < 0 && l.group !== "Raag") {
+        /* An alankar, a taal page, a kanth song: these own their recordings directly and
+           none of them is ever a "ticked file", so this used to land on -1 and the page
+           opened with no player at all - nothing to time, nothing to play. Open on the
+           first AUDIO recording it has, because a video cannot be timed. */
+        var own = pageMediaAll(l);
+        for (var oi = 0; oi < own.length; oi++) {
+          var om = l.media[own[oi]];
+          if (om && !om.hidden && !om.missing && om.kind === "audio") { fm = own[oi]; break; }
+        }
+        if (fm < 0 && own.length) fm = own[0];
+      }
       state.mediaIdx = fm;                             // a ticked file plays here
     }
-    else for (var _mi = 0; _mi < l.media.length; _mi++) { if (!l.media[_mi].missing) { state.mediaIdx = _mi; break; } }
+    else {
+      /* Prefer an AUDIO recording: a page that opens on a video shows no clock, so its
+         first offset could never be set. The video is still one tab away. */
+      var _pick = -1;
+      for (var _mi = 0; _mi < l.media.length; _mi++) {
+        var _m = l.media[_mi];
+        if (!_m || _m.missing || _m.hidden) continue;
+        if (_m.kind === "audio") { _pick = _mi; break; }
+        if (_pick < 0) _pick = _mi;
+      }
+      state.mediaIdx = _pick;
+    }
     localStorage.setItem("sk_lesson", id);
     localStorage.setItem("sk_sect", state.raagSect || "");   // so a refresh lands back here
     renderList();
@@ -3380,7 +3406,11 @@ var UPLOAD_SEQ = 0;
          be reached to be timed, whatever the names say.
          An audio recording's tab is an editing aid - it is how a line gets timed - so it shows
          only while editing. In view mode the page simply plays. A video keeps its tab. */
-      var want = raagSectParts(l, state.raagSect).media;
+      /* A raag page picks its recordings by section; every other page - an alankar, a taal,
+         a kanth song - owns the ones that belong to it, which pageMediaAll already works
+         out. Asking the raag section model about an alankar page returned nothing, so an
+         alankar could never show a recording or be timed. */
+      var want = (l.group === "Raag") ? raagSectParts(l, state.raagSect).media : pageMediaAll(l);
       var mine = [];
       l.media.forEach(function (m, i) { if (!m.file && want.indexOf(i) >= 0 && (state.canEdit || (m.kind === "video" && !m.edit))) mine.push({ m: m, i: i }); });
       /* no fallback to every recording: a part shows its own and nothing else - showing
@@ -4323,6 +4353,21 @@ var UPLOAD_SEQ = 0;
       }
       if (l.group === "Taal") {           // a taal gets its own lane: marks, matra numbers, bols
         row.appendChild(taalView(l, li, line));
+        /* A taal page returned here before the clock was ever added, so the theka could not
+           be timed at all - there was no way to set where it starts or ends. */
+        if (state.canEdit && !curIsVideo) {
+          var tctl = document.createElement("div"); tctl.className = "ln-ctl";
+          var tclk = document.createElement("button");
+          tclk.className = "ln-btn mark"; tclk.type = "button"; tclk.innerHTML = ico("clock");
+          tclk.title = "Set this line's start at the current position";
+          tclk.onclick = function () { markLine(li); };
+          var tstp = document.createElement("button");
+          tstp.className = "ln-btn mark stopmark"; tstp.type = "button"; tstp.innerHTML = "\u25a0";
+          tstp.title = "Set where this line ends, at the current position";
+          tstp.onclick = function () { markEnd(li); };
+          tctl.appendChild(tclk); tctl.appendChild(tstp);
+          row.appendChild(tctl);
+        }
         box.appendChild(row);
         if (lineEditOpen(l, li)) box.appendChild(notationEditor(l, li));
         return;
@@ -5212,6 +5257,13 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         bm.title = (trow !== null ? "Set this row's start at the current position" : "Set this part's start at the current position");
         bm.onclick = function () { markLine(li); };
         bctl.appendChild(bm);
+        /* and where that row or part ENDS - a clock with no stop leaves the end to be
+           guessed from whatever comes next */
+        var bstp = document.createElement("button");
+        bstp.className = "ln-btn mark stopmark"; bstp.type = "button"; bstp.innerHTML = "\u25a0";
+        bstp.title = (trow !== null ? "Set where this row ends, at the current position" : "Set where this part ends, at the current position");
+        bstp.onclick = function () { markEnd(li); };
+        bctl.appendChild(bstp);
       }
       wrap.appendChild(bctl);
     }
@@ -5426,6 +5478,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           rmk.title = "Set this row's start at the current position";
           rmk.onclick = function () { markRow(li, ri); };
           rctl.appendChild(rmk);
+          var rstp = document.createElement("button");
+          rstp.className = "ln-btn mark stopmark"; rstp.type = "button"; rstp.innerHTML = "\u25a0";
+          rstp.title = "Set where this row ends, at the current position";
+          rstp.onclick = function () { markRowEnd(li, ri); };
+          rctl.appendChild(rstp);
         }
       }
       if (editingNow() && tFirst) {
@@ -6259,6 +6316,24 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     return 1e9;
   }
+  /* A bandish or तान row's end, from the same playhead as its start. */
+  function markRowEnd(li, ri) {
+    var live = state.video || state.audio;
+    if (!live) { mkMsg("Pick a recording above first, then set where this row ends."); return; }
+    var _l = lesson(state.lessonId), _store = localSegs();
+    var k = rowKey(li, ri), e = _store[k], ts = takesOf(e);
+    if (!ts || !ts.length) { mkMsg("Set this row's start first \u2014 press the clock \u2014 then set its end."); return; }
+    var t = +live.currentTime.toFixed(2);
+    var start = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)].t;
+    if (t <= start + 0.05) { mkMsg("The end has to come after the start (" + fmtTime(start) + ")."); return; }
+    setTakeEndClip(_store, k, t, "");
+    saveAllLocal();
+    renderNotation(_l);
+    updateMarksMsg();
+    schedulePush();
+    mkMsg("This row ends at " + fmtTime(t) + ".");
+  }
+
   function markRow(li, ri) {
     var live = state.video || state.audio;
     if (!live) { mkMsg("Pick a recording above first, then set where this row begins."); return; }

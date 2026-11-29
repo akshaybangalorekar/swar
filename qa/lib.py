@@ -24,6 +24,7 @@ SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_edits", %s);'
         'localStorage.setItem("sk_manch", %s);'
         'localStorage.setItem("sk_media_edit", %s);'
+        'localStorage.setItem("sk_kanth", %s);'
         'localStorage.removeItem("sk_theme");'
         # a test page is a RETURNING session, not a fresh open - so it must not be forced
         # onto the daily page
@@ -53,7 +54,7 @@ function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R
 """
 
 def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000,
-        marks=None, edits=True, media=None, purged=True):
+        marks=None, edits=True, media=None, purged=True, kanth=None):
     s = io.open(APP, encoding='utf-8').read()
     # the app itself now ships with no offsets; the suite tests against the real ones
     mk = marks if marks is not None else json.load(open(os.path.join(ROOT, 'qa', 'fixture_marks.json'), encoding='utf-8'))
@@ -63,9 +64,10 @@ def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budge
     edit_key = (lesson + "|" + (sect or "")) if edit else ""
     # purged=True simulates a browser that has already been through the one-time purge,
     # which is every browser except the first load of the version that introduced it.
+    kn = json.dumps({"at": 1, "list": kanth or []})
     seed = SEED % ('1' if edit else '0', edit_key, '1' if purged else '', group, lesson, sect,
                    json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)),
-                   json.dumps(json.dumps(me)))
+                   json.dumps(json.dumps(me)), json.dumps(json.dumps(kn)))
     s = s.replace('<script src="assets/data.js', seed + '<script src="assets/data.js', 1)
     fix = ('<script>window.__QAMEDIA = ' + json.dumps(FIXTURE) +
            ';(function(){var M=window.__QAMEDIA;'
