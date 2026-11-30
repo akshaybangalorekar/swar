@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.05.0";   // three real alankar pages, each alankar with its own play
+  var APP_VERSION = "8.06.0";   // the player resumes, and the counter moves with the sound
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3893,6 +3893,24 @@ var UPLOAD_SEQ = 0;
     }
     return au;
   }
+  /* the counter on the line or row that is playing, moved by the recording's own clock */
+  function tickPlayingLine(au) {
+    var key = state.playingLine;
+    if (key == null || key === "" || !au) return;
+    var el = null;
+    try {
+      if (state.rowTimes && state.rowTimes[key]) el = state.rowTimes[key];
+      else if (state.lineRows && state.lineRows[key] && state.lineRows[key].querySelector) {
+        el = state.lineRows[key].querySelector(".ln-time");
+      }
+    } catch (e) { return; }
+    if (!el) return;
+    var right = "";
+    var m = /\u2013\s*(\S+)\s*$/.exec(el.textContent || "");
+    if (m) right = " \u2013 " + m[1];
+    el.textContent = fmtTime(au.currentTime) + right;
+  }
+
   function renderPlayer(l) {
     var m = l.media[state.mediaIdx];
     var p = $("#player");
@@ -4022,8 +4040,24 @@ var UPLOAD_SEQ = 0;
         var d = au.duration;
         if (fl) fl.style.width = (d ? (au.currentTime / d * 100) : 0) + "%";
         if (el) el.textContent = fmtTime(au.currentTime) + " / " + fmtTime(d);
+        /* AND THE LINE THAT IS PLAYING COUNTS TOO. Its own counter used to sit still while
+           the recording played, because only a clip's timeupdate ever moved it. */
+        try { tickPlayingLine(au); } catch (e) {}
       }
-      playBtn.onclick = function () { if (au.paused) au.play().catch(function () {}); else au.pause(); };
+      /* THE PLAYER PLAYS THE RECORDING, NOT A LINE. A line segment left over from a line or
+         a clip made loop() stop the recording the instant it started - press play and it did
+         nothing. Pressing this button clears the segment first, so a paused recording carries
+         on from where it is, which is how you find the next line's start. */
+      playBtn.onclick = function () {
+        if (au.paused) {
+          state.segPlay = null;
+          state.playingLine = null;
+          state.clipLine = -1;
+          au.play().catch(function () {});
+        } else {
+          au.pause();
+        }
+      };
       au.addEventListener("play", function () { playBtn.innerHTML = ico("pause"); });
       /* paused part-way shows a circular arrow — press it and it carries on from here */
       au.addEventListener("pause", function () { if (!au.ended) playBtn.innerHTML = ico("resume"); });
@@ -5738,6 +5772,8 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           rot.textContent = offsetTimeText(roff);
           rot.title = state.canEdit ? "This row in the recording: start and end"
                                     : "This row's own copy: 0:00 to its end";
+          state.rowTimes = state.rowTimes || {};
+          state.rowTimes[rowKey(li, ri)] = rot;
           rctl.appendChild(rot);
         }
         var rb5 = document.createElement("button");
@@ -8045,9 +8081,15 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   /* While a copy plays, its own clock runs 0:00 upwards on the row it belongs to. */
   function updateClipCounter(li, au, at) {
     try {
-      var row = (state.lineRows || {})[li];
-      if (!row || !row.querySelector) return;
-      var el = row.querySelector(".ln-time");
+      /* A ROW'S COUNTER IS NOT IN state.lineRows - a row's key is "3.1", not a line index -
+         so a कंठस्थ row's counter never moved while its copy played. Rows are remembered
+         where they are drawn. */
+      var el = (state.rowTimes && state.rowTimes[li]) || null;
+      if (!el) {
+        var row = (state.lineRows || {})[li];
+        if (!row || !row.querySelector) return;
+        el = row.querySelector(".ln-time");
+      }
       if (!el) return;
       var len = (isFinite(au.duration) && au.duration > 0) ? au.duration : null;
       if (len == null) {
