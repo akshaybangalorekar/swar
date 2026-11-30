@@ -49,6 +49,13 @@ BODY = """
     chk('the line plays from the recording instead', function () {
       var a = q('#auHolder audio:not(#auClip)');
       return (a && Math.abs((a.currentTime || 0) - 4) < 1.5) ? true : ('the playhead is at ' + (a && a.currentTime)); });
+
+    /* a broken copy is marked so the next cut replaces it, instead of staying broken for ever */
+    chk('the broken copy is marked for re-cutting', function () {
+      var raw = JSON.parse(localStorage.getItem('sk_seg_rg_bhairavi') || '{}');
+      var L = raw.L || {}, e = L['0'], ts = (e && e.takes) || [];
+      if (!ts.length) return 'nothing stored';
+      return (!ts[0].clip) ? true : ('the clip is still ' + ts[0].clip); });
   })();
 """
 

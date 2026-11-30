@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.11.0";   // rewinding while editing no longer sticks
+  var APP_VERSION = "8.12.0";   // a broken copy repairs itself instead of staying broken
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8147,14 +8147,38 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
          instead - a line that does not play at all is worse than one that plays from the
          parent file. */
       var plain = String(src).split("?")[0];
+      /* A COPY THAT CANNOT BE FETCHED IS A BROKEN COPY, so it is marked for re-cutting. An
+         offset made before copies were filed without a dot still points at 0.0.mp3, which the
+         host will not serve - and it would stay broken for ever otherwise. Clearing its clip
+         makes the next switch out of Edit cut a fresh one under the safe name. */
+      var dropBroken = function (why) {
+        try {
+          /* the take may live in the shared marks rather than this device's store, so read
+             it the way the app reads it and write the cleared copy into the local store */
+          var _l = lesson(state.lessonId);
+          var key = String(li);
+          var cur = _l ? entryOn(_l, key, LINE_KEY) : null;
+          var ts = takesOf(cur);
+          if (ts && ts.length) {
+            var st = localSegs();
+            var copy = JSON.parse(JSON.stringify(cur));
+            var i2 = Math.min(Math.max(+copy.cur || 0, 0), copy.takes.length - 1);
+            if (copy.takes[i2]) {
+              copy.takes[i2].clip = "";
+              st[key] = copy;
+              saveAllLocal();
+              try { schedulePush(); } catch (x) {}
+              mkMsg("This line\u2019s copy could not be loaded \u2014 " + why +
+                ". Playing from the recording; a fresh copy will be cut when you switch Edit off.");
+              return;
+            }
+          }
+        } catch (x) {}
+        mkMsg("This line\u2019s copy could not be loaded \u2014 " + why + ". Playing from the recording instead.");
+      };
       fetch(plain, { method: "GET", cache: "no-store" })
-        .then(function (r) {
-          mkMsg("This line\u2019s copy could not be loaded \u2014 " + plain + " answered HTTP " + r.status +
-            ". Playing from the recording instead.");
-        })
-        .catch(function () {
-          mkMsg("This line\u2019s copy could not be loaded \u2014 " + plain + " could not be reached. Playing from the recording instead.");
-        });
+        .then(function (r) { dropBroken(plain + " answered HTTP " + r.status); })
+        .catch(function () { dropBroken(plain + " could not be reached"); });
       playFromRecording(li);
       return;
     }
