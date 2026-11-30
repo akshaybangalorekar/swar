@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.06.0";   // the player resumes, and the counter moves with the sound
+  var APP_VERSION = "8.07.0";   // a copy that cannot be fetched plays the recording instead
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8050,7 +8050,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         }
         var cut = cutMp3(buf, it.t, endAt);
         if (!cut) { failed++; continue; }
-        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + it.key + ".mp3";
+        /* NO DOTS IN THE FILE NAME. A row's key is "0.0", and a file called 0.0.mp3 is a
+           path with two dots - the kind of thing a static host's routing gets wrong. The key
+           stays "0.0" in the data; only the file name is flattened. */
+        var fname = String(it.key).replace(/\./g, "_");
+        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + fname + ".mp3";
         var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " " + it.key);
         if (!up.ok) { failed++; continue; }
         setTakeEndClip(store, it.key, +cut.end.toFixed(3), path);
@@ -8120,15 +8124,49 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
   function clipNotReady(li, src, attempt) {
     attempt = attempt || 0;
-    if (attempt >= 5) {
-      mkMsg("This line\u2019s copy could not be loaded. It was saved a moment ago \u2014 give it a minute, then press play again.");
+    if (attempt >= 3) {
+      /* THE COPY IS NOT COMING. Saying "still being published" for ever hides the reason,
+         so ask the server what it actually says, tell the truth, and play the recording
+         instead - a line that does not play at all is worse than one that plays from the
+         parent file. */
+      var plain = String(src).split("?")[0];
+      fetch(plain, { method: "GET", cache: "no-store" })
+        .then(function (r) {
+          mkMsg("This line\u2019s copy could not be loaded \u2014 " + plain + " answered HTTP " + r.status +
+            ". Playing from the recording instead.");
+        })
+        .catch(function () {
+          mkMsg("This line\u2019s copy could not be loaded \u2014 " + plain + " could not be reached. Playing from the recording instead.");
+        });
+      playFromRecording(li);
       return;
     }
-    mkMsg("This line\u2019s copy was just saved and is still being published\u2026 trying again.");
+    mkMsg("Getting this line\u2019s copy\u2026 trying again (" + (attempt + 1) + " of 3).");
     setTimeout(function () {
       var bust = src + (src.indexOf("?") >= 0 ? "&" : "?") + "r=" + Date.now();
       playClipForLine(li, bust, attempt + 1);
-    }, 4000 + attempt * 4000);
+    }, 3000 + attempt * 3000);
+  }
+
+  /* when a copy cannot be had, the line still plays - from the recording, at its own offset */
+  function playFromRecording(key) {
+    var l = lesson(state.lessonId);
+    var live = state.video || state.audio;
+    if (!l || !live) return;
+    var off = null;
+    if (String(key).indexOf(".") > 0) {
+      var pr = String(key).split(".");
+      off = rowSeg(+pr[0], +pr[1]);
+    } else {
+      off = offsetForLine(l, +key);
+    }
+    if (!off || off.t == null) return;
+    var end = (off.end != null) ? off.end : 1e9;
+    seekWhenReady(live, off.t);
+    state.segPlay = { line: String(key), start: off.t, end: end, loop: false };
+    state.playingLine = String(key);
+    ensureLoop();
+    live.play().catch(function () {});
   }
 
   /* ---------- boot ---------- */
