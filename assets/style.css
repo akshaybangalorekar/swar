@@ -42,6 +42,33 @@ html[data-theme="light"]{
   --head-line:#E5E1D8;
   --sage:#6B7F5C;
 }
+/* ---------- GWALIOR: Sandstone, maroon and brass ----------
+   Gwalior is Tansen's city and the Scindia court: sandstone ramparts, deep maroon cloth,
+   brass lamps, ivory paper. The ground is warm sandstone rather than white so the ink sits
+   on it like ink on paper; the accent is brass, not a bright gold, so it reads as metal
+   rather than as a highlight. The swars are maroon and the words a burnt sienna, which is
+   how the two lanes were told apart by hand. */
+html[data-theme="gwalior"]{
+  --bg:#F7F1E4; --bg2:#F1E8D6; --panel:#FFFCF5; --panel2:#F4EBD8;
+  --line:#E3D7BF; --line2:#D2C2A2;
+  --ink:#2A211C; --dim:#6E6154; --faint:#9A8B79;
+  --lyric:#8C3A22;
+  --maroon:#7B2D26; --maroon2:#5E211C;
+  --saffron:#A9702B;            /* the accent: brass */
+  --accent:#A9702B; --accent-soft:#F4E7CE;
+  --gold:#B8873B;
+  --on-accent:#FFF8EA;
+  --glow1:rgba(169,112,43,.05); --glow2:rgba(123,45,38,.06);
+  --play-bg:#F1E8D6;
+  --head-bg:#F7F1E4;
+  --head-ink:#2A211C;
+  --head-line:#E3D7BF;
+  --sage:#6B7F5C;
+}
+html[data-theme="gwalior"] .sk-video,
+html[data-theme="gwalior"] .sk-iframe{ background:#efe2c9 }
+html[data-theme="gwalior"] .sk-editbtn.on{ color:var(--on-accent) }
+
 /* a dark ground needs a dark video letterbox; a light one needs a soft one */
 html[data-theme="light"] .sk-video,
 html[data-theme="light"] .sk-iframe{ background:#efe6d8 }

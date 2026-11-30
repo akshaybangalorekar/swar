@@ -9,7 +9,7 @@
 set -e
 cd "$(dirname "$0")/.."
 TOTAL_P=0; TOTAL_F=0
-for t in qa/t1.py qa/t2.py qa/t3.py qa/t4.py qa/t5.py qa/t6.py qa/t7.py qa/t8.py qa/t9.py qa/t11.py qa/t12.py qa/t13.py qa/t14.py qa/t15.py qa/t16.py qa/t17.py qa/t18.py qa/t19.py qa/t20.py qa/t21.py qa/t22.py qa/t23.py qa/t24.py qa/t25.py qa/t26.py qa/t27.py qa/t28.py qa/t29.py qa/t30.py qa/t31.py; do
+for t in qa/t1.py qa/t2.py qa/t3.py qa/t4.py qa/t5.py qa/t6.py qa/t7.py qa/t8.py qa/t9.py qa/t11.py qa/t12.py qa/t13.py qa/t14.py qa/t15.py qa/t16.py qa/t17.py qa/t18.py qa/t19.py qa/t20.py qa/t21.py qa/t22.py qa/t23.py qa/t24.py qa/t25.py qa/t26.py qa/t27.py qa/t28.py qa/t29.py qa/t30.py qa/t31.py qa/t32.py; do
   OUT=$(python3 "$t" 2>&1)
   echo "$OUT" | grep -E '^=== |^  (PASS|FAIL)' || true
   S=$(echo "$OUT" | grep SUBTOTAL | tail -1)

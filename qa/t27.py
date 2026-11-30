@@ -75,9 +75,10 @@ BODY_PLAY = """
     var c2 = q('#auClip');
     if (c2) { try { c2.currentTime = 2; } catch (e) {} c2.dispatchEvent(new Event('timeupdate')); }
     var fwd = document.querySelector('.sk-line .ln-btn.sk5:not([title*="Back"])');
+    /* the buttons are icons now, so they are told apart by what they say they do */
     var btns = [].slice.call(document.querySelectorAll('.sk-line .ln-btn.sk5'));
-    var plus = btns.filter(function (b) { return b.textContent.indexOf('+') >= 0; })[0];
-    var minus = btns.filter(function (b) { return b.textContent.indexOf('\u2212') >= 0 || b.textContent.indexOf('-') >= 0; })[0];
+    var plus = btns.filter(function (b) { return /forward/i.test(b.title || ''); })[0];
+    var minus = btns.filter(function (b) { return /back/i.test(b.title || ''); })[0];
     chk('the row offers -5 and +5', function () { return (plus && minus) ? true : 'no skip buttons on the row'; });
 
     function clipAt() {

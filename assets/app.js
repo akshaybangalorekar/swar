@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.97.0";   // a failed upload says so, and retries while the page is open
+  var APP_VERSION = "7.98.0";   // Gwalior: numbered lines, icon transport, a palette of its own
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2031,13 +2031,16 @@ var UPLOAD_SEQ = 0;
      keeps following it, so a phone that dims itself at night takes the app with it.
      The choice is remembered on this device.
      -------------------------------------------------------------------------- */
-  var THEMES = ["auto", "dark", "light"];
+  var THEMES = ["gwalior", "light", "dark"];
   function themePref() {
     /* Warm paper is the default now. A device in dark mode no longer decides it - the app
        has a look of its own, and the picker is still there for anyone who wants the dark one. */
-    var t = "light";
-    try { t = localStorage.getItem("sk_theme") || "light"; } catch (e) {}
-    return THEMES.indexOf(t) >= 0 ? t : "light";
+    /* Gwalior is the default: it is the look the app is meant to have. Dark and Light stay
+       for anyone who wants them, and a saved choice is always kept. */
+    var t = "gwalior";
+    try { t = localStorage.getItem("sk_theme") || "gwalior"; } catch (e) {}
+    if (t === "auto") t = "gwalior";
+    return THEMES.indexOf(t) >= 0 ? t : "gwalior";
   }
   function themeResolved() {
     var p = themePref();
@@ -2063,10 +2066,10 @@ var UPLOAD_SEQ = 0;
     var cur = themePref();
     return '<div class="set-lab">Theme</div>' +
       '<div class="theme-pick" id="themePick">' +
-        ['auto', 'dark', 'light'].map(function (t) {
+        THEMES.map(function (t) {
           return '<button type="button" class="theme-btn' + (t === cur ? ' on' : '') +
             '" data-theme="' + t + '">' +
-            (t === 'auto' ? 'Auto' : t === 'dark' ? 'Dark' : 'Light') + '</button>';
+            (t === 'dark' ? 'Dark' : t === 'light' ? 'Light' : 'Gwalior') + '</button>';
         }).join('') +
       '</div>';
   }
@@ -3413,7 +3416,12 @@ var UPLOAD_SEQ = 0;
      colour from the text around them, so they follow the theme.
      -------------------------------------------------------------------------- */
   var ICONS = {
-    play:   '<path d="M8.5 5.2v13.6L19 12z" fill="currentColor" stroke="none"/>',
+    play:   '<path d="M8.6 5.4v13.2L18.8 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    rew:    '<path d="M12.2 6.6v10.8L3.8 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+            '<path d="M20.2 6.6v10.8L11.8 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    ffw:    '<path d="M11.8 6.6v10.8L20.2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+            '<path d="M3.8 6.6v10.8L12.2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    stop:   '<rect x="6.6" y="6.6" width="10.8" height="10.8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/>',
     pause:  '<path d="M9.2 5.5v13M14.8 5.5v13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     resume: '<path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
             '<path d="M19.5 4.2v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -3845,9 +3853,9 @@ var UPLOAD_SEQ = 0;
       p.innerHTML =
         '<div class="pl' + (state.editMode ? "" : " pl-hidden") + '">' +
           '<button class="pl-btn" id="plPlay" type="button" aria-label="play">' + ico("play") + '</button>' +
-          '<button class="pl-btn sm" id="plBack" type="button">−5</button>' +
+          '<button class="pl-btn sm" id="plBack" type="button" title="Back 5 seconds">' + ico("rew") + '</button>' +
           '<span class="pl-time" id="plTime">0:00 / 0:00</span>' +
-          '<button class="pl-btn sm" id="plFwd" type="button">+5</button>' +
+          '<button class="pl-btn sm" id="plFwd" type="button" title="Forward 5 seconds">' + ico("ffw") + '</button>' +
         "</div>" +
         /* the element itself lives outside the stage - see audioFor() */
         '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">🎧 ' + esc(m.name) + "</div>";
@@ -3913,9 +3921,19 @@ var UPLOAD_SEQ = 0;
         if (au._pendingSeek != null) { try { au.currentTime = au._pendingSeek; } catch (e) {} au._pendingSeek = null; }
       });
       au.addEventListener("durationchange", upd);
-      $("#plBack").onclick = function () { au.currentTime = Math.max(0, au.currentTime - 5); upd(); };
+      /* A BARE currentTime ASSIGNMENT IS IGNORED until the file has buffered that far, and
+         the browser then carries on from the top - pressing +5 restarted the recording from
+         0:00. seekTo/seekWhenReady retry until the position takes. */
+      $("#plBack").onclick = function () {
+        var t = Math.max(0, au.currentTime - 5);
+        seekTo(au, t); seekWhenReady(au, t); upd();
+      };
       upd();          // and draw at once, so a redraw never leaves 0:00 on screen
-      $("#plFwd").onclick = function () { var d = au.duration || (au.currentTime + 5); au.currentTime = Math.min(d, au.currentTime + 5); upd(); };
+      $("#plFwd").onclick = function () {
+        var t = au.currentTime + 5;
+        if (isFinite(au.duration) && au.duration > 0) t = Math.min(au.duration, t);
+        seekTo(au, t); seekWhenReady(au, t); upd();
+      };
       var dragging = false;
       function seekAt(e) {
         if (!bar) return;
@@ -4318,8 +4336,14 @@ var UPLOAD_SEQ = 0;
      still knows which part it is. */
   function displayLabel(label) {
     var t = label || "";
+    /* THE NUMBER IS ALL THE ROW NEEDS. "Sthayi Laikari 3" and "Antara Laikari 3" repeat what
+       the page heading already says, and that column was eating the width the notation
+       needs. Every numbered line is shown as its number alone. */
+    var m = /(\d+)\s*$/.exec(t);
+    if (m && /^(Sthayi|Antara|Sthai|Antra|Mukt\s*Aalap|Tana|Taan|Laikari|Layakari|Alankar|Palta)\b/i.test(t)) {
+      return m[1] + ".";
+    }
     if (!/mukt\s*aalap|\u092e\u0941\u0915\u094d\u0924\s*\u0906\u0932\u093e\u092a/i.test(t)) return t;
-    var m = /(\d+)\s*$/.exec(t);                 // its number, wherever it sits in the label
     return m ? (m[1] + ".") : "";
   }
 
@@ -4393,12 +4417,12 @@ var UPLOAD_SEQ = 0;
       var timed = pageHasOffsets(l) || state.canEdit;
       if (!curIsVideo && timed) {
         var bw = document.createElement("button");
-        bw.className = "ln-btn sk5"; bw.type = "button"; bw.textContent = "\u22125";
+        bw.className = "ln-btn sk5"; bw.type = "button"; bw.innerHTML = ico("rew");
         bw.title = "Back 5 seconds";
         bw.onclick = function () { skipLine(-5); };
         ctl.appendChild(bw);
         var fw = document.createElement("button");
-        fw.className = "ln-btn sk5"; fw.type = "button"; fw.textContent = "+5";
+        fw.className = "ln-btn sk5"; fw.type = "button"; fw.innerHTML = ico("ffw");
         fw.title = "Forward 5 seconds";
         fw.onclick = function () { skipLine(5); };
         ctl.appendChild(fw);
@@ -4425,7 +4449,7 @@ var UPLOAD_SEQ = 0;
         /* the stop sign: where this line ENDS. Clock at the start, stop at the end, both
            taken from wherever the recording is playing. */
         var sb = document.createElement("button");
-        sb.className = "ln-btn mark stopmark"; sb.type = "button"; sb.innerHTML = "\u25a0";
+        sb.className = "ln-btn mark stopmark"; sb.type = "button"; sb.innerHTML = ico("stop");
         sb.title = "Set where this line ends, at the current position";
         sb.onclick = function () { markEnd(li); };
         ctl.appendChild(sb);
@@ -4508,7 +4532,7 @@ var UPLOAD_SEQ = 0;
           tclk.title = "Set this line's start at the current position";
           tclk.onclick = function () { markLine(li); };
           var tstp = document.createElement("button");
-          tstp.className = "ln-btn mark stopmark"; tstp.type = "button"; tstp.innerHTML = "\u25a0";
+          tstp.className = "ln-btn mark stopmark"; tstp.type = "button"; tstp.innerHTML = ico("stop");
           tstp.title = "Set where this line ends, at the current position";
           tstp.onclick = function () { markEnd(li); };
           tctl.appendChild(tclk); tctl.appendChild(tstp);
@@ -5368,14 +5392,14 @@ var UPLOAD_SEQ = 0;
       }
       var bTimed = pageHasOffsets(l) || state.canEdit;
       var bb = document.createElement("button");
-      bb.className = "ln-btn sk5"; bb.type = "button"; bb.textContent = "\u22125";
+      bb.className = "ln-btn sk5"; bb.type = "button"; bb.innerHTML = ico("rew");
       if (!bTimed) bb.style.display = "none";
       bb.title = "Back 5 seconds";
       bb.onclick = function () { skipLine(-5); };
       bctl.appendChild(bb);
       var bf = document.createElement("button");
       if (!bTimed) bf.style.display = "none";
-bf.className = "ln-btn sk5"; bf.type = "button"; bf.textContent = "+5";
+bf.className = "ln-btn sk5"; bf.type = "button"; bf.innerHTML = ico("ffw");
       bf.title = "Forward 5 seconds";
       bf.onclick = function () { skipLine(5); };
       bctl.appendChild(bf);
@@ -5398,7 +5422,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         /* and where that row or part ENDS - a clock with no stop leaves the end to be
            guessed from whatever comes next */
         var bstp = document.createElement("button");
-        bstp.className = "ln-btn mark stopmark"; bstp.type = "button"; bstp.innerHTML = "\u25a0";
+        bstp.className = "ln-btn mark stopmark"; bstp.type = "button"; bstp.innerHTML = ico("stop");
         bstp.title = (trow !== null ? "Set where this row ends, at the current position" : "Set where this part ends, at the current position");
         bstp.onclick = function () { markEnd(li); };
         bctl.appendChild(bstp);
@@ -5596,12 +5620,12 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           rctl.appendChild(rot);
         }
         var rb5 = document.createElement("button");
-        rb5.className = "ln-btn sk5"; rb5.type = "button"; rb5.textContent = "\u22125";
+        rb5.className = "ln-btn sk5"; rb5.type = "button"; rb5.innerHTML = ico("rew");
         rb5.title = "Back 5 seconds";
         rb5.onclick = function () { skipLine(-5); };
         rctl.appendChild(rb5);
         var rf5 = document.createElement("button");
-        rf5.className = "ln-btn sk5"; rf5.type = "button"; rf5.textContent = "+5";
+        rf5.className = "ln-btn sk5"; rf5.type = "button"; rf5.innerHTML = ico("ffw");
         rf5.title = "Forward 5 seconds";
         rf5.onclick = function () { skipLine(5); };
         rctl.appendChild(rf5);
@@ -5617,7 +5641,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           rmk.onclick = function () { markRow(li, ri); };
           rctl.appendChild(rmk);
           var rstp = document.createElement("button");
-          rstp.className = "ln-btn mark stopmark"; rstp.type = "button"; rstp.innerHTML = "\u25a0";
+          rstp.className = "ln-btn mark stopmark"; rstp.type = "button"; rstp.innerHTML = ico("stop");
           rstp.title = "Set where this row ends, at the current position";
           rstp.onclick = function () { markRowEnd(li, ri); };
           rctl.appendChild(rstp);
