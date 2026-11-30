@@ -29,6 +29,7 @@
     /* A line plays from its start to its end and then STOPS. It must not repeat: a line
        heard over and over makes it hard to tell where it finished. */
     segLoop: false,
+    uploadNote: null,
     lineRows: [],
     sharedMarks: null, // marks.json loaded from the repo (shared across devices)
     cleared: {},       // lessons whose marks were cleared in this session
@@ -54,7 +55,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.94.0";   // -5/+5 move the copy that is playing
+  var APP_VERSION = "7.95.0";   // several files at once, and the upload message survives
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1601,9 +1602,14 @@ var UPLOAD_SEQ = 0;
     var ended = false;
     var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
     var say = function (t, cls) {
-      if (!statusEl) return;
-      statusEl.textContent = t;
-      statusEl.className = "mm-state" + (cls ? " " + cls : "");
+      /* FRESH LOOKUP, AND REMEMBERED. A redraw replaces this element, so the message at the
+         end was written into the discarded one and never appeared; and a redraw that came
+         afterwards wiped it anyway. */
+      state.uploadNote = { t: t, cls: cls || "" };
+      var el = document.getElementById("mtabNote") || statusEl;
+      if (!el) return;
+      el.textContent = t;
+      el.className = "mm-state" + (cls ? " " + cls : "");
     };
     var tok = getToken();
     if (!tok) {
@@ -1682,15 +1688,23 @@ var UPLOAD_SEQ = 0;
     var list = Array.prototype.slice.call(files || []);
     if (!list.length) return;
     if (list.length === 1) {
-      /* onAllDone(added) either way, so the caller can tell a refusal from an upload. */
-      uploadRecording(l, list[0], statusEl, null, function (good) { if (onAllDone) onAllDone(good ? 1 : 0); });
+      /* onAllDone(added) either way, so the caller can tell a refusal from an upload.
+         The redraw matters: a single file used to get one from the caller a second later,
+         and when that was removed the new tab did not appear until something else redrew
+         the page. */
+      uploadRecording(l, list[0], statusEl, null, function (good) {
+        if (good) { try { renderList(); renderStage(l); } catch (e) {} }
+        if (onAllDone) onAllDone(good ? 1 : 0);
+      });
       return;
     }
     var i = 0, added = 0, failed = 0, bad = [];
     var say = function (t, cls) {
-      if (!statusEl) return;
-      statusEl.textContent = t;
-      statusEl.className = "mm-state" + (cls ? " " + cls : "");
+      state.uploadNote = { t: t, cls: cls || "" };
+      var el = document.getElementById("mtabNote") || statusEl;
+      if (!el) return;
+      el.textContent = t;
+      el.className = "mm-state" + (cls ? " " + cls : "");
     };
     function step() {
       if (i >= list.length) {
@@ -3398,6 +3412,15 @@ var UPLOAD_SEQ = 0;
      empty by design. Empty is a real state, not a fault - but a page of bare labels reads as
      broken, so it says which it is.
      --------------------------------------------------------------------------- */
+  /* how the last upload went, put back after a redraw that would otherwise wipe it */
+  function restoreUploadNote() {
+    if (!state.uploadNote) return;
+    var el = document.getElementById("mtabNote");
+    if (!el) return;
+    el.textContent = state.uploadNote.t;
+    el.className = "mm-state" + (state.uploadNote.cls ? " " + state.uploadNote.cls : "");
+  }
+
   function renderStage(l) {
   try { renderWhere(); } catch (e) {}
     /* A re-render replaces the whole stage, which builds a new <audio> - and a new element
@@ -3538,6 +3561,8 @@ var UPLOAD_SEQ = 0;
     /* controls: audio lessons only, and never on Alankar (just the per-line buttons there) */
     var bareLesson = l.group === "Alankar";
     s.innerHTML = html;
+    /* the page was just rebuilt; put the last upload message back where it belongs */
+    try { restoreUploadNote(); } catch (e) {}
 
   
 
@@ -3616,9 +3641,10 @@ var UPLOAD_SEQ = 0;
     var mf = $("#mtabFile");
     if (mf) mf.onchange = function () {
       var fs = mf.files; if (!fs || !fs.length) return;
-      uploadRecordings(l, fs, $("#mtabNote"), function (added) {
-        if (added > 0) setTimeout(function () { renderStage(l); }, 1200);
-      });
+      /* uploadRecordings redraws once when it has finished and then says how many got
+         through. This used to redraw again a second later, which wiped that message before
+         anyone could read it. */
+      uploadRecordings(l, fs, $("#mtabNote"), function () {});
     };
     var mlink = $("#mtabLink");
     function addFromLink(kind) {

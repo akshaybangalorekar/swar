@@ -10,8 +10,7 @@ APP = os.path.join(ROOT, 'index.html')
 # the real ones to test against, so it puts them back from this fixture before app.js boots.
 FIXTURE = json.load(open(os.path.join(ROOT, 'qa', 'fixture_media.json'), encoding='utf-8'))
 SEED = ('<script>try{localStorage.clear();'
-        'localStorage.setItem("sk_gh_token","test-token");'
-        'localStorage.setItem("sk_can_edit","%s");'
+        + 'localStorage.setItem("sk_can_edit","%s");'
         'localStorage.setItem("sk_edit_page", "%s");'
         'localStorage.setItem("sk_seen","1");localStorage.setItem("sk_schema","2");'
         'localStorage.setItem("sk_purge_ghost", "%s");'
@@ -61,6 +60,7 @@ function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R
 MOCKGIT = r"""
   window.__SENT = [];
   window.__B64 = "";
+  window.__FAIL = [];            // names whose PUT should fail, for the failure tests
   window.FileReader = function () {
     var self = this;
     this.readAsDataURL = function () {
@@ -73,6 +73,12 @@ MOCKGIT = r"""
     var url = String(u && u.url ? u.url : u), method = (o && o.method) || "GET";
     if (url.indexOf("api.github.com") >= 0) {
       window.__SENT.push({ url: url, method: method, body: (o && o.body) || "" });
+      var failing = (window.__FAIL || []).some(function (n) { return url.indexOf(encodeURIComponent(n)) >= 0 || url.indexOf(n) >= 0; });
+      if (failing) {
+        return Promise.resolve({ ok: false, status: 403,
+          json: function () { return Promise.resolve({ message: "the GitHub token cannot write to this repo" }); },
+          text: function () { return Promise.resolve('{"message":"the GitHub token cannot write to this repo"}'); } });
+      }
       if (method === "PUT" || method === "DELETE") {
         return Promise.resolve({ ok: true, status: 201,
           json: function () { return Promise.resolve({ content: { sha: "fakesha" } }); },
@@ -99,7 +105,8 @@ MOCKGIT = r"""
 """
 
 def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000,
-        marks=None, edits=True, media=None, purged=True, kanth=None, edits_obj=None):
+        marks=None, edits=True, media=None, purged=True, kanth=None, edits_obj=None,
+        token=True):
     s = io.open(APP, encoding='utf-8').read()
     # the app itself now ships with no offsets; the suite tests against the real ones
     mk = marks if marks is not None else json.load(open(os.path.join(ROOT, 'qa', 'fixture_marks.json'), encoding='utf-8'))
@@ -110,7 +117,11 @@ def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budge
     # purged=True simulates a browser that has already been through the one-time purge,
     # which is every browser except the first load of the version that introduced it.
     kn = json.dumps({"at": 1, "list": kanth or []})
-    seed = SEED % ('1' if edit else '0', edit_key, '1' if purged else '', group, lesson, sect,
+    _tok = ('localStorage.setItem("sk_gh_token","test-token");' if token
+            else 'localStorage.removeItem("sk_gh_token");')
+    _base = SEED.replace('<script>try{localStorage.clear();',
+                         '<script>try{localStorage.clear();' + _tok, 1)
+    seed = _base % ('1' if edit else '0', edit_key, '1' if purged else '', group, lesson, sect,
                    json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)),
                    json.dumps(json.dumps(me)), json.dumps(json.dumps(kn)))
     s = s.replace('<script src="assets/data.js', seed + '<script src="assets/data.js', 1)
