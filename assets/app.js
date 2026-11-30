@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.91.0";   // a line shows the recording's clock, then its copy's
+  var APP_VERSION = "7.92.0";   // delete a raag, a song or a bandish from Settings
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3034,6 +3034,51 @@ var UPLOAD_SEQ = 0;
     saveUserRaags(list);
     renderList();
   }
+  /* A raag the owner deleted stays deleted. A raag he created lives in sk_raags, but the
+     ones that shipped in the app live in the data file, so removing them from memory alone
+     brought them back on the next reload. */
+  function deletedRaags() {
+    try { return JSON.parse(localStorage.getItem("sk_raags_deleted") || "[]") || []; } catch (e) { return []; }
+  }
+  function saveDeletedRaags(list) {
+    try { localStorage.setItem("sk_raags_deleted", JSON.stringify(list)); } catch (e) {}
+  }
+  function applyDeletedRaags() {
+    var gone = deletedRaags();
+    if (!gone.length) return;
+    D.lessons = D.lessons.filter(function (x) { return gone.indexOf(x.id) < 0; });
+  }
+  function deleteRaagForGood(id) {
+    var l = lesson(id);
+    var nm = (l && l.title) || id;
+    pushHistory("deleted the raag " + nm);
+    saveUserRaags(userRaags().filter(function (r) { return r.id !== id; }));
+    var gone = deletedRaags();
+    if (gone.indexOf(id) < 0) { gone.push(id); saveDeletedRaags(gone); }
+    D.lessons = D.lessons.filter(function (x) { return x.id !== id; });
+    if (state.lessonId === id) { state.lessonId = null; stopAll(); }
+    renderList();
+    try { renderStage(null); } catch (e) {}
+    mkMsg("Deleted the raag \u201c" + nm + "\u201d.");
+  }
+
+  /* One picker for every delete: choose the thing, then confirm it. */
+  function deletePicker(title, items) {
+    if (!items.length) { mkMsg("There is nothing to delete here."); return; }
+    wizardOpen('<div class="set-h">' + esc(title) + '</div>' +
+      '<div class="set-lab">Choose what to delete. You will be asked to confirm first.</div>' +
+      '<div class="set-actions" id="delList" style="flex-direction:column;align-items:stretch">' +
+      items.map(function (it, i) {
+        return '<button class="sk-btn del-pick" data-i="' + i + '" type="button">' + esc(it.label) + '</button>';
+      }).join("") +
+      '</div>' +
+      '<div class="set-actions"><button class="sk-btn" id="wizCancel" type="button">Cancel</button></div>');
+    $("#wizCancel").onclick = wizardClose;
+    Array.prototype.forEach.call(document.querySelectorAll(".del-pick"), function (b) {
+      b.onclick = function () { wizardClose(); items[+b.dataset.i].run(); };
+    });
+  }
+
   function removeRaag(id) {
     var l = lesson(id); if (!l) return;
     var _nm = l.title || "this raag";
@@ -7247,6 +7292,16 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           'Kept in this browser only \u2014 closing Settings keeps it.</p>' +
       '</details>' +
 
+      '<details class="set-sec"><summary>Delete</summary>' +
+        '<p class="set-note">These delete for good, and you are asked to confirm each one.</p>' +
+        '<div class="set-actions">' +
+          '<button class="sk-btn" id="delRaagBtn" type="button">Delete a raag</button>' +
+          '<button class="sk-btn" id="delKanthBtn" type="button">Delete a \u0915\u0902\u0920\u0938\u094d\u0925 song</button>' +
+          '<button class="sk-btn" id="delBandishBtn" type="button">Delete a bandish</button>' +
+        '</div>' +
+        '<div class="set-msg" id="delMsg"></div>' +
+      '</details>' +
+
       '<details class="set-sec"><summary>Appearance</summary>' + themePicker() + '</details>' +
 
       '<details class="set-sec"><summary>Help \u2014 how to write the notation</summary>' +
@@ -7329,6 +7384,46 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       });
     };
     $("#setClear").onclick = function () { try { localStorage.removeItem("sk_gh_token"); } catch (e) {} $("#setMsg").textContent = "Token removed"; updateMarksMsg(); };
+    /* ---- Delete: raag, song, bandish. Choose it, then confirm it. ---- */
+    var dr = $("#delRaagBtn");
+    if (dr) dr.onclick = function () {
+      var gone = deletedRaags();
+      var items = D.lessons.filter(function (x) { return x.group === "Raag" && gone.indexOf(x.id) < 0; })
+        .map(function (x) {
+          return { label: x.title || x.id, run: function () {
+            askConfirm("Delete the raag \u201c" + (x.title || x.id) + "\u201d?\n\n" +
+              "All its pages and notation go with it. This cannot be undone.",
+              function () { deleteRaagForGood(x.id); }, "Delete it");
+          } };
+        });
+      deletePicker("Delete a raag", items);
+    };
+    var dk = $("#delKanthBtn");
+    if (dk) dk.onclick = function () {
+      var items = kanthList().map(function (x) {
+        return { label: x.name || x.id, run: function () {
+          askConfirm("Delete the song \u201c" + (x.name || x.id) + "\u201d?\n\n" +
+            "Its \u0938\u094d\u0925\u093e\u092f\u0940 and \u0905\u0902\u0924\u0930\u093e go with it. This cannot be undone.",
+            function () { kanthRemove(x.id); mkMsg("Deleted the song \u201c" + (x.name || x.id) + "\u201d."); }, "Delete it");
+        } };
+      });
+      deletePicker("Delete a \u0915\u0902\u0920\u0938\u094d\u0925 song", items);
+    };
+    var db = $("#delBandishBtn");
+    if (db) db.onclick = function () {
+      var items = [];
+      D.lessons.filter(function (x) { return x.group === "Raag"; }).forEach(function (x) {
+        var nm = x.title || x.id;
+        bandishNames(x).forEach(function (b) {
+          items.push({ label: nm + " \u2014 " + b, run: function () {
+            askConfirm("Delete the bandish \u201c" + b + "\u201d from " + nm + "?\n\n" +
+              "Its \u0938\u094d\u0925\u093e\u092f\u0940 and \u0905\u0902\u0924\u0930\u093e are deleted. This cannot be undone.",
+              function () { removeBandish(x, b); }, "Delete it");
+          } });
+        });
+      });
+      deletePicker("Delete a bandish", items);
+    };
     $("#setClose").onclick = closeSettings;
     appendHistoryPanel(box);
     appendProjectPrompt(box);
@@ -7662,6 +7757,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   try { migrateMarksToIds(); } catch (e) {}
   loadEdits();
   mergeUserRaags();
+  try { applyDeletedRaags(); } catch (e) {}
   try { mergeKanth(); } catch (e) {}
   applyAdds();
   renderSyncNote();
