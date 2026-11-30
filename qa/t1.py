@@ -17,9 +17,9 @@ a,b = report("1. NAVIGATION & TABS", L); P+=a; F+=b
 # ---------- 2. tab switching ----------
 L = run(r"""
 chk('click अलंकार switches tab', function(){ tabTo('अलंकार'); return txt('.sk-tab.on')==='अलंकार' || 'active='+txt('.sk-tab.on'); });
-chk('अलंकार rail lists alankars', function(){ var c=n('.sk-num'); return c>=20 || 'only '+c+' numbers'; });
+chk('अलंकार rail lists alankars', function(){ var c=n('.al-item'); return c>=20 || 'only '+c+' rows'; });
 chk('alankar 1..22 present, 23 excluded', function(){
-  var nums=$$('.sk-num').map(function(e){return parseInt(e.textContent,10);}).filter(function(x){return !isNaN(x);});
+  var nums=$$('.al-item').map(function(e){return parseInt(e.textContent,10);}).filter(function(x){return !isNaN(x);});
   var max=Math.max.apply(null,nums); return max<=22 || 'found alankar '+max; });
 chk('click ताल switches tab', function(){ tabTo('ताल'); return txt('.sk-tab.on')==='ताल'; });
 chk('ताल rail lists taals', function(){ var c=n('.sk-item'); return c>=8 || 'only '+c; });

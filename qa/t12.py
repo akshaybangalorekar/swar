@@ -27,7 +27,7 @@ BODY = """
     return (/Komal/.test(h) && /Shuddha/.test(h)) ? true : ('headings were: ' + h); });
 
   chk('the rail lists alankars', function () {
-    var n = document.querySelectorAll('.sk-num').length;
+    var n = document.querySelectorAll('.al-item').length;
     return n > 0 ? true : 'no alankar buttons in the rail'; });
 
   chk('the notation lines are drawn', function () {
@@ -42,7 +42,7 @@ BODY = """
 """
 
 BODY_OPEN_ALL = """
-  var nums = [].slice.call(document.querySelectorAll('.sk-num'));
+  var nums = [].slice.call(document.querySelectorAll('.al-item'));
   chk('the rail lists them across the takes', function () {
     return nums.length >= 20 ? true : ('only ' + nums.length + ' listed'); });
   chk('opening one shows its notation', function () {

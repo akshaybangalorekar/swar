@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.99.0";   // every left rail wears the raag rail's clothes
+  var APP_VERSION = "8.00.0";   // the alankar rail is rows, under foldable headings
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2623,19 +2623,21 @@ var UPLOAD_SEQ = 0;
           .sort(function (a, b) { return alNumber(a) - alNumber(b); });
         if (!items.length) return;
         var sc = { kind: "alankarSec", key: sec.k };
-        html += '<div class="sk-sec"><div class="sk-sec-h"><span>' + sec.h + "</span>" +
-          '</div><div class="sk-grid">' +
+        /* ROWS, NOT A GRID OF NUMBERS. The raag rail is the reference: one line per thing,
+           under a heading you can fold. The heading already says which category it is, so
+           the row is just the number. */
+        html += '<div class="sk-sec"><div class="sk-sec-h"><span>' + sec.h + "</span></div>" +
           items.map(function (l) {
             var i = mediaIdxFor(l, sec.k);
             var on = (l.id === state.lessonId && state.mediaIdx === i) ? " on" : "";
-            return '<button class="sk-num' + on + '" data-id="' + l.id + '" data-m="' + i + '">' + alNumber(l) + "</button>";
-          }).join("") + "</div></div>";
+            return '<div class="sk-row"><button class="sk-item al-item' + on + '" data-id="' + l.id +
+              '" data-m="' + i + '" title="\u0905\u0932\u0902\u0915\u093e\u0930 ' + alNumber(l) + '">' +
+              alNumber(l) + "</button></div>";
+          }).join("") + "</div>";
       });
       el.innerHTML = html;
-      Array.prototype.forEach.call(el.querySelectorAll(".sk-num"), function (b) {
+      Array.prototype.forEach.call(el.querySelectorAll(".al-item"), function (b) {
         b.onclick = function () { open(b.dataset.id, +b.dataset.m); };
-      });
-      Array.prototype.forEach.call(el.querySelectorAll(".sun"), function (b) {
       });
       return;
     }
