@@ -52,8 +52,9 @@
      {
       "name": "Take 1",
       "t": 6.1,
-      "at": 1796008748108,
-      "end": 34.22
+      "at": 1796008760677,
+      "end": 34.22,
+      "clip": "audio/clips/my_mx2p5yaj/0.mp3"
      }
     ],
     "cur": 0
