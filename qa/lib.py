@@ -53,6 +53,51 @@ function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R
 </script>
 """
 
+
+# A mocked GitHub, so the whole file path can run offline: a PUT to api.github.com is
+# answered as GitHub answers it, a GET of an mp3 returns real mp3 bytes, and the browser's
+# file reading is replaced because FileReader and Blob.arrayBuffer never complete under
+# this harness's virtual clock. The app's own code all still runs.
+MOCKGIT = r"""
+  window.__SENT = [];
+  window.__B64 = "";
+  window.FileReader = function () {
+    var self = this;
+    this.readAsDataURL = function () {
+      self.result = "data:audio/mpeg;base64," + window.__B64;
+      if (self.onload) self.onload();
+    };
+  };
+  var _f = window.fetch;
+  window.fetch = function (u, o) {
+    var url = String(u && u.url ? u.url : u), method = (o && o.method) || "GET";
+    if (url.indexOf("api.github.com") >= 0) {
+      window.__SENT.push({ url: url, method: method, body: (o && o.body) || "" });
+      if (method === "PUT" || method === "DELETE") {
+        return Promise.resolve({ ok: true, status: 201,
+          json: function () { return Promise.resolve({ content: { sha: "fakesha" } }); },
+          text: function () { return Promise.resolve(""); } });
+      }
+      return Promise.resolve({ ok: false, status: 404,
+        json: function () { return Promise.resolve({}); },
+        text: function () { return Promise.resolve("{}"); } });
+    }
+    if (/\.mp3(\?|$)/i.test(url) && url.indexOf("clips/") < 0) {
+      return _f.call(window, "qa/fixture_silence.mp3");
+    }
+    return _f.apply(window, arguments);
+  };
+  async function loadB64() {
+    if (window.__B64) return;
+    var buf = await (await _f.call(window, "qa/fixture_silence.mp3")).arrayBuffer();
+    var b8 = new Uint8Array(buf), bin = "", i;
+    for (i = 0; i < b8.length; i += 4096) {
+      bin += String.fromCharCode.apply(null, b8.subarray(i, Math.min(i + 4096, b8.length)));
+    }
+    window.__B64 = btoa(bin);
+  }
+"""
+
 def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000,
         marks=None, edits=True, media=None, purged=True, kanth=None):
     s = io.open(APP, encoding='utf-8').read()

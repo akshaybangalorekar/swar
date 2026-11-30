@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.78.0";   // a clip is cut once, not on every leave of edit mode
+  var APP_VERSION = "7.79.0";   // a new raag and a new song can be built end to end
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1422,6 +1422,15 @@
     e.added.push(entry);
     mediaEditSaveAndPush();
     applyMediaEdits(l);
+    /* A page that had no recording had nothing selected, so the one just added played
+       nothing until its tab was clicked. On a brand new raag that is every first file. */
+    try {
+      var hasSel = (state.mediaIdx != null && state.mediaIdx >= 0 && l.media && l.media[state.mediaIdx]);
+      if (!hasSel) {
+        var nix = mediaIndexById(l, entry.aid);
+        if (nix >= 0) state.mediaIdx = nix;
+      }
+    } catch (e0) {}
     /* In a batch, render once at the end. Rebuilding the page after every file
        destroyed the element the progress message was written into, so a batch
        of six showed nothing about the five that followed the first. */
@@ -2403,7 +2412,10 @@ var UPLOAD_SEQ = 0;
         });
       }
       kh += "</div>";
-      if (editingNow()) kh += '<button class="ed-addbtn" id="kanthAdd">+ Add a song</button>';
+      /* Shown when editing - and ALWAYS when the list is empty. Editing belongs to a page,
+         and with no song there is no page to edit, so the button that creates the first
+         song could never appear: a brand new कंठस्थ was a dead end. */
+      if (editingNow() || !songs.length) kh += '<button class="ed-addbtn" id="kanthAdd">+ Add a song</button>';
       el.innerHTML = kh;
       Array.prototype.forEach.call(el.querySelectorAll(".sk-item"), function (b) {
         b.onclick = function () { open(b.dataset.id, null, null); };
