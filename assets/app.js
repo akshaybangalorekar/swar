@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.07.0";   // a copy that cannot be fetched plays the recording instead
+  var APP_VERSION = "8.08.0";   // the alankar pages hold 19 / 22 / 21, and the swars are two colours
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2441,6 +2441,11 @@ var UPLOAD_SEQ = 0;
     return c ? c.h : k;
   }
   function alankarHasTake(l, k) {
+    /* ALANKAR + TAAL IS A SET OF ALANKARS, NOT A SET OF RECORDINGS. The owner's three pages
+       hold 19, 22 and 21 alankars: Komal and Shuddha are the takes an alankar carries, but the
+       third is alankars 1 to 21 practised with the taal - and only 5 to 21 happen to have a
+       video take, which is why that page began at 5 and held 17. */
+    if (k === "video") return alNumber(l) >= 1 && alNumber(l) <= ALANKAR_WITH_TAAL;
     if ((l.takes || []).indexOf(k) >= 0) return true;
     return mediaIdxFor(l, k) >= 0;
   }
@@ -2476,6 +2481,8 @@ var UPLOAD_SEQ = 0;
     return l;
   }
 
+  /* alankars 1..21 are the ones practised with a taal */
+  var ALANKAR_WITH_TAAL = 21;
   function alNumber(l) { var m = /(\d+)/.exec(l.title || ""); return m ? +m[1] : 0; }
   function alankarInScope(l) { return alNumber(l) >= 1 && alNumber(l) <= ALANKAR_LAST; }
   function bestOf(list, lid) {        // of several recordings serving one part, the one you timed
@@ -2662,10 +2669,9 @@ var UPLOAD_SEQ = 0;
          Komal and Shuddha are how an alankar is practised, and that is written on the
          lesson as l.takes. Deriving the headings from the recordings alone emptied the
          whole tab the moment the recordings were removed. */
-      function hasTake(l, k) {
-        if ((l.takes || []).indexOf(k) >= 0) return true;
-        return mediaIdxFor(l, k) >= 0;
-      }
+      /* one rule for which alankars belong to a category, shared with the pages, so the
+         count in the rail and the list on the page can never disagree */
+      function hasTake(l, k) { return alankarHasTake(l, k); }
       var html = "";
       secs.forEach(function (sec) {
         var items = lessonsOf("Alankar")
