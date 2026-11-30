@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.82.0";   // audio is uploaded only; the link is for videos
+  var APP_VERSION = "7.83.0";   // a line whose copy is not published yet says so and retries
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6659,7 +6659,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!l || !pick || !m || m.kind !== "audio" || !getToken() || typeof cutMp3 !== "function") {
       seekInstead(li); return;
     }
-    mkMsg("getting this line ready\u2026");
+    mkMsg("this line has no copy yet \u2014 reading the recording to cut one\u2026 this can take a while for a long file");
     (async function () {
       try {
         var r = await fetch(audioSources(m)[0]);
@@ -6702,7 +6702,12 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     /* No clip yet: cut one now and play that. Seeking inside the full recording is only a
        fallback, because a host that will not serve byte ranges cannot be seeked - which is
        what made every line start at 0:00. */
-    if (off && off.t != null && !SKIP_CUT) { cutAndPlay(li, off); return; }
+    if (off && off.t != null && !SKIP_CUT) {
+      /* the page is already cutting copies from the recording; starting another read of a
+         20 MB file would make both slower and play nothing sooner */
+      if (cutting) { mkMsg("this page is still cutting its copies \u2014 this line will play in a moment"); return; }
+      cutAndPlay(li, off); return;
+    }
     state.clipLine = -1;
     if (!s && off) s = { t: off.t };
     if (!au || !s) return;
@@ -7677,13 +7682,32 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (au.getAttribute("src") !== src) au.setAttribute("src", src);
     return au;
   }
-  function playClipForLine(li, src) {
+  function playClipForLine(li, src, attempt) {
+    attempt = attempt || 0;
     var au = clipAudioFor(src);
     if (state.audio) { try { state.audio.pause(); } catch (e) {} }
     if (state.video) { try { state.video.pause(); } catch (e) {} }
     state.clipLine = li;
+    /* A COPY THAT WAS JUST SAVED IS NOT SERVED IMMEDIATELY. The clip is pushed to the repo,
+       and the site has to publish it before the URL answers - a minute or two. Pressing play
+       in that window used to do nothing at all and say nothing: the failure was swallowed by
+       an empty catch. Retry with a cache-busting URL and say what is happening. */
+    au.onerror = function () { clipNotReady(li, src, attempt); };
     try { au.currentTime = 0; } catch (e) {}
-    au.play().catch(function () {});
+    au.play().then(function () { try { mkMsg(""); } catch (e) {} })
+      .catch(function () { clipNotReady(li, src, attempt); });
+  }
+  function clipNotReady(li, src, attempt) {
+    attempt = attempt || 0;
+    if (attempt >= 5) {
+      mkMsg("This line\u2019s copy could not be loaded. It was saved a moment ago \u2014 give it a minute, then press play again.");
+      return;
+    }
+    mkMsg("This line\u2019s copy was just saved and is still being published\u2026 trying again.");
+    setTimeout(function () {
+      var bust = src + (src.indexOf("?") >= 0 ? "&" : "?") + "r=" + Date.now();
+      playClipForLine(li, bust, attempt + 1);
+    }, 4000 + attempt * 4000);
   }
 
   /* ---------- boot ---------- */
