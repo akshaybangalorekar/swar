@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.86.0";   // a word in the bol lane is drawn whole
+  var APP_VERSION = "7.87.0";   // the rail redraws with the Edit switch
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7089,6 +7089,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!state.canEdit) state.editOpen = {};          // pens away, every editor closed
     var l = state.lessonId && lesson(state.lessonId);
     if (l) renderStage(l);
+    /* THE RAIL CARRIES EDIT-ONLY CONTROLS - "+ Add Raag", "+ Add a song", the rename and
+       remove buttons on a bandish. Redrawing only the page left them missing until some
+       other action happened to redraw the rail. */
+    try { renderList(); } catch (e) {}
     try { editBadge(); } catch (e) {}
   }
 
