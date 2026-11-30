@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.73.0";   // drag to reorder, original name on hover, permanent remove
+  var APP_VERSION = "7.74.0";   // the repo keeps your file name; 50 MB; no YouTube rename
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1296,6 +1296,29 @@
   }
   function mediaVisible(l) { return (l.media || []).map(function (m, i) { return m && !m.hidden ? i : -1; }).filter(function (i) { return i >= 0; }); }
 
+  /* Delete an uploaded mp3 from the repo, but only when the owner says so. A recording
+     added as a LINK has no file of ours to delete, so it is never offered. */
+  function deleteRepoFile(id, cb) {
+    var tok = getToken();
+    if (!tok) { mkMsg("No GitHub token, so the file was left in the repo."); if (cb) cb(false); return; }
+    var path = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id);
+    var h = ghHdr(tok);
+    fetch(path, { headers: h, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.sha) { mkMsg("That file is not in the repo, so there was nothing to delete."); if (cb) cb(false); return; }
+        return fetch(path, {
+          method: "DELETE", headers: h,
+          body: JSON.stringify({ message: "Remove recording: " + id, branch: "main", sha: j.sha })
+        }).then(function (r2) {
+          var good = !!(r2 && r2.ok);
+          mkMsg(good ? "Deleted the file from the repo too." : "Could not delete the file from the repo.");
+          if (cb) cb(good);
+        });
+      })
+      .catch(function () { mkMsg("Could not reach the repo to delete the file."); if (cb) cb(false); });
+  }
+
   function hideMedia(l, idx, label) {
     var m = (l.media || [])[idx]; if (!m) return;
     var e = mediaEditFor(l.id);
@@ -1379,23 +1402,8 @@
         if (_sec && raagSects(entry.name).indexOf(state.raagSect) < 0) entry.cls = _sec + " " + entry.name;
       }
     } catch (e) {}
-    /* A YouTube link carries its title behind oembed. Fetch it and rename, so the recording
-       is called "Raag Bhairavi - Vilambit" rather than "video 1". Silent on failure. */
-    if (kind === "video" && /youtube\.com|youtu\.be/i.test(url)) {
-      try {
-        var yid = (/[?&]v=([A-Za-z0-9_-]{6,})/.exec(url) || /youtu\.be\/([A-Za-z0-9_-]{6,})/.exec(url) || [])[1];
-        if (yid) {
-          fetch("https://www.youtube.com/oembed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + yid) + "&format=json")
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (j) {
-              if (!j || !j.title) return;
-              var t = String(j.title).replace(/\s+/g, " ").trim();
-              if (t) renameMedia(l, id, t.slice(0, 90));
-            })
-            .catch(function () {});
-        }
-      } catch (e) {}
-    }
+    /* A pasted link keeps the name the owner gave it; it is not renamed from the
+       provider any more. */
     if (bnd) entry.bnd = bnd;
     pushHistory("added a " + kind + " recording");
     e.added.push(entry);
@@ -1520,7 +1528,7 @@
      base64 inside one request, so anything larger is refused with a plain reason
      rather than failing halfway.
      -------------------------------------------------------------------------- */
-  var UPLOAD_MAX = 20 * 1024 * 1024;
+  var UPLOAD_MAX = 50 * 1024 * 1024;
 
   function mnSlug(name) {
     var s2 = String(name || "").replace(/\.[^.]+$/, "");
@@ -1532,6 +1540,22 @@
      so a queue can move to the next file without guessing. Without that, a single bad file
      stalled a batch forever. */
 var UPLOAD_SEQ = 0;
+  /* A file's own name, made safe for a URL. Devanagari is kept: it is valid in a path once
+     percent-encoded, and the owner wants to recognise his files in the repository. */
+  function safeAudioName(name, n) {
+    var base = String(name || "recording");
+    var m = /\.([A-Za-z0-9]{1,5})$/.exec(base);
+    var ext = m ? m[1].toLowerCase() : "mp3";
+    if (m) base = base.slice(0, -m[0].length);
+    base = base.replace(/[\\/:*?"<>|#%&{}$!'@+`=,;]/g, " ")
+               .replace(/\s+/g, "-")
+               .replace(/-+/g, "-")
+               .replace(/^[-.]+|[-.]+$/g, "");
+    if (!base) base = "recording";
+    base = base.slice(0, 80);
+    return base + (n ? "-" + (n + 1) : "") + "." + ext;
+  }
+
   function uploadRecording(l, file, statusEl, onDone, onEnd) {
     var ended = false;
     var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
@@ -1554,7 +1578,7 @@ var UPLOAD_SEQ = 0;
       return end(false);
     }
     if (file.size > UPLOAD_MAX) {
-      say("\u201c" + file.name + "\u201d is " + Math.round(file.size / 1048576) + " MB \u2014 keep recordings under 20 MB", "bad");
+      say("\u201c" + file.name + "\u201d is " + Math.round(file.size / 1048576) + " MB \u2014 keep recordings under 50 MB", "bad");
       return end(false);
     }
     var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
@@ -1562,36 +1586,49 @@ var UPLOAD_SEQ = 0;
       say("open the bandish itself first, then add its recording", "bad");
       return end(false);
     }
-    var id = mnSlug(file.name) + "-" + Date.now().toString(36).slice(-5) + (++UPLOAD_SEQ);
-    var api = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id) + ".mp3";
+    /* THE FILE KEEPS ITS OWN NAME in the repo, only made safe for a URL: spaces and the few
+       characters that break a path become dashes, Devanagari is left alone (it is valid once
+       percent-encoded). A suffix is added only if that name is already taken, so two files
+       with the same name never overwrite each other. */
+    var id = safeAudioName(file.name);
+    var attempt = 0;
     say("reading the file\u2026");
     var fr = new FileReader();
     fr.onerror = function () { say("could not read that file", "bad"); end(false); };
     fr.onload = function () {
       var b64s = String(fr.result || "").split(",")[1] || "";
       if (!b64s) { say("could not read that file", "bad"); return end(false); }
-      say("uploading\u2026 " + Math.round(file.size / 1024) + " KB");
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      var body = { message: "Add recording: " + file.name, branch: "main", content: b64s };
-      fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) })
-        .then(function (r) {
-          if (!r) { say("upload failed", "bad"); return end(false); }
-          if (r.ok) {
-            say("uploaded \u2014 it plays now", "ok");
-            var kind = /\.(mp4|mov|webm|m4v)$/i.test(file.name) ? "video" : "audio";
-            addMediaTo(l, kind, id, file.name, true);
-            if (onDone) onDone(id);
-            return end(true);
-          }
-          return r.text().then(function (t) {
-            var why = "";
-            try { why = (JSON.parse(t) || {}).message || ""; } catch (e) {}
-            if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
-            say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
-            end(false);
-          });
-        })
-        .catch(function () { say("upload failed \u2014 check the connection", "bad"); end(false); });
+      function putFile() {
+        say("uploading\u2026 " + Math.round(file.size / 1024) + " KB" + (attempt ? " (name taken, trying " + id + ")" : ""));
+        var api = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id);
+        var body = { message: "Add recording: " + file.name, branch: "main", content: b64s };
+        return fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) })
+          .then(function (r) {
+            if (!r) { say("upload failed", "bad"); return end(false); }
+            if (r.ok) {
+              say("uploaded \u2014 it plays now", "ok");
+              addMediaTo(l, "audio", id, file.name, true);
+              if (onDone) onDone(id);
+              return end(true);
+            }
+            /* 422 without a sha means the name is already in the repo: take the next free one */
+            if (r.status === 422 && attempt < 5) {
+              attempt++;
+              id = safeAudioName(file.name, attempt);
+              return putFile();
+            }
+            return r.text().then(function (t) {
+              var why = "";
+              try { why = (JSON.parse(t) || {}).message || ""; } catch (e) {}
+              if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
+              say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
+              end(false);
+            });
+          })
+          .catch(function () { say("upload failed \u2014 check the connection", "bad"); end(false); });
+      }
+      putFile();
     };
     fr.readAsDataURL(file);
   }
@@ -3522,8 +3559,18 @@ var UPLOAD_SEQ = 0;
         var xi = +xb.dataset.i, xm = l.media[xi];
         if (!xm) return;
         askConfirm("Take this recording off the page?\n\n" + (xm.name || xm.id) +
-          "\n\nThe file itself is not deleted, and Revert puts it back.",
-          function () { hideMedia(l, xi, xm.name); });
+          "\n\nYour offsets are kept, so adding the same file again brings them back.",
+          function () {
+            hideMedia(l, xi, xm.name);
+            /* a file we uploaded can also be deleted from the repo - ask, never assume */
+            if (/\.mp3$/i.test(String(xm.id || ""))) {
+              setTimeout(function () {
+                askConfirm("Delete the mp3 from the repo as well?\n\n" + xm.id +
+                  "\n\nIf you keep it, the file stays in audio/ with nothing pointing at it.",
+                  function () { deleteRepoFile(xm.id); }, "Delete the file");
+              }, 500);
+            }
+          });
       };
     });
 
