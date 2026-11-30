@@ -1450,6 +1450,15 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .sk-line > .bnd{flex:1 1 auto; min-width:0; width:auto}
 @media(max-width:520px){ .sk-line{gap:5px} }
 
+/* ---------- one look for every left rail ----------
+   The raag rail is the reference: a card of sections, each heading foldable. These rules
+   apply to ताल, कंठस्थ, मंच and नित्य साधना as well, so every rail reads the same. */
+.sk-sec-h.foldable{display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none}
+.sk-sec-h.foldable .car{display:inline-flex; opacity:.65; transition:transform .15s}
+.sk-sec.closed > *:not(.sk-sec-h){display:none}
+.sk-sec.closed .sk-sec-h.foldable .car{transform:rotate(-90deg)}
+.sk-sec-h.foldable:hover{color:var(--ink)}
+
 /* ---------- the theme picker ---------- */
 .theme-pick{display:flex; gap:6px; margin:0 0 14px; flex-wrap:wrap}
 .theme-btn{flex:1 1 0; min-width:74px; padding:9px 12px; border-radius:9px; cursor:pointer;

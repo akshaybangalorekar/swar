@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.98.0";   // Gwalior: numbered lines, icon transport, a palette of its own
+  var APP_VERSION = "7.99.0";   // every left rail wears the raag rail's clothes
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2472,7 +2472,49 @@ var UPLOAD_SEQ = 0;
     }
     return best;
   }
+  /* Every rail is drawn by renderListRaw; this wrapper gives the result the same look. */
   function renderList() {
+    renderListRaw();
+    try { decorateRail(); } catch (e) {}
+  }
+
+  /* ---------- ONE LOOK FOR EVERY LEFT RAIL ----------
+     The raag rail is the reference: a card of sections, each with a heading you can fold
+     away. Rather than teach each rail to draw that itself, every rail is decorated after it
+     is drawn - which means ताल, कंठस्थ, मंच and नित्य साधना all get it, and a rail added
+     later gets it for free. Folding is a class on the section, so nothing is re-rendered. */
+  function railClosedKey(txt) {
+    return "sk_rail_closed:" + (state.group || "") + ":" + String(txt || "").trim().slice(0, 40);
+  }
+  function decorateRail() {
+    var el = $("#list"); if (!el) return;
+    Array.prototype.forEach.call(el.querySelectorAll(".sk-sec"), function (sec) {
+      var head = sec.querySelector(".sk-sec-h");
+      if (!head || head.dataset.railReady) return;
+      head.dataset.railReady = "1";
+      var txt = head.textContent || "";
+      if (!head.querySelector(".car")) {
+        var car = document.createElement("span");
+        car.className = "car";
+        car.innerHTML = ico("chevD");
+        head.insertBefore(car, head.firstChild);
+      }
+      head.classList.add("foldable");
+      var closed = false;
+      try { closed = localStorage.getItem(railClosedKey(txt)) === "1"; } catch (e) {}
+      sec.classList.toggle("closed", closed);
+      head.onclick = function (ev) {
+        /* a heading that is itself a button (the raag one) keeps its own job */
+        if (head.classList.contains("raagtoggle")) return;
+        if (ev && ev.target && ev.target.closest && ev.target.closest(".sk-move")) return;
+        var now = !sec.classList.contains("closed");
+        sec.classList.toggle("closed", now);
+        try { localStorage.setItem(railClosedKey(txt), now ? "1" : "0"); } catch (e) {}
+      };
+    });
+  }
+
+  function renderListRaw() {
     var el = $("#list");
     if (state.group === "मंच") { renderManchRail(); return; }
     if (state.group === DAILY) {
@@ -2514,6 +2556,8 @@ var UPLOAD_SEQ = 0;
           if (editingNow()) {
             kh += '<input class="bndx-name kn-name" data-id="' + song.id + '" value="' +
                   esc(nm).replace(/"/g, "&quot;") + '" title="Rename this song">' +
+                  '<button class="mv kn-mv" data-id="' + song.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
+                  '<button class="mv kn-mv" data-id="' + song.id + '" data-d="1" title="Move down">' + ico("down") + '</button>' +
                   '<button class="bndx-x kn-x" data-id="' + song.id + '" title="Remove this song">' +
                   ico("close") + "</button>";
           }
@@ -2532,6 +2576,9 @@ var UPLOAD_SEQ = 0;
       Array.prototype.forEach.call(el.querySelectorAll(".kn-name"), function (b) {
         b.onchange = function () { kanthRename(b.dataset.id, b.value.trim() || "Song"); };
         b.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); b.blur(); } };
+      });
+      Array.prototype.forEach.call(el.querySelectorAll(".kn-mv"), function (b) {
+        b.onclick = function () { kanthMove(b.dataset.id, +b.dataset.d); };
       });
       Array.prototype.forEach.call(el.querySelectorAll(".kn-x"), function (b) {
         b.onclick = function () {
@@ -3092,6 +3139,19 @@ var UPLOAD_SEQ = 0;
     var l = lesson(id); if (l) l.title = name;
     renderList(); renderStage(lesson(state.lessonId));
   }
+  /* The songs are a list you arrange yourself, so they move like the raags do. */
+  function kanthMove(id, dir) {
+    var list = kanthList().slice();
+    var i = -1;
+    list.forEach(function (x, k) { if (x.id === id) i = k; });
+    if (i < 0) return;
+    var j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    var t = list[i]; list[i] = list[j]; list[j] = t;
+    kanthSet(list);
+    renderList();
+  }
+
   function kanthRemove(id) {
     var list = kanthList().filter(function (x) { return x.id !== id; });
     kanthSet(list);
