@@ -85,4 +85,24 @@ out(lib.run(BODY, sect="aaroh", edit=True, media=MEDIA, marks={}))
 
 out(lib.run(BODY_RENAME, sect="aaroh", edit=True, media=RENAMED, marks={}))
 
+BODY_LINK = """
+  function q(s){ return document.querySelector(s); }
+  return (async function () {
+    var sw = q('#btnEdit');
+    if (sw && !sw.checked) { sw.checked = true; sw.dispatchEvent(new Event('change')); }
+    await new Promise(function (r) { setTimeout(r, 300); });
+    var link = q('#mtabLink'), add = q('#mtabAudio');
+    link.value = 'https://example.com/recording.mp3';
+    add.click();
+    await new Promise(function (r) { setTimeout(r, 900); });
+    chk('a pasted mp3 link is given a source it can actually play', function () {
+      var raw = JSON.parse(localStorage.getItem('sk_media_edit') || '{}');
+      var added = ((raw.rg_bhairavi || {}).added) || [];
+      var e = added.filter(function (x) { return /recording\.mp3$/.test(String(x.src || '')); })[0];
+      return e ? true : ('added: ' + JSON.stringify(added).slice(0, 160)); });
+  })();
+"""
+
+out(lib.run(BODY_LINK, sect="aaroh", edit=True, media={}, marks={}))
+
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

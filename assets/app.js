@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.80.0";   // a song row gets its own copy, and plays it
+  var APP_VERSION = "7.81.0";   // a pasted audio link can actually play
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1396,6 +1396,13 @@
        wrong because the extension has been stripped off it by this point. */
     var entry = { kind: kind, id: id, aid: bare ? ("f_" + id) : newAid(),
                   name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
+    /* A LINK THAT POINTS STRAIGHT AT AN AUDIO FILE PLAYS FROM THERE. Without this the id
+       became the whole URL and the player looked for audio/https://... .mp3 - a file that
+       cannot exist - so 'Add audio' produced a recording that never played. */
+    try {
+      if (!bare && /^https?:/i.test(url) &&
+          /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)(\?|#|$)/i.test(url)) entry.src = url;
+    } catch (e1) {}
     /* The page this recording belongs to, written down at the moment it is attached. Until
        now it was inferred later by matching the file name, which is how a लयकारी recording
        turned up on other pages and how a rename could move one. */
