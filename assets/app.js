@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.87.0";   // the rail redraws with the Edit switch
+  var APP_VERSION = "7.88.0";   // no Reset button, no per-row help
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4279,7 +4279,6 @@ var UPLOAD_SEQ = 0;
     var useGroups = Object.keys(grpCount).length >= 2;
     var lastG = null;
     var _ends = lineEnds();   // a line runs until the next line's offset begins
-    helpFirst = true;         // the notation table is shown once, on the first line drawn
 
     orderedLines(l, secKey).forEach(function (x) {
       var line = x.line, li = x.li;
@@ -5663,7 +5662,6 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     ["--", "विश्राम", "a rest you want to see", "When you want a dash to show."],
     ["s", "अवग्रह", "a swallowed अ — ऽ", "For a swallowed अ. A lone s becomes ऽ."]
   ];
-  var helpFirst = true;
   /* the table of marks, drawn with live examples — used by the Help panel */
   function syntaxTable() {
     var tbl = document.createElement("div"); tbl.className = "ed-syn";
@@ -5766,25 +5764,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       "Copy it fresh each time, since it is updated whenever the app changes."));
   }
 
-  function markHelp(lead, first) {
-    /* The full list of marks lives in Help now, so the editor carries the lead text
-       and a one-line reminder pointing at it. */
-    var d = document.createElement("div"); d.className = "ed-tip";
-    if (lead) {
-      var ld = document.createElement("div"); ld.className = "ed-tip-lead";
-      ld.innerHTML = lead; d.appendChild(ld);
-    }
-    var short = document.createElement("div"); short.className = "ed-tip-line";
-    short.innerHTML = "Swar separated by spaces. <b>No space</b> = one matra. " +
-      "A grace note: <code>( )</code> after the swar sits <b>above</b> it, <code>( )</code> before it sits <b>below</b>. " +
-      "Marks: <code>~</code> komal \u00b7 <code>^</code> t\u0101r \u00b7 <code>_</code> mandra \u00b7 " +
-      "<code>{ }</code> murki \u00b7 <code>[ ]</code> shruti. The full list is in <b>Help</b>.";
-    d.appendChild(short);
-    return d;
-  }
-
-
-  function notationEditor(l, li) {
+function notationEditor(l, li) {
     var d = document.createElement("div"); d.className = "ed";
     var ta = document.createElement("textarea");
     ta.className = "ed-ta"; ta.rows = 2;
@@ -5804,17 +5784,15 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     }
     ta._commit = commitLine;
     if (dv !== null) ta.classList.add("dirty");
-    var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
-    rs.onclick = function () { draftClear(dk); setLineEdit(l.id, editKeyFor(l, li), null); renderNotation(l); };
-    bar.appendChild(rs);
+    /* No Reset button: select the text and delete it. No per-row help either - the marks
+       are listed in Help, and repeating it under every line was noise. */
     if (l.lines[li] && l.lines[li].added) {
       var rm = document.createElement("button");
       rm.className = "ed-btn ghost"; rm.type = "button"; rm.textContent = "Remove this line";
       rm.onclick = function () { removeAddedLine(l, li); };
       bar.appendChild(rm);
     }
-    bar.appendChild(markHelp("", helpFirst ? (helpFirst = false, true) : false));
-    d.appendChild(bar);
+    if (bar.children.length) d.appendChild(bar);
     return d;
   }
   /* Split a row into one entry per matra. A group in braces stays whole however many
@@ -5904,15 +5882,8 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     sw.ta._commit = commitGrid; ly.ta._commit = commitGrid;
     if (draftGet(draftKey(l, li, "swar")) !== null) sw.ta.classList.add("dirty");
     if (draftGet(draftKey(l, li, "bol")) !== null) ly.ta.classList.add("dirty");
-    var rs = document.createElement("button"); rs.className = "ed-btn ghost"; rs.type = "button"; rs.textContent = "Reset";
-    rs.onclick = function () { setLineEdit(l.id, li, null); renderNotation(l); };
-    bar.appendChild(rs);
-    bar.appendChild(markHelp("\u0938\u094d\u0935\u0930 = the swar line, \u092c\u094b\u0932 = the words. " +
-      "Each line of the bandish is one line in the box, and each matra is one word \u2014 a lone - leaves it empty. " +
-      "<b>Press Enter for another line.</b> \u2715 on a row takes that line out. " +
-      "Write {2.re.ma.pa} to spread a group over any number of matras.",
-      helpFirst ? (helpFirst = false, true) : false));
-    d.appendChild(bar);
+    /* no Reset and no per-row help here either - see the note in notationEditor */
+    if (bar.children.length) d.appendChild(bar);
     return d;
   }
 
