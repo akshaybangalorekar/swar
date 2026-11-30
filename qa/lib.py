@@ -61,6 +61,7 @@ MOCKGIT = r"""
   window.__SENT = [];
   window.__B64 = "";
   window.__FAIL = [];            // names whose PUT should fail, for the failure tests
+  window.__TAKEN = [];           // names already in the repo, for the clash tests
   window.FileReader = function () {
     var self = this;
     this.readAsDataURL = function () {
@@ -78,6 +79,21 @@ MOCKGIT = r"""
         return Promise.resolve({ ok: false, status: 403,
           json: function () { return Promise.resolve({ message: "the GitHub token cannot write to this repo" }); },
           text: function () { return Promise.resolve('{"message":"the GitHub token cannot write to this repo"}'); } });
+      }
+      var mm = /\/contents\/audio\/([^?]+)/.exec(url);
+      var nm = mm ? decodeURIComponent(mm[1]) : "";
+      if (method === "GET" && mm) {
+        return Promise.resolve({ ok: true, status: 200,
+          json: function () { return Promise.resolve({ sha: "oldsha", content: "" }); },
+          text: function () { return Promise.resolve("{}"); } });
+      }
+      if (method === "PUT" && (window.__TAKEN || []).indexOf(nm) >= 0) {
+        var bj = {}; try { bj = JSON.parse((o && o.body) || "{}"); } catch (e) {}
+        if (!bj.sha) {
+          return Promise.resolve({ ok: false, status: 422,
+            json: function () { return Promise.resolve({ message: "sha was not supplied" }); },
+            text: function () { return Promise.resolve('{"message":"sha was not supplied"}'); } });
+        }
       }
       if (method === "PUT" || method === "DELETE") {
         return Promise.resolve({ ok: true, status: 201,

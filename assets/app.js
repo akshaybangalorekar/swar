@@ -55,7 +55,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.95.0";   // several files at once, and the upload message survives
+  var APP_VERSION = "7.96.0";   // a name already in the repo is your decision
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1598,6 +1598,21 @@ var UPLOAD_SEQ = 0;
     return base + (n ? "-" + (n + 1) : "") + "." + ext;
   }
 
+  /* A NAME THAT IS ALREADY IN THE REPO IS YOUR DECISION, NOT THE APP'S.
+     It used to add "-2" on its own, which is fine until you meant to replace a bad take. */
+  function askNameClash(name, nextName, cb) {
+    wizardOpen('<div class="set-h">That name is already in the repo</div>' +
+      '<div class="set-lab">\u201c' + esc(name) + '\u201d is already there. Nothing has been uploaded yet.</div>' +
+      '<div class="set-actions" style="flex-direction:column;align-items:stretch">' +
+        '<button class="sk-btn" id="clashBoth" type="button">Keep both \u2014 add this one as ' + esc(nextName) + '</button>' +
+        '<button class="sk-btn" id="clashReplace" type="button">Replace the old file with this one</button>' +
+        '<button class="sk-btn ghost" id="clashCancel" type="button">Cancel \u2014 upload nothing</button>' +
+      '</div>');
+    $("#clashBoth").onclick = function () { wizardClose(); cb("both"); };
+    $("#clashReplace").onclick = function () { wizardClose(); cb("replace"); };
+    $("#clashCancel").onclick = function () { wizardClose(); cb("cancel"); };
+  }
+
   function uploadRecording(l, file, statusEl, onDone, onEnd) {
     var ended = false;
     var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
@@ -1638,7 +1653,7 @@ var UPLOAD_SEQ = 0;
        percent-encoded). A suffix is added only if that name is already taken, so two files
        with the same name never overwrite each other. */
     var id = safeAudioName(file.name);
-    var attempt = 0;
+    var attempt = 0, asked = false;
     say("reading the file\u2026");
     var fr = new FileReader();
     fr.onerror = function () { say("could not read that file", "bad"); end(false); };
@@ -1646,10 +1661,12 @@ var UPLOAD_SEQ = 0;
       var b64s = String(fr.result || "").split(",")[1] || "";
       if (!b64s) { say("could not read that file", "bad"); return end(false); }
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      function putFile() {
-        say("uploading\u2026 " + Math.round(file.size / 1024) + " KB" + (attempt ? " (name taken, trying " + id + ")" : ""));
-        var api = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id);
-        var body = { message: "Add recording: " + file.name, branch: "main", content: b64s };
+      function putFile(useId, sha) {
+        var theId = useId || id;
+        say("uploading\u2026 " + Math.round(file.size / 1024) + " KB" + (attempt ? " (as " + theId + ")" : ""));
+        var api = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(theId);
+        var body = { message: (sha ? "Replace recording: " : "Add recording: ") + file.name, branch: "main", content: b64s };
+        if (sha) body.sha = sha;
         return fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) })
           .then(function (r) {
             if (!r) { say("upload failed", "bad"); return end(false); }
@@ -1659,11 +1676,26 @@ var UPLOAD_SEQ = 0;
               if (onDone) onDone(id);
               return end(true);
             }
-            /* 422 without a sha means the name is already in the repo: take the next free one */
-            if (r.status === 422 && attempt < 5) {
-              attempt++;
-              id = safeAudioName(file.name, attempt);
-              return putFile();
+            /* 422 without a sha means that name is already in the repo. Ask. */
+            if (r.status === 422 && !asked) {
+              asked = true;
+              return askNameClash(file.name, safeAudioName(file.name, 1), function (choice) {
+                if (choice === "both") { attempt = 1; id = safeAudioName(file.name, 1); return putFile(); }
+                if (choice === "replace") {
+                  /* replacing needs the sha of the file that is already there */
+                  say("looking up the old file\u2026");
+                  var api2 = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id);
+                  return fetch(api2, { headers: ghHdr(tok), cache: "no-store" })
+                    .then(function (r2) { return r2 && r2.ok ? r2.json() : null; })
+                    .then(function (j) {
+                      if (!j || !j.sha) { say("could not find the old file to replace", "bad"); return end(false); }
+                      return putFile(id, j.sha);
+                    })
+                    .catch(function () { say("could not reach the repo to replace it", "bad"); end(false); });
+                }
+                say("left it alone \u2014 nothing was uploaded", "");
+                return end(false);
+              });
             }
             return r.text().then(function (t) {
               var why = "";
