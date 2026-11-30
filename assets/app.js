@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.90.0";   // the player's -5/+5 no longer restarts from 0:00
+  var APP_VERSION = "7.91.0";   // a line shows the recording's clock, then its copy's
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4304,8 +4304,10 @@ var UPLOAD_SEQ = 0;
           var _end = _off.end;
           var tm = document.createElement("span");
           tm.className = "ln-time";
-          tm.textContent = fmtTime(_t) + (_end != null ? " \u2013 " + fmtTime(_end) : "");
-          tm.title = "This line's offset";
+          tm.textContent = offsetTimeText(_off);
+          tm.title = state.canEdit
+            ? "This line in the recording: start and end"
+            : "This line's own copy: 0:00 to its end";
           ctl.appendChild(tm);
         }
       }
@@ -5217,8 +5219,8 @@ var UPLOAD_SEQ = 0;
       if (off0) {
         var ot = document.createElement("span");
         ot.className = "ln-time";
-        ot.textContent = fmtTime(off0.t) + (off0.end != null ? " \u2013 " + fmtTime(off0.end) : "");
-        ot.title = "This part's offset";
+        ot.textContent = offsetTimeText(off0);
+        ot.title = state.canEdit ? "This part in the recording" : "This part's own copy";
         bctl.appendChild(ot);
       }
       var bTimed = pageHasOffsets(l) || state.canEdit;
@@ -6067,6 +6069,19 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     return cands[0];
   }
+  /* THE SAME OFFSET, SAID TWO WAYS.
+     In EDIT mode it is the parent recording's clock: where this line starts and ends inside
+     the file. That is what you set, and it stays true even after the parent is deleted,
+     because the offset is the line's own.
+     In VIEW mode the line plays its own cut copy, which starts at zero - so the times shown
+     are the copy's: 0:00 to however long the copy is. */
+  function offsetTimeText(off) {
+    if (!off || off.t == null) return "";
+    if (state.canEdit) return fmtTime(off.t) + (off.end != null ? " \u2013 " + fmtTime(off.end) : "");
+    var len = (off.end != null && off.end > off.t) ? (off.end - off.t) : null;
+    return "0:00" + (len != null ? " \u2013 " + fmtTime(len) : "");
+  }
+
   function offsetForLine(l, li) {
     /* THE LINE OWNS ITS OFFSET. One per line, independent of any recording: setting a new
        one overwrites the old, and the line plays its own cut copy even after the parent
@@ -7580,6 +7595,23 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (au.getAttribute("src") !== src) au.setAttribute("src", src);
     return au;
   }
+  /* While a copy plays, its own clock runs 0:00 upwards on the row it belongs to. */
+  function updateClipCounter(li, au) {
+    try {
+      var row = (state.lineRows || {})[li];
+      if (!row || !row.querySelector) return;
+      var el = row.querySelector(".ln-time");
+      if (!el) return;
+      var len = (isFinite(au.duration) && au.duration > 0) ? au.duration : null;
+      if (len == null) {
+        /* the copy's length is not known until it has loaded; the offset it was cut from
+           already says how long it is */
+        var off = offsetForLine(lesson(state.lessonId), li);
+        if (off && off.end != null && off.end > off.t) len = off.end - off.t;
+      }
+      el.textContent = fmtTime(au.currentTime) + (len != null ? " \u2013 " + fmtTime(len) : "");
+    } catch (e) {}
+  }
   function playClipForLine(li, src, attempt) {
     attempt = attempt || 0;
     var au = clipAudioFor(src);
@@ -7591,6 +7623,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        in that window used to do nothing at all and say nothing: the failure was swallowed by
        an empty catch. Retry with a cache-busting URL and say what is happening. */
     au.onerror = function () { clipNotReady(li, src, attempt); };
+    au.ontimeupdate = function () { updateClipCounter(li, au); };
     try { au.currentTime = 0; } catch (e) {}
     au.play().then(function () { try { mkMsg(""); } catch (e) {} })
       .catch(function () { clipNotReady(li, src, attempt); });
