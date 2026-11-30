@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.92.0";   // delete a raag, a song or a bandish from Settings
+  var APP_VERSION = "7.93.0";   // the removal message says what actually happens
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1351,7 +1351,7 @@
     }
     applyMediaEdits(l);
     renderList(); renderStage(l);
-    mkMsg("Removed that recording. Its offsets are kept, so adding the same file again brings them back.");
+    mkMsg("Removed that recording. The timings stay on their lines \u2014 they never belonged to the file.");
   }
 
   /* The kind of a recording can be read from its link, so a dropdown should not decide it.
@@ -3597,7 +3597,7 @@ var UPLOAD_SEQ = 0;
         var xi = +xb.dataset.i, xm = l.media[xi];
         if (!xm) return;
         askConfirm("Take this recording off the page?\n\n" + (xm.name || xm.id) +
-          "\n\nYour offsets are kept, so adding the same file again brings them back.",
+          "\n\nThe timings on this page stay on their lines \u2014 they belong to the line, not to this file.",
           function () {
             hideMedia(l, xi, xm.name);
             /* a file we uploaded can also be deleted from the repo - ask, never assume */
@@ -3608,7 +3608,7 @@ var UPLOAD_SEQ = 0;
                   function () { deleteRepoFile(xm.id); }, "Delete the file");
               }, 500);
             }
-          });
+          }, "Yes, remove it");
       };
     });
 
