@@ -70,6 +70,45 @@ BODY_PLAY = """
     chk('and the far number is the copy\u2019s own length', function () {
       var t = (q('.ln-time') || {}).textContent || '';
       return /0:05/.test(t) ? true : ('it reads: ' + t); });
+
+    /* the row's own -5 / +5 must move the COPY and move the counter with it */
+    var c2 = q('#auClip');
+    if (c2) { try { c2.currentTime = 2; } catch (e) {} c2.dispatchEvent(new Event('timeupdate')); }
+    var fwd = document.querySelector('.sk-line .ln-btn.sk5:not([title*="Back"])');
+    var btns = [].slice.call(document.querySelectorAll('.sk-line .ln-btn.sk5'));
+    var plus = btns.filter(function (b) { return b.textContent.indexOf('+') >= 0; })[0];
+    var minus = btns.filter(function (b) { return b.textContent.indexOf('\u2212') >= 0 || b.textContent.indexOf('-') >= 0; })[0];
+    chk('the row offers -5 and +5', function () { return (plus && minus) ? true : 'no skip buttons on the row'; });
+
+    function clipAt() {
+      var c = q('#auClip');
+      if (!c) return null;
+      return (c._pendingSeek != null) ? c._pendingSeek : (c.currentTime || 0);
+    }
+    function counter() { return ((q('.ln-time') || {}).textContent || ''); }
+    function secs(t) { var m = /^0:(\d\d)/.exec(t); return m ? +m[1] : null; }
+
+    var was = clipAt();
+    if (plus) plus.click();
+    await wait(400);
+    var nowAt = clipAt();
+    chk('+5 on a playing copy moves the copy itself', function () {
+      if (was == null || nowAt == null) return 'no copy';
+      var want = Math.min(was + 5, 5.826);        // the copy is 5.8s long
+      return Math.abs(nowAt - want) < 1.2 ? true : ('it went from ' + was + ' to ' + nowAt); });
+    chk('and the counter follows it', function () {
+      var c = secs(counter());
+      return (c != null && Math.abs(c - Math.round(nowAt)) <= 1) ? true : ('it reads: ' + counter()); });
+
+    if (minus) minus.click();
+    await wait(400);
+    chk('-5 brings the copy and the counter back', function () {
+      var back = clipAt();
+      var want = Math.max(0, nowAt - 5);
+      if (back == null || Math.abs(back - want) > 1.2) return ('the copy is at ' + back + ', wanted ' + want);
+      var c = secs(counter());
+      return (c != null && Math.abs(c - Math.round(want)) <= 1) ? true : ('the counter reads: ' + counter()); });
+
   })();
 """
 

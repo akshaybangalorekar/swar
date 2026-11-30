@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.93.0";   // the removal message says what actually happens
+  var APP_VERSION = "7.94.0";   // -5/+5 move the copy that is playing
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6495,6 +6495,25 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     /* -5 and +5 move the segment too, or the loop below would pull the playhead back
        to the line start the moment it went behind it. */
     if (state.segPlay) { state.segPlay.start = Math.max(0, state.segPlay.start + n); state.segPlay.fixes = 99; }
+
+    /* A LINE PLAYING ITS OWN COPY MUST MOVE THE COPY. These buttons moved the parent
+       recording, which is paused while a copy plays - so nothing anyone could hear or see
+       changed, and the row's counter stood still. */
+    var clip = document.getElementById("auClip");
+    /* which thing is loaded, not whether it happens to be playing: a copy that has been
+       paused is still the copy the buttons belong to */
+    if (state.clipLine != null && state.clipLine !== -1 && clip && clip.getAttribute("src")) {
+      var cd = (isFinite(clip.duration) && clip.duration > 0) ? clip.duration : null;
+      /* skip from where the copy was SENT, not from where it still is - two presses in a
+         row while it loads would otherwise both start from the same place */
+      var base = (clip._pendingSeek != null) ? clip._pendingSeek : clip.currentTime;
+      var ct = Math.max(0, base + n);
+      if (cd != null) ct = Math.min(cd, ct);
+      seekTo(clip, ct); seekWhenReady(clip, ct);
+      updateClipCounter(state.clipLine, clip, ct);   // show where it was sent at once
+      return;
+    }
+
     var live = state.video || state.audio;
     if (!live) return;
     var d = live.duration;
@@ -7691,7 +7710,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return au;
   }
   /* While a copy plays, its own clock runs 0:00 upwards on the row it belongs to. */
-  function updateClipCounter(li, au) {
+  function updateClipCounter(li, au, at) {
     try {
       var row = (state.lineRows || {})[li];
       if (!row || !row.querySelector) return;
@@ -7704,7 +7723,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var off = offsetForLine(lesson(state.lessonId), li);
         if (off && off.end != null && off.end > off.t) len = off.end - off.t;
       }
-      el.textContent = fmtTime(au.currentTime) + (len != null ? " \u2013 " + fmtTime(len) : "");
+      var now = (at != null) ? at : au.currentTime;
+      el.textContent = fmtTime(now) + (len != null ? " \u2013 " + fmtTime(len) : "");
     } catch (e) {}
   }
   function playClipForLine(li, src, attempt) {
