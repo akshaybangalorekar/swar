@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.77.0";   // the "+" second-time chip is gone with the model it served
+  var APP_VERSION = "7.78.0";   // a clip is cut once, not on every leave of edit mode
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7557,52 +7557,56 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var l = lesson(useLid); if (!l) return;
     var part = raagSectParts(l, useSect);
     var lines = (part && part.lines) || [];
-    var byAid = {}, order = [];
+
+    /* ONLY WHAT HAS NO COPY YET. This used to cut every timed line again on every leave of
+       edit mode - twenty uploads and twenty commits for a page that had not changed. A line
+       that already has its clip is skipped; changing its start or its end clears the clip,
+       so a line that did change is cut again and nothing else is touched. */
+    var need = [];
     lines.forEach(function (li) {
-      var pick = trackForLine(l, li); if (!pick) return;
       var off = offsetForLine(l, li);
       if (!off || off.t == null) return;
-      var aid = String(pick.t);
-      if (!byAid[aid]) { byAid[aid] = []; order.push(aid); }
-      byAid[aid].push(li);
+      if (off.clip) return;                       // it already has its own copy
+      need.push(li);
     });
-    if (!order.length) return;
+    if (!need.length) return;
+
+    /* The copy is cut from the recording on screen - the one you were playing when you set
+       the time. */
+    var cur = l.media[state.mediaIdx];
+    if (!cur || cur.kind !== "audio") {
+      mkMsg("Clips are cut from an audio recording \u2014 open one of its tabs first.");
+      return;
+    }
     if (!getToken()) { mkMsg("Clips are cut into the repo \u2014 add the GitHub token in Settings first."); return; }
 
     cutting = true;
     (async function () {
       var done = 0, failed = 0;
-      for (var k = 0; k < order.length; k++) {
-        var aid = order[k];
-        var ix = mediaIndexById(l, aid);
-        var m = ix >= 0 ? l.media[ix] : null;
-        if (!m || m.kind !== "audio") continue;
-        mkMsg("cutting clips \u2014 " + String(m.name || "recording").slice(0, 40) + "\u2026");
-        var buf;
-        try {
-          var r = await fetch(audioSources(m)[0]);
-          if (!r || !r.ok) throw new Error("read " + (r && r.status));
-          buf = new Uint8Array(await r.arrayBuffer());
-        } catch (e) {
-          failed += byAid[aid].length;
-          mkMsg("could not read that recording to cut clips from it");
-          continue;
-        }
-        var store = localStoreFor(LINE_KEY, useLid);
-        for (var j = 0; j < byAid[aid].length; j++) {
-          var li = byAid[aid][j];
-          var off = offsetForLine(l, li);
-          if (!off || off.t == null) continue;
-          var cut = cutMp3(buf, off.t, off.end);
-          if (!cut) { failed++; continue; }
-          var key = String(li);
-          /* filed by page and line, so the clip outlives the recording it was cut from */
-          var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + key + ".mp3";
-          var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " line " + key);
-          if (!up.ok) { failed++; continue; }
-          setTakeEndClip(store, key, +cut.end.toFixed(3), path);
-          done++;
-        }
+      mkMsg("cutting " + need.length + " clip" + (need.length === 1 ? "" : "s") + "\u2026");
+      var buf;
+      try {
+        var r = await fetch(audioSources(cur)[0]);
+        if (!r || !r.ok) throw new Error("read " + (r && r.status));
+        buf = new Uint8Array(await r.arrayBuffer());
+      } catch (e) {
+        cutting = false;
+        mkMsg("could not read that recording to cut clips from it");
+        return;
+      }
+      var store = localStoreFor(LINE_KEY, useLid);
+      for (var j = 0; j < need.length; j++) {
+        var li = need[j];
+        var off = offsetForLine(l, li);
+        if (!off || off.t == null || off.clip) continue;
+        var cut = cutMp3(buf, off.t, off.end);
+        if (!cut) { failed++; continue; }
+        var key = String(li);
+        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + key + ".mp3";
+        var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " line " + key);
+        if (!up.ok) { failed++; continue; }
+        setTakeEndClip(store, key, +cut.end.toFixed(3), path);
+        done++;
       }
       cutting = false;
       saveAllLocal();
