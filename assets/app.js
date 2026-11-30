@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.74.0";   // the repo keeps your file name; 50 MB; no YouTube rename
+  var APP_VERSION = "7.75.0";   // an offset keyed by the file survives deleting and re-adding it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1368,7 +1368,10 @@
     url = (url || "").trim(); if (!url) return false;
     /* A bare name means a file in the app's own audio folder, which is the only place audio
        can play from. A link is read for a Drive id, as before. */
-    var bare = /^[A-Za-z0-9._-]+$/.test(url) && /\.mp3$/i.test(url);
+    /* A name of our own file, not a link. This used to demand plain ASCII, so a file called
+       "भैरवी-आरोह-1-4.mp3" kept its ".mp3" inside the id and the player then asked for
+       "audio/भैरवी-आरोह-1-4.mp3.mp3" - a file that never exists. */
+    var bare = !/^https?:/i.test(url) && /\.mp3$/i.test(url);
     var id = bare ? url.replace(/\.mp3$/i, "")
                   : ((typeof driveId === "function" && driveId(url)) || url);
     var e = mediaEditFor(l.id);
@@ -1382,7 +1385,17 @@
       mkMsg("Open the bandish itself first, then add its recording \u2014 the index has no recordings of its own.");
       return false;
     }
-    var entry = { kind: kind, id: id, aid: newAid(), name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
+    /* THE KEY AN OFFSET IS STORED UNDER MUST SURVIVE THE FILE BEING DELETED AND ADDED
+       AGAIN. It used to be newAid(), a random string made fresh on every add, so deleting a
+       recording left its offsets in storage under a key nothing could ever point at again -
+       and re-uploading the same file made a new key, so the timings never came back.
+       For a file of our own the key is now derived from the file's own name, which is the
+       same every time that file is uploaded. A link keeps a random key, because a Drive or
+       YouTube id is already stable and two links can share a name. */
+    /* `bare` already means "a file of ours, not a link" - testing the id for ".mp3" was
+       wrong because the extension has been stripped off it by this point. */
+    var entry = { kind: kind, id: id, aid: bare ? ("f_" + id) : newAid(),
+                  name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
     /* The page this recording belongs to, written down at the moment it is attached. Until
        now it was inferred later by matching the file name, which is how a लयकारी recording
        turned up on other pages and how a rename could move one. */
