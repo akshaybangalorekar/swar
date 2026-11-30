@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.83.0";   // a line whose copy is not published yet says so and retries
+  var APP_VERSION = "7.84.0";   // playing never reads the whole recording
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6651,43 +6651,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     try { startSeg(li); } catch (e) {}
     finally { SKIP_CUT = false; }
   }
-  function cutAndPlay(li, off) {
-    var l = lesson(state.lessonId);
-    var pick = l ? trackForLine(l, li) : null;
-    var ix = pick ? mediaIndexById(l, pick.t) : -1;
-    var m = ix >= 0 ? l.media[ix] : null;
-    if (!l || !pick || !m || m.kind !== "audio" || !getToken() || typeof cutMp3 !== "function") {
-      seekInstead(li); return;
-    }
-    mkMsg("this line has no copy yet \u2014 reading the recording to cut one\u2026 this can take a while for a long file");
-    (async function () {
-      try {
-        var r = await fetch(audioSources(m)[0]);
-        if (!r || !r.ok) throw new Error("read");
-        var buf = new Uint8Array(await r.arrayBuffer());
-        var cut = cutMp3(buf, off.t, off.end);
-        if (!cut) throw new Error("cut");
-        var aid = String(pick.t), key = String(li);
-        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + key + ".mp3";
-        var up = await ghPutFile(path, cut.bytes, "Clip for line " + key);
-        if (!up.ok) {
-          /* The clip was cut but could not be saved. Play it anyway from this device, so
-             the line still starts where it should - it simply will not be there tomorrow. */
-          var url = URL.createObjectURL(new Blob([cut.bytes], { type: "audio/mpeg" }));
-          playClipForLine(li, url);
-          mkMsg("Playing this line \u2014 its clip could not be saved to the repo.");
-          return;
-        }
-        var store = localStoreFor(LINE_KEY, l.id);
-        setTakeEndClip(store, key, +cut.end.toFixed(3), path);
-        saveAllLocal(); schedulePush();
-        mkMsg("");
-        playClipForLine(li, path);
-      } catch (e) {
-        seekInstead(li);
-      }
-    })();
-  }
 
   function startSeg(li) {
     var l = lesson(state.lessonId);
@@ -6703,10 +6666,17 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        fallback, because a host that will not serve byte ranges cannot be seeked - which is
        what made every line start at 0:00. */
     if (off && off.t != null && !SKIP_CUT) {
-      /* the page is already cutting copies from the recording; starting another read of a
-         20 MB file would make both slower and play nothing sooner */
+      /* PLAYING NEVER READS THE WHOLE RECORDING. It used to, to cut a copy on the spot: a
+         20 MB file took minutes, and every press queued another read - each one finishing
+         later and starting to play on its own, which is why sound kept appearing every few
+         minutes. Play from the recording where it stands, and say the copy is not made yet.
+         Copies are made in one go when you leave edit mode. */
       if (cutting) { mkMsg("this page is still cutting its copies \u2014 this line will play in a moment"); return; }
-      cutAndPlay(li, off); return;
+      /* seek FIRST: the redraw that follows replaces the message element, so a message set
+         before it would be wiped before anyone could read it */
+      seekInstead(li);
+      mkMsg("this line has no copy yet \u2014 playing from the recording. Switch Edit off once to make its copy.");
+      return;
     }
     state.clipLine = -1;
     if (!s && off) s = { t: off.t };

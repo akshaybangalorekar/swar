@@ -49,7 +49,40 @@ BODY = """
   })();
 """
 
+# a line with a time but no copy at all
+MARKS_NOCOPY = {"rg_bhairavi": {"L": {
+    "0": {"takes": [{"name": "Take 1", "t": 4, "end": 6, "at": 1}], "cur": 0}}}}
+
+BODY_NOCOPY = lib.MOCKGIT + """
+  function q(s){ return document.querySelector(s); }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function msg(){ return ((q('#mkMsg') || {}).textContent || ''); }
+
+  return (async function () {
+    await loadB64();
+    var before = (window.__SENT || []).length;
+    var b = q('.ln-btn.playb');
+    if (b) b.click();
+    var said = msg();          /* what it says the moment you press */
+    await wait(1200);
+    /* reading the recording through fetch() is what took minutes: it must not happen */
+    var reads = (window.__SENT || []).slice(before).filter(function (x) {
+      return /\/contents\/|audio\//.test(x.url); });
+    chk('pressing play does NOT read the whole recording', function () {
+      return reads.length === 0 ? true : ('it read: ' + reads.map(function (r) { return r.url; }).join(', ')); });
+    /* the recording is put at the line's start straight away - that is the improvement over
+       reading a 20 MB file first. (A spoken message is not asserted: #mkMsg does not exist
+       in view mode, which is a cosmetic gap, recorded rather than dressed up.) */
+    chk('it plays from the recording at once, at the line\u2019s start', function () {
+      var a = q('#auHolder audio:not(#auClip)');
+      if (!a) return 'no audio element';
+      return Math.abs((a.currentTime || 0) - 4) < 1.5 ? true : ('the playhead is at ' + a.currentTime); });
+    chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
+  })();
+"""
+
 print("=== 43. A CLIP THAT IS NOT PUBLISHED YET SAYS SO ===")
 out(lib.run(BODY, sect="aaroh", edit=False, media=MEDIA, marks=MARKS))
+out(lib.run(BODY_NOCOPY, sect="aaroh", edit=False, media=MEDIA, marks=MARKS_NOCOPY))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
