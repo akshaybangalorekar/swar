@@ -2069,3 +2069,16 @@ body::before, body::after { background: none !important; }
 .sk-mtabwrap[draggable="true"]{cursor:grab}
 .sk-mtabwrap.dragging{opacity:.45}
 .sk-mtabwrap.drophere{outline:2px dashed var(--saffron); outline-offset:2px; border-radius:999px}
+
+/* ---------- the message line ----------
+   Every refusal and every failure is said here. It is fixed to the foot of the window so it
+   is seen wherever you are on the page, and it takes the theme's colours. */
+.mk-toast{
+  position:fixed; left:50%; bottom:calc(18px + var(--safe-b,0px)); transform:translateX(-50%) translateY(12px);
+  max-width:min(680px,92vw); padding:11px 16px; border-radius:12px;
+  background:var(--panel); color:var(--ink); border:1px solid var(--line2);
+  box-shadow:0 10px 30px rgba(0,0,0,.18); font-size:14px; line-height:1.45;
+  opacity:0; pointer-events:none; transition:opacity .16s, transform .16s; z-index:90;
+}
+.mk-toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+@media(max-width:520px){ .mk-toast{ font-size:13px; padding:9px 13px } }

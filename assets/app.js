@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.02.0";   // rolled back: the three alankar pages broke edit and playback
+  var APP_VERSION = "8.03.0";   // the app can finally be heard when it refuses
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6699,9 +6699,12 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
 
     var live = state.video || state.audio;
-    if (!live) return;
+    if (!live) { mkMsg("Pick a recording first, then rewind or go forward."); return; }
     var d = live.duration;
     var to = live.currentTime + n;
+    /* a file that has not loaded has no position to move from, and -5 from nowhere is 0 -
+       which looks like the rewind jumped to the beginning */
+    if (!live.readyState) { mkMsg("This recording has not loaded yet \u2014 wait a moment, then try again."); return; }
     live.currentTime = Math.max(0, Math.min(d || to, to));
   }
 
@@ -6941,7 +6944,31 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     setTimeout(function () { if (!started) once(); }, 2500);
   }
 
-  function mkMsg(t) { var e = $("#mkMsg"); if (e) e.textContent = t || ""; }
+  /* EVERY MESSAGE HAD NOWHERE TO GO. #mkMsg lived in an older layout and never came back
+     with it, so every refusal and every failure - "set this row's start first", "the end has
+     to come after the start", "upload failed" - was written into nothing. The app looked
+     like it was ignoring you when it was answering. The element is made here if it is not
+     on the page, and it shows as a toast for a few seconds. */
+  function mkMsg(t) {
+    t = t || "";
+    var e = document.getElementById("mkMsg");
+    if (!e) {
+      e = document.createElement("div");
+      e.id = "mkMsg";
+      e.className = "mk-toast";
+      e.setAttribute("role", "status");
+      e.setAttribute("aria-live", "polite");
+      document.body.appendChild(e);
+    }
+    e.textContent = t;
+    if (t) {
+      e.classList.add("on");
+      clearTimeout(mkMsg._t);
+      mkMsg._t = setTimeout(function () { try { e.classList.remove("on"); } catch (x) {} }, 6000);
+    } else {
+      e.classList.remove("on");
+    }
+  }
 
   /* ---------- marks: local storage + GitHub sync ---------- */
   var GH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/marks.json";
