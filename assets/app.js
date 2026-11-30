@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.84.0";   // playing never reads the whole recording
+  var APP_VERSION = "7.85.0";   // shrirang comes out as श्रीरंग
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -114,6 +114,12 @@
      in Devanagari is left exactly as it is. */
   var DEV_H = "\u094d";
   var TRANSLIT_C = [
+    /* "Shri" is the honorific श्री - a long ई, and a PALATAL श, not the retroflex ष that a
+       capital Sh gives elsewhere. "Shr"/"shr" is श्र. These come first because the table is
+       read in order. */
+    ["Shri","\u0936\u094d\u0930\u0940"],["shri","\u0936\u094d\u0930\u0940"],
+    ["Shree","\u0936\u094d\u0930\u0940"],["shree","\u0936\u094d\u0930\u0940"],
+    ["Shr","\u0936\u094d\u0930"],["shr","\u0936\u094d\u0930"],
     ["chh","\u091b"],["Ch","\u091b"],["kh","\u0916"],["gh","\u0918"],["ch","\u091a"],
     ["jh","\u091d"],["Th","\u0920"],["Dh","\u0922"],["th","\u0925"],["dh","\u0927"],
     ["ph","\u092b"],["bh","\u092d"],["sh","\u0936"],["Sh","\u0937"],
@@ -152,16 +158,23 @@
       if (!/[a-zA-Z]/.test(ch)) { out += ch; i++; continue; }
       /* s on its own is the avagraha ऽ — the sign for an अ swallowed by sandhi.
          स is written sa, and श is written sha. */
+      /* "ng" is the anusvara, not न् + ग: rang is रंग, not रन्ग */
+      if ((ch === "n" || ch === "N") && (str.charAt(i + 1) === "g" || str.charAt(i + 1) === "G")) {
+        out += "\u0902"; i += 1; continue;      // the n becomes the dot; the g still sounds
+      }
       if (ch === "s" || ch === "S") {
         var nx = str.charAt(i + 1);
-        if (!/[a-zA-Z]/.test(nx) || !/[aeiouhAEIOU]/.test(nx)) { out += "\u093d"; i++; continue; }
+        /* the avagraha is a STANDALONE s. Before another consonant it is a real स - this
+           used to turn "sri" into ऽरि and "stri" into ऽत्रि. */
+        if (!/[a-zA-Z]/.test(nx)) { out += "\u093d"; i++; continue; }
       }
       var c = pickTrans(TRANSLIT_C, str, i);
       if (c) {
         out += c[1]; i += c[0].length;
         var v = pickTrans(TRANSLIT_V, str, i);
         if (v) { out += v[1]; i += v[0].length; }
-        else if (i < n && /[a-zA-Z]/.test(str.charAt(i))) out += DEV_H;   // kya -> क्य
+        else if (i < n && /[a-zA-Z]/.test(str.charAt(i)) &&
+                 !/[\u093e-\u094c\u0962\u0963]$/.test(c[1])) out += DEV_H;   // kya -> क्य
         continue;                                    // a word-final consonant keeps its short a
       }
       var vi = pickTrans(TRANSLIT_VI, str, i);
