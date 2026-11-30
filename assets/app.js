@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.76.0";   // an offset belongs to the LINE, not to a file
+  var APP_VERSION = "7.77.0";   // the "+" second-time chip is gone with the model it served
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4346,18 +4346,9 @@ var UPLOAD_SEQ = 0;
         };
         ctl.appendChild(tc);
       }
-      if (pageEditing(l) && !curIsVideo) {   // takes are about times, so not on a video page
-        var addb = document.createElement("button");
-        addb.type = "button"; addb.className = "ln-addtake";
-        addb.textContent = "+";
-        addb.title = "Give this line a second time \u2014 for a version sung again on the same recording";
-        addb.onclick = function () {
-          var st = localSegs();
-          addTake(st, li);
-          saveAllLocal(); renderNotation(l); updateMarksMsg(); schedulePush();
-        };
-        ctl.appendChild(addb);
-      }
+      /* The small "+" chip that gave a line a second time is gone. A line holds ONE offset
+         now: setting a new one overwrites the old, so a second time on the same line has
+         nothing to mean. */
       /* A bandish draws its own row of four inside its grid box (see bandishView), so the
          line's control column must not be added as well - that is what put two sets of
          play / -5 / +5 / sun on the same part, one on the left and one above the taal. */
@@ -6271,14 +6262,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var i = Math.min(Math.max(+e.cur || 0, 0), ts.length - 1);
     if (e.takes && e.takes.length) { e.takes[i].t = t; e.takes[i].at = at; }
     else store[li] = { takes: [{ name: defaultTakeName(li, 0), t: t, at: at }], cur: 0 };
-  }
-  function addTake(store, li) {               // hang a second time on the same line
-    var e = store[li], ts = takesOf(e);
-    if (!ts) ts = [{ name: defaultTakeName(li, 0), t: 0, at: 0 }];
-    ts = ts.slice();
-    ts.push({ name: defaultTakeName(li, ts.length), t: 0, at: 0 });
-    store[li] = { takes: ts, cur: ts.length - 1 };
-    return ts.length - 1;
   }
   /* Anything saved the old way - a time filed under a recording - is folded into the one
      per-line store on load, newest winning. Nothing already set is lost, and nothing has to
