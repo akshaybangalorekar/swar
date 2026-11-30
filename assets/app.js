@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.75.0";   // an offset keyed by the file survives deleting and re-adding it
+  var APP_VERSION = "7.76.0";   // an offset belongs to the LINE, not to a file
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6078,9 +6078,30 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var sh = trackOf(state.sharedMarks && state.sharedMarks[l.id], l, tr);
     var lo = trackOf(state.segments && state.segments[l.id], l, tr);
     var a = sh && sh[li], b = lo && lo[li];
-    if (!a) return b || null;
-    if (!b) return a;
-    return (entryAt(b) >= entryAt(a)) ? b : a;
+    var pick;
+    if (!a) pick = b || null;
+    else if (!b) pick = a;
+    else pick = (entryAt(b) >= entryAt(a)) ? b : a;
+    if (pick) return pick;
+    /* Nothing under the line key yet: a time saved the OLD way, filed under a recording,
+       still counts. Reading it here means old data keeps working whatever order the app
+       loads things in - a one-shot migration that ran before the marks were in memory
+       silently found nothing and lost every clip. */
+    if (tr === LINE_KEY) {
+      var best = null, bestAt = -1;
+      [state.sharedMarks && state.sharedMarks[l.id], state.segments && state.segments[l.id]].forEach(function (bag) {
+        if (!bag || typeof bag !== "object") return;
+        Object.keys(bag).forEach(function (k) {
+          if (k === LINE_KEY) return;
+          var e = (bag[k] || {})[li];
+          if (!e || typeof e !== "object") return;
+          var at = e.at || 0;
+          if (at >= bestAt) { best = e; bestAt = at; }
+        });
+      });
+      return best;
+    }
+    return null;
   }
   /* Which recording does a line belong to?
      A recording's name usually states the items it holds - "मुक्त आलाप 1-10" holds 1 to 10,
@@ -6114,6 +6135,26 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return cands[0];
   }
   function offsetForLine(l, li) {
+    /* THE LINE OWNS ITS OFFSET. One per line, independent of any recording: setting a new
+       one overwrites the old, and the line plays its own cut copy even after the parent
+       recording - and its file in the repo - have been deleted. Nothing is re-attached when
+       a file comes back; a new offset simply replaces what is there. */
+    var ownL = entryOn(l, li, LINE_KEY), tkL = takesOf(ownL);
+    if (tkL && tkL.length) {
+      var takeL = tkL[Math.min(Math.max(+ownL.cur || 0, 0), tkL.length - 1)];
+      if (takeL && takeL.t != null) {
+        var endL = (typeof takeL.end === "number") ? takeL.end : null;
+        if (endL == null) {
+          var linesL = l.lines || [];
+          for (var jL = li + 1; jL < linesL.length; jL++) {
+            var eL = entryOn(l, jL, LINE_KEY), tkL2 = takesOf(eL);
+            if (tkL2 && tkL2.length && tkL2[+eL.cur || 0].t > takeL.t + 0.05) { endL = tkL2[+eL.cur || 0].t; break; }
+          }
+        }
+        return { t: takeL.t, end: endL, clip: takeL.clip || "", track: LINE_KEY, of: ownL.of || "" };
+      }
+    }
+    /* anything saved the old way - a time filed under a recording - is still read */
     var pick = trackForLine(l, li);
     if (!pick) return null;
     var tr = String(pick.t), t = pick.at, lines = l.lines || [], end = null, clip = "";
@@ -6177,10 +6218,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (ix >= 0 && store[String(ix)]) return store[String(ix)];
     return null;
   }
-  function trackKey() {
-    var l = lesson(state.lessonId);
-    return mediaIdOf(l, state.mediaIdx);
-  }
+  /* The one key every offset is stored under now. A recording's identity is no longer part
+     of where a time lives, which is what made a deleted file take its timings with it. */
+  var LINE_KEY = "L";
+  function trackKey() { return LINE_KEY; }
   /* ---------- takes ----------
      One line can carry more than one time when the same thing is sung twice on the
      same recording — in Mukt Aalap the same alankar appears komal and then shuddha.
@@ -6239,6 +6280,28 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     store[li] = { takes: ts, cur: ts.length - 1 };
     return ts.length - 1;
   }
+  /* Anything saved the old way - a time filed under a recording - is folded into the one
+     per-line store on load, newest winning. Nothing already set is lost, and nothing has to
+     be re-attached afterwards. */
+  function migrateOffsetsToLine() {
+    function fold(bag) {
+      if (!bag || typeof bag !== "object") return;
+      var L = bag[LINE_KEY] || {};
+      Object.keys(bag).forEach(function (k) {
+        if (k === LINE_KEY) return;
+        var st = bag[k] || {};
+        Object.keys(st).forEach(function (li) {
+          var e = st[li]; if (!e || typeof e !== "object") return;
+          var at = e.at || 0, cur = L[li], curAt = cur ? (cur.at || 0) : -1;
+          if (at >= curAt) L[li] = e;
+        });
+      });
+      bag[LINE_KEY] = L;
+    }
+    try { Object.keys(state.segments || {}).forEach(function (lid) { fold(state.segments[lid]); }); } catch (e) {}
+    try { Object.keys(state.sharedMarks || {}).forEach(function (lid) { fold(state.sharedMarks[lid]); }); } catch (e) {}
+  }
+
   function localSegs() {                     // this device’s marks for the CURRENT recording
     var k = state.lessonId;
     if (!state.segments[k]) state.segments[k] = {};
@@ -6267,6 +6330,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return out;
   }
   function markInOtherFile(l, li) {         // a line timed on a different recording
+    /* A line owns its offset now, and plays its own cut copy - there is no "other file" to
+       follow. Only data saved the old way, filed under a recording, still needs this. */
+    if (entryOn(l, li, LINE_KEY)) return null;
     /* ONE answer, the same one the offset display uses: the recording whose name says it
        holds this line. The old rule - "if the recording you are on has any time for this
        line, use it" - let a recording carrying stale times from an earlier set of files win,
@@ -6379,10 +6445,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function markEnd(li) {
     if (!state.audio) { mkMsg("Press play first, then stop where this line ends."); return; }
     var l = lesson(state.lessonId);
-    var pick = l ? trackForLine(l, li) : null;
-    if (!pick) { mkMsg("This line has no recording to take an end from."); return; }
-    var aid = String(pick.t);
-    var store = localStoreFor(aid, l.id);
+    if (!l) return;
+    /* the end belongs to the LINE, exactly like its start - it does not need a recording */
+    var store = localStoreFor(LINE_KEY, l.id);
     var e = store[li], ts = takesOf(e);
     if (!ts || !ts.length) {
       mkMsg("Set this line's start first \u2014 press the clock \u2014 then set its end.");
@@ -6544,7 +6609,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       noTimeYet(li, "this recording plays in the player above \u2014 use its own play button");
       return;
     }
-    var s = segsOf()[li];
+    /* THE LINE'S OWN TIME COMES FIRST. This asked only the old per-recording store, so a
+       line timed under the new model - or one whose recording has been deleted, with its
+       clip still there - was reported as "no time set" and never played its copy. */
+    var s = offsetForLine(l, li) || segsOf()[li];
     if (!s) {                              // nothing was ever timed for this line
       noTimeYet(li, state.canEdit ? "no time set for this line \u2014 press the clock to set it"
                                   : "no time set \u2014 tap here to switch editing on");
@@ -6588,7 +6656,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var cut = cutMp3(buf, off.t, off.end);
         if (!cut) throw new Error("cut");
         var aid = String(pick.t), key = String(li);
-        var path = "audio/clips/" + aid + "/" + key + ".mp3";
+        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + key + ".mp3";
         var up = await ghPutFile(path, cut.bytes, "Clip for line " + key);
         if (!up.ok) {
           /* The clip was cut but could not be saved. Play it anyway from this device, so
@@ -6598,7 +6666,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           mkMsg("Playing this line \u2014 its clip could not be saved to the repo.");
           return;
         }
-        var store = localStoreFor(aid, l.id);
+        var store = localStoreFor(LINE_KEY, l.id);
         setTakeEndClip(store, key, +cut.end.toFixed(3), path);
         saveAllLocal(); schedulePush();
         mkMsg("");
@@ -7537,7 +7605,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           mkMsg("could not read that recording to cut clips from it");
           continue;
         }
-        var store = localStoreFor(aid, useLid);
+        var store = localStoreFor(LINE_KEY, useLid);
         for (var j = 0; j < byAid[aid].length; j++) {
           var li = byAid[aid][j];
           var off = offsetForLine(l, li);
@@ -7545,7 +7613,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           var cut = cutMp3(buf, off.t, off.end);
           if (!cut) { failed++; continue; }
           var key = String(li);
-          var path = "audio/clips/" + aid + "/" + key + ".mp3";
+          /* filed by page and line, so the clip outlives the recording it was cut from */
+          var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + key + ".mp3";
           var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " line " + key);
           if (!up.ok) { failed++; continue; }
           setTakeEndClip(store, key, +cut.end.toFixed(3), path);
@@ -7599,6 +7668,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   try { tidyMarks(); } catch (e) {}
   try { applySchema(); } catch (e) {}
   loadAllLocal();
+  try { migrateOffsetsToLine(); } catch (e) {}
   loadSharedCache();
   try { migrateMarksToIds(); } catch (e) {}
   loadEdits();

@@ -78,8 +78,10 @@ BODY_AFTER_INSERT = HEAD + """
   chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
-# The timed attachment is deleted. Its offset must not jump onto whatever recording now
-# occupies that place.
+# The timed attachment is deleted. Under the owner's model the LINE owns its offset, so the
+# time must STAY on the line - it must simply never jump onto a different recording. The
+# check below was written for the older rule, where a deleted recording took its time away;
+# that is now the wrong behaviour, and the offset surviving is the point.
 MEDIA_DELETED = {"rg_bhairavi": {"hidden": ["aMUKT1"], "renamed": {}, "order": [], "added": [
     {"aid": "aMUKT1", "id": "idMUKT1", "kind": "audio", "page": "mukt",
      "name": "a recording with no helpful name.mp3"},
@@ -87,8 +89,8 @@ MEDIA_DELETED = {"rg_bhairavi": {"hidden": ["aMUKT1"], "renamed": {}, "order": [
      "name": "a different recording entirely.mp3"}]}}
 
 BODY_AFTER_DELETE = HEAD + """
-  chk('after the timed recording is deleted, its offset does not land on another recording', function () {
-    return timesText().indexOf('0:42') < 0 ? true : timesText(); });
+  chk('after the timed recording is deleted, the line KEEPS its offset', function () {
+    return timesText().indexOf('0:42') >= 0 ? true : ('the time is gone: ' + timesText()); });
   chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
