@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.09.0";   // on a phone, nothing is lost off the right edge
+  var APP_VERSION = "8.10.0";   // a first open lands where it says, and editing plays the recording
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7031,7 +7031,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var au = state.audio, s = segsOf()[li];
     var off = l ? offsetForLine(l, li) : null;
     /* a line that has its own clip plays that: it starts at zero, so no seek is needed */
-    if (off && off.clip) {
+    /* WHILE EDITING, PLAY THE RECORDING, NOT THE COPY. You are finding where lines start and
+       end, which needs the parent file; and a copy that has not been published yet made the
+       press wait through three retries before anything played at all. */
+    if (off && off.clip && !state.canEdit) {
       playClipForLine(li, off.clip);
       highlightLine(li); syncLineBtns();
       return;
@@ -7049,7 +7052,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       /* seek FIRST: the redraw that follows replaces the message element, so a message set
          before it would be wiped before anyone could read it */
       seekInstead(li);
-      mkMsg("this line has no copy yet \u2014 playing from the recording. Switch Edit off once to make its copy.");
+      /* say the true thing: while editing you are always on the recording, whether or not a
+         copy exists */
+      mkMsg(off && off.clip
+        ? "playing from the recording \u2014 its own copy is used when Edit is off."
+        : "this line has no copy yet \u2014 playing from the recording. Switch Edit off once to make its copy.");
       return;
     }
     state.clipLine = -1;
@@ -8198,6 +8205,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   mergeUserRaags();
   try { applyDeletedRaags(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
+  /* A STALE PAGE ON THE WRONG TAB. The tab and the page are stored separately, so the app
+     could open with नित्य साधना selected and an old अलंकार page on the stage - which is
+     exactly what the owner saw on a first open. If the stored page does not belong to the
+     stored tab, forget the page and let the tab choose. */
+  try {
+    var _staleL = state.lessonId && lesson(state.lessonId);
+    if (_staleL && _staleL.group !== state.group) {
+      state.lessonId = null;
+      state.mediaIdx = 0;
+      try { localStorage.removeItem("sk_lesson"); } catch (e) {}
+    }
+  } catch (e) {}
   try { mergeKanth(); } catch (e) {}
   applyAdds();
   renderSyncNote();

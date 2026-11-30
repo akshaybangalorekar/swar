@@ -95,6 +95,7 @@ out(lib.run(BODY_AFTER_NEIGHBOUR_MOVED, sect="aaroh", marks=marks(90), media=MED
 out(lib.run(BODY_CONTROL, sect="aaroh", marks=marks(90, own_end=False), media=MEDIA))
 
 print("=== 30. A LINE WITH A CLIP PLAYS THE CLIP, NOT A SEEK ===")
-out(lib.run(BODY_CLIP, sect="aaroh", marks=CLIP_MARKS, media=MEDIA))
+# a copy is used in VIEW mode; while editing the recording is played instead
+out(lib.run(BODY_CLIP, sect="aaroh", edit=False, marks=CLIP_MARKS, media=MEDIA))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
