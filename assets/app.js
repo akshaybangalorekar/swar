@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.10.0";   // a first open lands where it says, and editing plays the recording
+  var APP_VERSION = "8.11.0";   // rewinding while editing no longer sticks
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6903,7 +6903,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         if (s2) { if (au.currentTime < s2.t - 0.25 || au.currentTime >= stop - 0.05) { seekTo(au, s2.t); } seekWhenReady(au, s2.t); }
         /* re-arm: a finished segment clears segPlay, so without this the resumed line
            ran on past its end instead of stopping */
-        state.segPlay = { line: li, start: s2.t, end: stop, loop: state.segLoop };
+        /* no stop marker while editing - see startSeg: a marker is what made rewind stick */
+        state.segPlay = { line: li, start: s2.t, end: state.canEdit ? 1e9 : stop, loop: state.segLoop };
         ensureLoop();
         au.play().catch(function () {});
       } else au.pause();
@@ -6947,7 +6948,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var s2 = segsOf()[li], e2 = lineEnds();
     var t = (s2 && typeof s2.t === "number") ? s2.t : 0;
     try { vd.currentTime = t; } catch (e) {}
-    state.segPlay = { line: li, start: t, end: (e2[li] != null ? e2[li] : 1e9), loop: state.segLoop };
+    state.segPlay = { line: li, start: t, end: state.canEdit ? 1e9 : ((e2[li] != null) ? e2[li] : 1e9), loop: state.segLoop };
     vd.play().catch(function () {});
     highlightLine(li);
     syncLineBtns();
@@ -7066,7 +7067,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
     function go() {
       seekTo(au, s.t); seekWhenReady(au, s.t);
-      state.segPlay = { line: li, start: s.t, end: stop, loop: state.segLoop };
+      /* WHILE EDITING THERE IS NO STOP MARKER. You are moving about the recording with the
+         clock, the stop sign and rewind; a marker that says "stop at this line's end" made
+         rewind pause the moment the playhead landed past it - the recording simply stuck. */
+      state.segPlay = { line: li, start: s.t, end: state.canEdit ? 1e9 : stop, loop: state.segLoop };
       ensureLoop();
       au.play().catch(function () {});
       highlightLine(li);
