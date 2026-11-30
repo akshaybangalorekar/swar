@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.89.0";   // no "Not written yet" anywhere
+  var APP_VERSION = "7.90.0";   // the player's -5/+5 no longer restarts from 0:00
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6575,6 +6575,32 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     finally { SKIP_CUT = false; }
   }
 
+  /* THE SEEK HAS TO BE REPEATED UNTIL THE FILE CAN TAKE IT. A recording streams from the
+     server; until the browser holds enough of it, currentTime is silently ignored and the
+     line plays from the top. Five seconds of retries was not enough for a 6 MB file on a
+     slow link. It now keeps asking for up to a minute, and again whenever more of the file
+     arrives, stopping the moment the position matches. It never pulls back a playhead that
+     has moved on by itself, so -5 and +5 are untouched. */
+  function seekWhenReady(au, t) {
+    if (!au || t == null) return;
+    var started = Date.now();
+    var ask = function () {
+      if (Math.abs((au.currentTime || 0) - t) < 0.5) return true;          // it took
+      if (au.currentTime > 1.5 && Math.abs(au.currentTime - t) > 2) return true;  // moved on by itself
+      try { au.currentTime = t; } catch (e) {}
+      return Math.abs((au.currentTime || 0) - t) < 0.5;
+    };
+    if (ask()) return;
+    var timer = setInterval(function () {
+      if (ask() || Date.now() - started > 60000) clearInterval(timer);
+    }, 250);
+    try {
+      au.addEventListener("progress", ask);
+      au.addEventListener("canplaythrough", ask);
+      au.addEventListener("canplay", ask);
+    } catch (e) {}
+  }
+
   function startSeg(li) {
     var l = lesson(state.lessonId);
     var au = state.audio, s = segsOf()[li];
@@ -6626,31 +6652,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      then plays from the top and the offset looks broken. So ask again, a few times a second,
      for up to five seconds. It stops the moment the seek takes, and it never pulls back a
      playhead that has already moved on by itself - so -5 and +5 are untouched. */
-  /* THE SEEK HAS TO BE REPEATED UNTIL THE FILE CAN TAKE IT. A recording streams from the
-     server; until the browser holds enough of it, currentTime is silently ignored and the
-     line plays from the top. Five seconds of retries was not enough for a 6 MB file on a
-     slow link. It now keeps asking for up to a minute, and again whenever more of the file
-     arrives, stopping the moment the position matches. It never pulls back a playhead that
-     has moved on by itself, so -5 and +5 are untouched. */
-  function seekWhenReady(au, t) {
-    if (!au || t == null) return;
-    var started = Date.now();
-    var ask = function () {
-      if (Math.abs((au.currentTime || 0) - t) < 0.5) return true;          // it took
-      if (au.currentTime > 1.5 && Math.abs(au.currentTime - t) > 2) return true;  // moved on by itself
-      try { au.currentTime = t; } catch (e) {}
-      return Math.abs((au.currentTime || 0) - t) < 0.5;
-    };
-    if (ask()) return;
-    var timer = setInterval(function () {
-      if (ask() || Date.now() - started > 60000) clearInterval(timer);
-    }, 250);
-    try {
-      au.addEventListener("progress", ask);
-      au.addEventListener("canplaythrough", ask);
-      au.addEventListener("canplay", ask);
-    } catch (e) {}
-  }
     }
 
     /* A cold file cannot be seeked: until the browser has read the header, currentTime
