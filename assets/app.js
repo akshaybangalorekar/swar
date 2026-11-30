@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.81.0";   // a pasted audio link can actually play
+  var APP_VERSION = "7.82.0";   // audio is uploaded only; the link is for videos
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1706,8 +1706,9 @@ var UPLOAD_SEQ = 0;
     return '<div class="mtab-add">' +
       '<label class="sk-btn ghost mtab-upload" title="Upload one or more audio files from this device">Upload audio' +
         '<input type="file" id="mtabFile" class="mtab-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple></label>' +
-      '<input type="url" id="mtabLink" class="mm-in" placeholder="Paste a video or mp3 link">' +
-      '<button class="sk-btn" id="mtabAudio" type="button">Add audio</button>' +
+      /* The link field is for VIDEOS only. Audio is uploaded, never linked: a linked mp3
+         depends on somebody else's server staying up, and cannot be cut into clips. */
+      '<input type="url" id="mtabLink" class="mm-in" placeholder="Paste a video link">' +
       '<button class="sk-btn ghost" id="mtabVideo" type="button">Add video</button>' +
       '<span class="mm-state" id="mtabNote"></span>' +
     '</div>';
@@ -3620,7 +3621,6 @@ var UPLOAD_SEQ = 0;
       if (!v) { mkMsg("Paste a link first."); return; }
       if (addMediaTo(l, kind, v, "")) { mlink.value = ""; renderStage(l); }
     }
-    var ma = $("#mtabAudio"); if (ma) ma.onclick = function () { addFromLink("audio"); };
     var mv = $("#mtabVideo"); if (mv) mv.onclick = function () { addFromLink("video"); };
 
     /* The बंदिश page is an index of bandishes: no lines to play and no recording of its own,

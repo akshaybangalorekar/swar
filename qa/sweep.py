@@ -67,7 +67,8 @@ BODY = """
     var up = document.querySelectorAll('.mtab-upload').length;
     var a = document.querySelectorAll('#mtabAudio').length;
     var v = document.querySelectorAll('#mtabVideo').length;
-    return (up === 1 && a === 1 && v === 1) ? true : ('upload ' + up + ', audio ' + a + ', video ' + v); });
+    /* audio is uploaded, never linked: no 'Add audio' button at all */
+    return (up === 1 && a === 0 && v === 1) ? true : ('upload ' + up + ', add-audio ' + a + ', video ' + v); });
 
   chk('the old panel at the foot of the page is gone', function () {
     return !q('.mm-body') ? true : 'the panel is still there'; });
