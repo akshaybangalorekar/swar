@@ -1883,16 +1883,6 @@ body::before, body::after { background: none !important; }
 .gs-i b{color:var(--ink); font-weight:600}
 .gs-i svg{width:1em; height:1em; vertical-align:-.12em}
 
-/* a page the guru has not taught yet */
-.sk-notyetbar{
-  background:var(--panel2); border:1px solid var(--line); border-radius:8px;
-  padding:9px 12px; font-size:13px; color:var(--dim); margin:10px 0 14px;
-}
-.sk-notyetbar b{color:var(--ink); font-weight:600}
-.sk-notyet{
-  font-size:13px; color:var(--faint); font-style:italic;
-  font-family:inherit;
-}
 
 /* ============================================================================
    The offset sits UNDER the buttons, not beside them.

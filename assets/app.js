@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.88.0";   // no Reset button, no per-row help
+  var APP_VERSION = "7.89.0";   // no "Not written yet" anywhere
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1576,12 +1576,6 @@
      rather than failing halfway.
      -------------------------------------------------------------------------- */
   var UPLOAD_MAX = 50 * 1024 * 1024;
-
-  function mnSlug(name) {
-    var s2 = String(name || "").replace(/\.[^.]+$/, "");
-    s2 = s2.replace(/[^A-Za-z0-9\u0900-\u097F -]+/g, " ").trim().replace(/\s+/g, "-").toLowerCase();
-    return (s2.slice(0, 48) || "recording");
-  }
 
   /* Upload one file. onEnd(ok) is called on EVERY path - success, refusal, network failure -
      so a queue can move to the next file without guessing. Without that, a single bad file
@@ -3225,12 +3219,6 @@ var UPLOAD_SEQ = 0;
   }
   /* View mode is a page with no editor open, even when editing is allowed. Audio and the
      clock belong to editing, so they stay out of the way until a pen is pressed. */
-  function pageEditing(l) {
-    if (!state.canEdit || !l) return false;
-    var any = false;
-    (l.lines || []).forEach(function (ln, i) { if (lineEditOpen(l, i)) any = true; });
-    return any;
-  }
   /* A line's editor is open when its own ✎ was pressed — or when the heading it sits under
      was, which is how स्थाई and अंतरा open for a whole bandish. */
   /* ONE GATE. Editing is switched on for this page or it is not. There used to be a second
@@ -3365,51 +3353,6 @@ var UPLOAD_SEQ = 0;
      empty by design. Empty is a real state, not a fault - but a page of bare labels reads as
      broken, so it says which it is.
      --------------------------------------------------------------------------- */
-  function sectWritten(l) {
-    if (!(l.group === "Raag" && state.raagSect)) return true;
-    /* The बंदिश page is an INDEX of bandishes, not notation, so it has no lines of its own -
-       treating that as "nothing written" put the banner on the one page that always has
-       something on it. A bandish SUB page ("bandish:2") is notation and is checked normally. */
-    if (state.raagSect === "bandish") return true;
-    var p = raagSectParts(l, state.raagSect);
-    if (!p.lines.length) return false;
-    /* raagSectParts returns INDICES, not line objects. Reading .text off a number gave
-       undefined for every line, so every page was declared unwritten - including भैरवी's
-       लयकारी, which is fully written. */
-    return p.lines.map(function (i) { return l.lines[i] || {}; }).some(function (ln) {
-      if (ln.bandish) {
-        var rows = ln.bandish.rows || [];
-        return rows.some(function (r) {
-          return (r.swar || []).some(function (x) {
-            var t = String(x || "").replace(/\s+/g, "");
-            return t && t !== "-" && t !== "--";
-          });
-        });
-      }
-      return (ln.text || "").trim().length > 0;
-    });
-  }
-  function notWrittenBanner(l) {
-    if (sectWritten(l)) return "";
-    /* The wording has to match what is actually on the page. A लयकारी page has a pencil beside
-       each line; a तान page has "Edit this tana" on the grid and no pencil at all, so telling
-       someone to press the pencil there sends them looking for a button that does not exist. */
-    var how = "";
-    if (state.canEdit) {
-      var isGrid = false;
-      try {
-        var p = raagSectParts(l, state.raagSect);
-        isGrid = p.lines.some(function (i) { return !!(l.lines[i] || {}).bandish; });
-      } catch (e) {}
-      how = isGrid
-        ? "the fields are open \u2014 type into them, then press Save."
-        : "the guru has not taught this page yet. Switch Edit on to write it.";
-    } else {
-      how = "the guru has not taught this page yet. Switch Edit on to write it.";
-    }
-    return '<div class="sk-notyetbar"><b>Not written yet</b> \u2014 ' + how + "</div>";
-  }
-
   function renderStage(l) {
   try { renderWhere(); } catch (e) {}
     /* A re-render replaces the whole stage, which builds a new <audio> - and a new element
@@ -3461,7 +3404,6 @@ var UPLOAD_SEQ = 0;
        panel already says how many recordings a page has and already offers the one way to
        add them, so this was a second way to do the same thing, in a louder voice. */
 
-    try { html += notWrittenBanner(l); } catch (e) {}
     try { html += pageTaalBar(l); } catch (e) {}
 
     // media tabs — an alankar page shows no Komal/Shuddha tabs (the rail picks those)
@@ -4460,14 +4402,6 @@ var UPLOAD_SEQ = 0;
       /* A line with nothing written on it used to show its label and then blank space - which
          reads as "the content has gone missing". A page the guru has not taught yet is a normal
          state, so say so plainly instead. */
-      if (!run.textContent.replace(/\u2014/g, "").trim()) {
-        var notYet = document.createElement("span");
-        notYet.className = "sk-notyet";
-        notYet.textContent = state.canEdit
-          ? "not written yet \u2014 press the pencil to write it"
-          : "not written yet";
-        run.appendChild(notYet);
-      }
       box.appendChild(row);
       if (lineEditOpen(l, li)) box.appendChild(notationEditor(l, li));
     });
