@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.03.0";   // the app can finally be heard when it refuses
+  var APP_VERSION = "8.04.0";   // one transport: play/pause, rewind, forward, clock, stop
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4491,7 +4491,7 @@ var UPLOAD_SEQ = 0;
         var pb = document.createElement("button");
         pb.className = "ln-btn playb"; pb.type = "button"; pb.textContent = "▶";
         pb.title = "Play or pause this line";
-        pb.onclick = function () { toggleLine(li); };
+        pb.onclick = function () { transportToggle(li); };
         state.lineBtns[li] = pb;
         ctl.appendChild(pb);
       }
@@ -5469,7 +5469,7 @@ bf.className = "ln-btn sk5"; bf.type = "button"; bf.innerHTML = ico("ffw");
       if (!bTimed) bp.style.display = "none";
 bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
       bp.title = "Play or pause this part";
-      bp.onclick = function () { toggleLine(li); };
+      bp.onclick = function () { transportToggle(li); };
       state.lineBtns[li] = bp;
       bctl.appendChild(bp);
       /* The clock that sets an offset. It lives in the line's own control column, which a
@@ -5677,8 +5677,11 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         if (roff) {
           var rot = document.createElement("span");
           rot.className = "ln-time";
-          rot.textContent = fmtTime(roff.t);
-          rot.title = "This row's start";
+          /* THE SAME TWO CLOCKS AS A LINE. It showed the start only, so after pressing stop
+             there was no end to see in edit mode and no length to see in view mode. */
+          rot.textContent = offsetTimeText(roff);
+          rot.title = state.canEdit ? "This row in the recording: start and end"
+                                    : "This row's own copy: 0:00 to its end";
           rctl.appendChild(rot);
         }
         var rb5 = document.createElement("button");
@@ -5694,7 +5697,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
         var rpl = document.createElement("button");
         rpl.className = "ln-btn playb"; rpl.type = "button"; rpl.innerHTML = ico("play");
         rpl.title = "Play this row from its start";
-        rpl.onclick = function () { playRow(li, ri); };
+        rpl.onclick = function () { transportToggle(li, ri); };
         rctl.appendChild(rpl);
         if (state.canEdit && !state.video) {
           var rmk = document.createElement("button");
@@ -6587,6 +6590,28 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     updateMarksMsg();
     schedulePush();
   }
+  /* ---------- ONE TRANSPORT ----------
+     Play/pause, rewind, forward, clock and stop do the same thing everywhere: on a line, on
+     a bandish part and on a कंठस्थ row. The row used to have its own play that could not
+     pause, which is why pressing it again did nothing. */
+  function transportToggle(li, ri) {
+    var key = (ri == null) ? String(li) : rowKey(li, ri);
+    var clip = document.getElementById("auClip");
+    var live = state.video || state.audio;
+    var clipGoing = !!(clip && clip.getAttribute("src") && !clip.paused);
+    var liveGoing = !!(live && !live.paused);
+    if (state.playingLine === key && (clipGoing || liveGoing)) {
+      if (clip) { try { clip.pause(); } catch (e) {} }
+      if (live) { try { live.pause(); } catch (e) {} }
+      state.segPlay = null;
+      state.playingLine = null;
+      try { renderNotation(lesson(state.lessonId)); } catch (e) {}
+      return;
+    }
+    if (ri == null) return toggleLine(li);
+    return playRow(li, ri);
+  }
+
   function playRow(li, ri) {
     /* a row with its own copy plays that, from zero - no seeking, so it works on a host
        that will not serve byte ranges */
