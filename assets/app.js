@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.85.0";   // shrirang comes out as श्रीरंग
+  var APP_VERSION = "7.86.0";   // a word in the bol lane is drawn whole
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -313,6 +313,11 @@
        ["ग", "म"] and the ~ (lifted off the front) marks only ग. */
     var bits = t.match(/[~^_]*[\u0938\u0930\u0917\u092e\u092a\u0927\u0928][\u093e-\u094d\u0901\u0902]*/g);
     if (!bits || bits.length < 2) return null;   // a bar or a rest has no swar to split
+    /* ONLY A TOKEN THAT IS ENTIRELY SARGAM IS SPLIT. This ran on the WORDS lane as well as
+       the swar lane, and it dropped whatever its pattern did not match: "श्रीरंग" matched
+       only र, रं and ग, so it was drawn as "रीरंग" - the श् and the ी thrown away. If the
+       matches do not add up to the whole token, the token is not sargam and is left alone. */
+    if (bits.join("") !== t) return null;
     var out = [];
     bits.forEach(function (b) {
       var komal = false, oct = 0, g = 0;

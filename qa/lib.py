@@ -99,11 +99,11 @@ MOCKGIT = r"""
 """
 
 def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000,
-        marks=None, edits=True, media=None, purged=True, kanth=None):
+        marks=None, edits=True, media=None, purged=True, kanth=None, edits_obj=None):
     s = io.open(APP, encoding='utf-8').read()
     # the app itself now ships with no offsets; the suite tests against the real ones
     mk = marks if marks is not None else json.load(open(os.path.join(ROOT, 'qa', 'fixture_marks.json'), encoding='utf-8'))
-    ed = json.load(open(os.path.join(ROOT, 'edits.json'), encoding='utf-8')) if edits else {}
+    ed = edits_obj if edits_obj is not None else (json.load(open(os.path.join(ROOT, 'edits.json'), encoding='utf-8')) if edits else {})
     mc = json.load(open(os.path.join(ROOT, 'manch.json'), encoding='utf-8'))
     me = media if media is not None else {}
     edit_key = (lesson + "|" + (sect or "")) if edit else ""
