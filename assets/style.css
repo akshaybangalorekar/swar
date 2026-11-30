@@ -1429,6 +1429,9 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
   flex:1 1 auto; min-width:0;
   white-space:nowrap; overflow-x:auto; overflow-y:hidden;
   -webkit-overflow-scrolling:touch;
+  /* a sideways swipe scrolls the NOTATION, not the page - a long alankar runs past the
+     edge and must be reachable without dragging the whole app about */
+  touch-action:pan-x; overscroll-behavior-x:contain;
   padding:30px 2px 18px; margin:-30px 0 -18px;
 }
 .sk-run::-webkit-scrollbar{height:6px}

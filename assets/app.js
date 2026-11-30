@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.04.0";   // one transport: play/pause, rewind, forward, clock, stop
+  var APP_VERSION = "8.05.0";   // three real alankar pages, each alankar with its own play
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2422,6 +2422,60 @@ var UPLOAD_SEQ = 0;
      the rail, so nothing after 22 is ever offered. Do not change this without
      being asked. */
   var ALANKAR_LAST = 22;
+  /* ---------- THE THREE ALANKAR PAGES ----------
+     Komal, Shuddha and Alankar + Taal are three REAL lessons, made once at boot, each holding
+     every alankar of its category one after another. Real, because everything that matters
+     hangs off a real lesson: Edit, the file attach, the player, the offsets.
+     Each line remembers the alankar it came from (srcLesson), so its timing and its recording
+     stay that alankar's own - the page is a reading order, not a new home for the data. */
+  var ALANKAR_CATS = [
+    { k: "komal",   h: "Komal",          id: "alkomal" },
+    { k: "shuddha", h: "Shuddha",        id: "alshuddha" },
+    { k: "video",   h: "Alankar + Taal", id: "alvideo" }
+  ];
+  function alankarCatById(id) {
+    return ALANKAR_CATS.filter(function (c) { return c.id === id; })[0] || null;
+  }
+  function alankarCatLabel(k) {
+    var c = ALANKAR_CATS.filter(function (x) { return x.k === k; })[0];
+    return c ? c.h : k;
+  }
+  function alankarHasTake(l, k) {
+    if ((l.takes || []).indexOf(k) >= 0) return true;
+    return mediaIdxFor(l, k) >= 0;
+  }
+  function ensureAlankarPages() {
+    ALANKAR_CATS.forEach(function (cat) {
+      var lines = [];
+      lessonsOf("Alankar")
+        .filter(function (l) { return l.id !== cat.id && alankarInScope(l) && alankarHasTake(l, cat.k); })
+        .sort(function (a, b) { return alNumber(a) - alNumber(b); })
+        .forEach(function (l) {
+          (l.lines || []).forEach(function (ln, si) {
+            if (isNoteLine(ln.label)) return;
+            lines.push({
+              label: "Alankar " + alNumber(l) + " (" + cat.h + ") " + (ln.label || ""),
+              text: ln.text || "",
+              srcLesson: l.id, srcLine: si
+            });
+          });
+        });
+      var cur = D.lessons.filter(function (x) { return x.id === cat.id; })[0];
+      var page = {
+        id: cat.id, group: "Alankar", title: "\u0905\u0932\u0902\u0915\u093e\u0930 \u2014 " + cat.h,
+        lines: lines, media: (cur && cur.media) || [], takes: []
+      };
+      if (cur) { cur.lines = page.lines; cur.title = page.title; }
+      else D.lessons.push(page);
+    });
+  }
+  /* the lesson that OWNS a line's timing - the alankar it came from, or the page itself */
+  function lineOwner(l, li) {
+    var ln = (l && l.lines && l.lines[li]) || null;
+    if (ln && ln.srcLesson) { var o = lesson(ln.srcLesson); if (o) return o; }
+    return l;
+  }
+
   function alNumber(l) { var m = /(\d+)/.exec(l.title || ""); return m ? +m[1] : 0; }
   function alankarInScope(l) { return alNumber(l) >= 1 && alNumber(l) <= ALANKAR_LAST; }
   function bestOf(list, lid) {        // of several recordings serving one part, the one you timed
@@ -2626,18 +2680,18 @@ var UPLOAD_SEQ = 0;
         /* ROWS, NOT A GRID OF NUMBERS. The raag rail is the reference: one line per thing,
            under a heading you can fold. The heading already says which category it is, so
            the row is just the number. */
-        html += '<div class="sk-sec"><div class="sk-sec-h"><span>' + sec.h + "</span></div>" +
-          items.map(function (l) {
-            var i = mediaIdxFor(l, sec.k);
-            var on = (l.id === state.lessonId && state.mediaIdx === i) ? " on" : "";
-            return '<div class="sk-row"><button class="sk-item al-item' + on + '" data-id="' + l.id +
-              '" data-m="' + i + '" title="\u0905\u0932\u0902\u0915\u093e\u0930 ' + alNumber(l) + '">' +
-              alNumber(l) + "</button></div>";
-          }).join("") + "</div>";
+        /* THREE ROWS, AND NOTHING ELSE: Komal, Shuddha, Alankar + Taal. The alankars
+           themselves are on the page, not in the rail. */
+        html += '<div class="sk-sec"><div class="sk-row"><button class="sk-item al-cat" data-cat="' + sec.k + '">' +
+          sec.h + ' <span class="sk-sub">' + items.length + "</span></button></div></div>";
       });
       el.innerHTML = html;
-      Array.prototype.forEach.call(el.querySelectorAll(".al-item"), function (b) {
-        b.onclick = function () { open(b.dataset.id, +b.dataset.m); };
+      Array.prototype.forEach.call(el.querySelectorAll(".al-cat"), function (b) {
+        b.onclick = function () {
+          var c = alankarCatLabel(b.dataset.cat);
+          var pg = ALANKAR_CATS.filter(function (x) { return x.k === b.dataset.cat; })[0];
+          if (pg) open(pg.id, null, null);
+        };
       });
       return;
     }
@@ -4401,6 +4455,8 @@ var UPLOAD_SEQ = 0;
     /* THE NUMBER IS ALL THE ROW NEEDS. "Sthayi Laikari 3" and "Antara Laikari 3" repeat what
        the page heading already says, and that column was eating the width the notation
        needs. Every numbered line is shown as its number alone. */
+    var al = /^Alankar\s+\d+\s*\([^)]*\)\s*(.*)$/i.exec(t);
+    if (al) return al[1];
     var m = /(\d+)\s*$/.exec(t);
     if (m && /^(Sthayi|Antara|Sthai|Antra|Mukt\s*Aalap|Tana|Taan|Laikari|Layakari|Alankar|Palta)\b/i.test(t)) {
       return m[1] + ".";
@@ -6315,6 +6371,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
 
   function offsetForLine(l, li) {
+    /* ON A CATEGORY PAGE THE LINE IS AN ALANKAR'S. Its timing belongs to that alankar, so
+       the page asks the alankar rather than inventing a timing of its own. */
+    var _ln = (l && l.lines && l.lines[li]) || null;
+    if (_ln && _ln.srcLesson) {
+      var _o = lesson(_ln.srcLesson);
+      if (_o && _o !== l) return offsetForLine(_o, (typeof _ln.srcLine === "number") ? _ln.srcLine : 0);
+    }
     /* THE LINE OWNS ITS OFFSET. One per line, independent of any recording: setting a new
        one overwrites the old, and the line plays its own cut copy even after the parent
        recording - and its file in the repo - have been deleted. Nothing is re-attached when
@@ -6594,6 +6657,32 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      Play/pause, rewind, forward, clock and stop do the same thing everywhere: on a line, on
      a bandish part and on a कंठस्थ row. The row used to have its own play that could not
      pause, which is why pressing it again did nothing. */
+  /* A LINE ON A CATEGORY PAGE BELONGS TO AN ALANKAR, so its play button plays THAT alankar's
+     own recording - loaded into the one player, from that alankar's own offset. This is what
+     makes one page hold twenty alankars without pretending they share a recording. */
+  function playOwnedLine(li) {
+    var l = lesson(state.lessonId);
+    var ln = l && l.lines && l.lines[li];
+    var o = ln && ln.srcLesson ? lesson(ln.srcLesson) : null;
+    if (!o) return false;
+    var mi = 0, m = (o.media || [])[mi];
+    while (m && m.hidden) { mi++; m = (o.media || [])[mi]; }
+    if (!m) { mkMsg("\u201c" + (o.title || "this alankar") + "\u201d has no recording yet \u2014 open that alankar and add its audio."); return true; }
+    var off = offsetForLine(o, (typeof ln.srcLine === "number") ? ln.srcLine : 0);
+    var au = document.getElementById("auHolder") && document.querySelector("#auHolder audio:not(#auClip)");
+    if (!au) { mkMsg("The player is not ready yet \u2014 try again in a moment."); return true; }
+    var src = audioSources(m)[0];
+    if (au.getAttribute("src") !== src) { au.setAttribute("src", src); try { au.load(); } catch (e) {} }
+    var at = (off && off.t != null) ? off.t : 0;
+    seekWhenReady(au, at);
+    state.playingLine = String(li);
+    state.segPlay = { line: String(li), start: at, end: (off && off.end != null) ? off.end : 1e9, loop: false };
+    ensureLoop();
+    au.play().catch(function () {});
+    mkMsg("Playing " + (o.title || "this alankar") + (off && off.t != null ? " from " + fmtTime(off.t) : "") + ".");
+    return true;
+  }
+
   function transportToggle(li, ri) {
     var key = (ri == null) ? String(li) : rowKey(li, ri);
     var clip = document.getElementById("auClip");
@@ -6608,7 +6697,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       try { renderNotation(lesson(state.lessonId)); } catch (e) {}
       return;
     }
-    if (ri == null) return toggleLine(li);
+    if (ri == null) {
+      if (playOwnedLine(li)) return;      // a line borrowed from an alankar
+      return toggleLine(li);
+    }
     return playRow(li, ri);
   }
 
@@ -8019,6 +8111,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   loadEdits();
   mergeUserRaags();
   try { applyDeletedRaags(); } catch (e) {}
+  try { ensureAlankarPages(); } catch (e) {}
   try { mergeKanth(); } catch (e) {}
   applyAdds();
   renderSyncNote();
