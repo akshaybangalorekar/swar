@@ -30,7 +30,6 @@
        heard over and over makes it hard to tell where it finished. */
     segLoop: false,
     uploadNote: null,
-    alankarCat: "",
     /* files that did not reach the repo, retried while this page stays open */
     retryFiles: [],
     lineRows: [],
@@ -58,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.01.0";   // three alankar pages, each folded by alankar
+  var APP_VERSION = "8.00.0";   // the alankar rail is rows, under foldable headings
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2423,61 +2422,6 @@ var UPLOAD_SEQ = 0;
      the rail, so nothing after 22 is ever offered. Do not change this without
      being asked. */
   var ALANKAR_LAST = 22;
-  /* ---------- ONE PAGE PER CATEGORY ----------
-     Komal, Shuddha and Alankar + Taal are three pages, each holding every alankar of that
-     category, and each alankar folded so the page does not open as forty lines at once.
-     A page is built here rather than stored: the alankars are their own lessons, each with
-     its own recording, and a page of them has no recording of its own - so it is notation
-     to read, and the rail opens the playable alankar when you want to practise with audio. */
-  var ALANKAR_CATS = [
-    { k: "komal",   h: "Komal" },
-    { k: "shuddha", h: "Shuddha" },
-    { k: "video",   h: "Alankar + Taal" }
-  ];
-  function alankarCatLabel(k) {
-    var c = ALANKAR_CATS.filter(function (x) { return x.k === k; })[0];
-    return c ? c.h : k;
-  }
-  function alankarHasTake(l, k) {
-    if ((l.takes || []).indexOf(k) >= 0) return true;
-    return mediaIdxFor(l, k) >= 0;
-  }
-  /* Opening a category page. The alankars are separate lessons, so no lesson is "open" -
-     the page is built from the category. */
-  function openAlankarCat(cat) {
-    state.alankarCat = cat || "komal";
-    state.lessonId = null;
-    state.mediaIdx = -1;
-    /* a category page has no section, so nothing may be filtered out of it */
-    state.raagSect = "";
-    try { stopAll(); } catch (e) {}
-    try { renderList(); } catch (e) {}
-    try { renderStage(alankarCategoryLesson(state.alankarCat)); } catch (e) {}
-  }
-
-  function alankarCategoryLesson(cat) {
-    var lines = [];
-    lessonsOf("Alankar")
-      .filter(function (l) { return alankarInScope(l) && alankarHasTake(l, cat); })
-      .sort(function (a, b) { return alNumber(a) - alNumber(b); })
-      .forEach(function (l) {
-        var n = alNumber(l);
-        (l.lines || []).forEach(function (ln) {
-          if (isNoteLine(ln.label)) return;
-          lines.push({
-            label: "Alankar " + n + " (" + alankarCatLabel(cat) + ") " + (ln.label || ""),
-            text: ln.text || "",
-            srcLesson: l.id
-          });
-        });
-      });
-    return {
-      id: "alankar_cat:" + cat, group: "Alankar",
-      title: "\u0905\u0932\u0902\u0915\u093e\u0930 \u2014 " + alankarCatLabel(cat),
-      lines: lines, media: []
-    };
-  }
-
   function alNumber(l) { var m = /(\d+)/.exec(l.title || ""); return m ? +m[1] : 0; }
   function alankarInScope(l) { return alNumber(l) >= 1 && alNumber(l) <= ALANKAR_LAST; }
   function bestOf(list, lid) {        // of several recordings serving one part, the one you timed
@@ -2682,15 +2626,18 @@ var UPLOAD_SEQ = 0;
         /* ROWS, NOT A GRID OF NUMBERS. The raag rail is the reference: one line per thing,
            under a heading you can fold. The heading already says which category it is, so
            the row is just the number. */
-        /* ONE ROW PER CATEGORY. The page holds all of that category's alankars, so the rail
-           names the page you are on - the way the raag rail names a page. */
-        html += '<div class="sk-sec"><div class="sk-row"><button class="sk-item al-cat' +
-          (state.alankarCat === sec.k ? " on" : "") + '" data-cat="' + sec.k + '">' +
-          sec.h + ' <span class="sk-sub">' + items.length + "</span></button></div></div>";
+        html += '<div class="sk-sec"><div class="sk-sec-h"><span>' + sec.h + "</span></div>" +
+          items.map(function (l) {
+            var i = mediaIdxFor(l, sec.k);
+            var on = (l.id === state.lessonId && state.mediaIdx === i) ? " on" : "";
+            return '<div class="sk-row"><button class="sk-item al-item' + on + '" data-id="' + l.id +
+              '" data-m="' + i + '" title="\u0905\u0932\u0902\u0915\u093e\u0930 ' + alNumber(l) + '">' +
+              alNumber(l) + "</button></div>";
+          }).join("") + "</div>";
       });
       el.innerHTML = html;
-      Array.prototype.forEach.call(el.querySelectorAll(".al-cat"), function (b) {
-        b.onclick = function () { openAlankarCat(b.dataset.cat); };
+      Array.prototype.forEach.call(el.querySelectorAll(".al-item"), function (b) {
+        b.onclick = function () { open(b.dataset.id, +b.dataset.m); };
       });
       return;
     }
@@ -4075,9 +4022,6 @@ var UPLOAD_SEQ = 0;
     if (t.indexOf("\u26a0") >= 0) return "";   // a check-note is not a part heading
     var nm = (/^\s*bandish\s*(.*?)\s*\(/i.exec(t) || [])[1];
     var tail = nm ? " " + nm.trim() : "";      // so two bandish keep separate headings
-    /* on a category page every alankar is its own fold: अलंकार 1, अलंकार 2 ... */
-    var al = /^Alankar\s+(\d+)/i.exec(t);
-    if (al) return "\u0905\u0932\u0902\u0915\u093e\u0930 " + al[1];
     if (/Sthayi|\u0938\u094d\u0925\u093e\u0908/i.test(t)) return "\u0938\u094d\u0925\u093e\u0908" + tail;
     if (/Antara|\u0905\u0902?\u0924\u0930/i.test(t)) return "\u0905\u0902\u0924\u0930\u093e" + tail;
     return "";
@@ -4087,10 +4031,7 @@ var UPLOAD_SEQ = 0;
      scroll past — and open when you tap them. */
   function grpStartsClosed(g) {
     /* a bandish heading carries its name, so "स्थाई 2" must behave like "स्थाई" */
-    /* and every alankar starts folded: a category page holds twenty of them, and twenty
-       notations open at once is not a page you can find anything on. */
-    return /^\u0938\u094d\u0925\u093e\u0908/.test(g || "") || /^\u0905\u0902\u0924\u0930/.test(g || "") ||
-           /^\u0905\u0932\u0902\u0915\u093e\u0930/.test(g || "");
+    return /^\u0938\u094d\u0925\u093e\u0908/.test(g || "") || /^\u0905\u0902\u0924\u0930/.test(g || "");
   }
   function grpOpen(l, g) {
     var f = state.grp[grpKey(l, g)];
@@ -4100,9 +4041,7 @@ var UPLOAD_SEQ = 0;
     var open = grpOpen(l, g);
     var n = 0;
     (l.lines || []).forEach(function (ln) {
-      /* count by the heading itself: a category page has no section, so asking for one
-         left every heading showing "0" beside it */
-      if (subGroup(ln.label) === g) n++;
+      if (lineSection(l, ln.label) === state.raagSect && subGroup(ln.label) === g) n++;
     });
     var b = document.createElement("button");
     b.type = "button"; b.className = "grp-h" + (open ? " open" : "");
@@ -4462,9 +4401,6 @@ var UPLOAD_SEQ = 0;
     /* THE NUMBER IS ALL THE ROW NEEDS. "Sthayi Laikari 3" and "Antara Laikari 3" repeat what
        the page heading already says, and that column was eating the width the notation
        needs. Every numbered line is shown as its number alone. */
-    /* on a category page the heading says "अलंकार 3", so the row is just Aaroh / Avroh */
-    var al = /^Alankar\s+\d+\s*\([^)]*\)\s*(.*)$/i.exec(t);
-    if (al) return al[1];
     var m = /(\d+)\s*$/.exec(t);
     if (m && /^(Sthayi|Antara|Sthai|Antra|Mukt\s*Aalap|Tana|Taan|Laikari|Layakari|Alankar|Palta)\b/i.test(t)) {
       return m[1] + ".";

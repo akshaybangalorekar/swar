@@ -22,13 +22,13 @@ def out(rows):
 
 
 BODY = """
-  chk('the rail keeps Komal / Shuddha / Alankar+Taal', function () {
-    var h = [].slice.call(document.querySelectorAll('.al-cat')).map(function(x){return x.textContent.trim();}).join(' | ');
-    return (/Komal/.test(h) && /Shuddha/.test(h)) ? true : ('the rail says: ' + h); });
+  chk('the rail keeps its Komal / Shuddha / Alankar+Taal headings', function () {
+    var h = [].slice.call(document.querySelectorAll('.sk-sec-h')).map(function(x){return x.textContent.trim();}).join(' | ');
+    return (/Komal/.test(h) && /Shuddha/.test(h)) ? true : ('headings were: ' + h); });
 
-  chk('the rail names the categories', function () {
-    var n = document.querySelectorAll('.al-cat').length;
-    return n === 3 ? true : (n + ' categories in the rail'); });
+  chk('the rail lists alankars', function () {
+    var n = document.querySelectorAll('.al-item').length;
+    return n > 0 ? true : 'no alankar buttons in the rail'; });
 
   chk('the notation lines are drawn', function () {
     var n = document.querySelectorAll('.sk-line').length;
@@ -42,24 +42,15 @@ BODY = """
 """
 
 BODY_OPEN_ALL = """
-  return (async function () {
-    var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-    var cats = [].slice.call(document.querySelectorAll('.al-cat'));
-    chk('the rail names three categories', function () {
-      return cats.length === 3 ? true : ('only ' + cats.length + ' listed'); });
-    if (cats.length) cats[0].click();
-    await wait(800);
-    var heads = document.querySelectorAll('.grp-h').length;
-    chk('opening a category lists its alankars', function () {
-      return heads > 0 ? true : 'no alankars on the page'; });
-    var h = document.querySelector('.grp-h');
-    if (h) h.click();
-    await wait(500);
+  var nums = [].slice.call(document.querySelectorAll('.al-item'));
+  chk('the rail lists them across the takes', function () {
+    return nums.length >= 20 ? true : ('only ' + nums.length + ' listed'); });
+  chk('opening one shows its notation', function () {
+    if (!nums.length) return 'none to open';
+    nums[3].click();
     var n = document.querySelectorAll('.sk-line').length;
-    chk('opening an alankar shows its notation', function () {
-      return n > 0 ? true : 'the fold opened with no notation'; });
-    chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
-  })();
+    return n > 0 ? true : 'the page opened with no notation'; });
+  chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
 print("=== 33. THE ALANKAR NOTATION SHOWS WITHOUT ANY RECORDING ===")
