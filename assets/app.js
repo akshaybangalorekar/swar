@@ -54,7 +54,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.79.0";   // a new raag and a new song can be built end to end
+  var APP_VERSION = "7.80.0";   // a song row gets its own copy, and plays it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6414,6 +6414,16 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     schedulePush();
   }
   function playRow(li, ri) {
+    /* a row with its own copy plays that, from zero - no seeking, so it works on a host
+       that will not serve byte ranges */
+    var rowE = (state.segments && state.segments[state.lessonId] && state.segments[state.lessonId][LINE_KEY] || {})[rowKey(li, ri)];
+    var rowT = takesOf(rowE);
+    var rowTake = (rowT && rowT.length) ? rowT[Math.min(Math.max(+rowE.cur || 0, 0), rowT.length - 1)] : null;
+    if (rowTake && rowTake.clip) {
+      state.playingLine = rowKey(li, ri);
+      playClipForLine(rowKey(li, ri), rowTake.clip);
+      return;
+    }
     /* a kanth song is usually a video, so this must drive whichever is playing */
     var live = state.video || state.audio;
     if (!live) { mkMsg("Pick a recording above first, then press play."); return; }
@@ -7569,22 +7579,37 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var l = lesson(useLid); if (!l) return;
     var part = raagSectParts(l, useSect);
     var lines = (part && part.lines) || [];
+    var store = localStoreFor(LINE_KEY, useLid);
 
-    /* ONLY WHAT HAS NO COPY YET. This used to cut every timed line again on every leave of
-       edit mode - twenty uploads and twenty commits for a page that had not changed. A line
-       that already has its clip is skipped; changing its start or its end clears the clip,
-       so a line that did change is cut again and nothing else is touched. */
+    function takeOf(key) {
+      /* through entryOn, so a time that arrived from marks.json counts as much as one set on
+         this device - reading the local store alone meant a freshly pulled page never cut */
+      var e = entryOn(l, key, LINE_KEY), ts = takesOf(e);
+      if (!ts || !ts.length) return null;
+      return ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)];
+    }
+
+    /* ONLY WHAT HAS NO COPY YET. A line that already has its clip is skipped; changing its
+       start or its end clears the clip, so a line that did change is cut again.
+
+       A ROW IS CUT TOO. A bandish's स्थाई and अंतरा, and a song's rows, keep their times under
+       a row key ("3.1"), and this used to walk whole lines only - so a row could be timed
+       and never get a copy, and playing it fell back to seeking, which a host without byte
+       ranges cannot do. */
     var need = [];
     lines.forEach(function (li) {
-      var off = offsetForLine(l, li);
-      if (!off || off.t == null) return;
-      if (off.clip) return;                       // it already has its own copy
-      need.push(li);
+      var key = String(li), take = takeOf(key);
+      if (!take || take.t == null || take.clip) return;
+      need.push({ key: key, t: take.t, end: take.end });
+    });
+    Object.keys(store).forEach(function (k) {
+      if (k.indexOf(".") < 0) return;                 // a whole line, done above
+      var take = takeOf(k);
+      if (!take || take.t == null || take.clip) return;
+      need.push({ key: k, t: take.t, end: take.end });
     });
     if (!need.length) return;
 
-    /* The copy is cut from the recording on screen - the one you were playing when you set
-       the time. */
     var cur = l.media[state.mediaIdx];
     if (!cur || cur.kind !== "audio") {
       mkMsg("Clips are cut from an audio recording \u2014 open one of its tabs first.");
@@ -7606,18 +7631,21 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         mkMsg("could not read that recording to cut clips from it");
         return;
       }
-      var store = localStoreFor(LINE_KEY, useLid);
       for (var j = 0; j < need.length; j++) {
-        var li = need[j];
-        var off = offsetForLine(l, li);
-        if (!off || off.t == null || off.clip) continue;
-        var cut = cutMp3(buf, off.t, off.end);
+        var it = need[j];
+        /* a row with no end of its own runs to the next timed row, or to the end of the file */
+        var endAt = (typeof it.end === "number") ? it.end : null;
+        if (endAt == null && it.key.indexOf(".") > 0) {
+          var pr = it.key.split("."), li2 = +pr[0], ri2 = +pr[1];
+          endAt = rowEnd(li2, ri2);
+          if (endAt >= 1e9) endAt = null;
+        }
+        var cut = cutMp3(buf, it.t, endAt);
         if (!cut) { failed++; continue; }
-        var key = String(li);
-        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + key + ".mp3";
-        var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " line " + key);
+        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + it.key + ".mp3";
+        var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " " + it.key);
         if (!up.ok) { failed++; continue; }
-        setTakeEndClip(store, key, +cut.end.toFixed(3), path);
+        setTakeEndClip(store, it.key, +cut.end.toFixed(3), path);
         done++;
       }
       cutting = false;
