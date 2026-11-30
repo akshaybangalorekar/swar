@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.12.0";   // a broken copy repairs itself instead of staying broken
+  var APP_VERSION = "8.13.0";   // an offset can be overwritten, on a video page too
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6781,7 +6781,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      a line's span something you decide rather than something guessed from the next line -
      which is what keeps one line's offset from moving when its neighbour is retimed. */
   function markEnd(li) {
-    if (!state.audio) { mkMsg("Press play first, then stop where this line ends."); return; }
+    /* whichever is playing - the stop sign was audio-only too */
+    if (!state.video && !state.audio) { mkMsg("Press play first, then stop where this line ends."); return; }
     var l = lesson(state.lessonId);
     if (!l) return;
     /* the end belongs to the LINE, exactly like its start - it does not need a recording */
@@ -6791,7 +6792,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       mkMsg("Set this line's start first \u2014 press the clock \u2014 then set its end.");
       return;
     }
-    var t = +state.audio.currentTime.toFixed(2);
+    var _live = state.video || state.audio;
+    var t = +_live.currentTime.toFixed(2);
     var start = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)].t;
     if (t <= start + 0.05) {
       mkMsg("The end has to come after the start (" + fmtTime(start) + ").");
@@ -6807,11 +6809,16 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
 
   function markLine(li) {
-    if (!state.audio) return;
+    /* WHICHEVER IS PLAYING. This asked only for an audio element, so on a page whose recording
+       is a video the clock did nothing at all and said nothing - it looked as though an
+       offset could not be set or overwritten. */
+    var live = state.video || state.audio;
+    if (!live) { mkMsg("Pick a recording above first, then press the clock where the line begins."); return; }
     delete state.cleared[state.lessonId];
     var _l = lesson(state.lessonId);
     var _store = localSegs();
-    writeTake(_store, li, +state.audio.currentTime.toFixed(2));
+    /* ONE OFFSET PER LINE: a new start replaces the old one, whatever file it came from. */
+    writeTake(_store, li, +live.currentTime.toFixed(2));
     try {
       /* the span just changed, so a clip cut for the old span is no longer this line */
       var _e = _store[li], _ts = takesOf(_e);
