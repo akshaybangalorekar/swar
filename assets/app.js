@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.08.0";   // the alankar pages hold 19 / 22 / 21, and the swars are two colours
+  var APP_VERSION = "8.09.0";   // on a phone, nothing is lost off the right edge
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

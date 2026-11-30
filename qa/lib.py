@@ -122,7 +122,7 @@ MOCKGIT = r"""
 
 def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000,
         marks=None, edits=True, media=None, purged=True, kanth=None, edits_obj=None,
-        token=True):
+        token=True, width=1400, height=900):
     s = io.open(APP, encoding='utf-8').read()
     # the app itself now ships with no offsets; the suite tests against the real ones
     mk = marks if marks is not None else json.load(open(os.path.join(ROOT, 'qa', 'fixture_marks.json'), encoding='utf-8'))
@@ -161,7 +161,7 @@ def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budge
     io.open(p,'w',encoding='utf-8').write(page)
     out = subprocess.run(['chromium','--headless=new','--disable-gpu','--no-sandbox',
         '--allow-file-access-from-files','--hide-scrollbars','--virtual-time-budget=%d'%budget,
-        '--window-size=1400,900','--dump-dom','file://'+p],
+        '--window-size=%d,%d' % (width, height),'--dump-dom','file://'+p],
         capture_output=True, text=True, timeout=200).stdout
     m = re.search(r'data-qa="(.*?)"', out, re.S)
     if not m:

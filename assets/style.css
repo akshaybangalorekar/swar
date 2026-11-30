@@ -288,7 +288,17 @@ body{
   display:flex; gap:8px; padding:0; flex-wrap:wrap; background:none;
   flex:0 1 auto; order:0;
 }
-@media(max-width:900px){ .sk-tabs{flex:1 1 100%; order:5; padding-top:8px} }
+@media(max-width:900px){
+  /* THE LAST TAB WAS BEING CUT OFF. Seven tabs do not fit a phone in one row, and the row
+     wrapped into a width slightly wider than the screen, so मंच lost its right edge. The row
+     scrolls sideways now, which always reaches every tab. */
+  .sk-tabs{flex:1 1 100%; order:5; padding-top:8px;
+    flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+    -webkit-overflow-scrolling:touch; touch-action:pan-x; overscroll-behavior-x:contain;
+    scrollbar-width:none;}
+  .sk-tabs::-webkit-scrollbar{display:none}
+  .sk-tab{flex:0 0 auto}
+}
 /* where you are: raag · भैरवी · मुक्त आलाप */
 .sk-where{
   flex:1 1 100%; order:6; margin-top:2px;
@@ -1437,6 +1447,10 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
   /* a sideways swipe scrolls the NOTATION, not the page - a long alankar runs past the
      edge and must be reachable without dragging the whole app about */
   touch-action:pan-x; overscroll-behavior-x:contain;
+  /* A FADE AT THE RIGHT EDGE. The notation runs past the screen and scrolls; without a hint
+     it simply looked cut off, as though the rest had not been written. */
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.15));
+  mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.15));
   padding:30px 2px 18px; margin:-30px 0 -18px;
 }
 .sk-run::-webkit-scrollbar{height:6px}
