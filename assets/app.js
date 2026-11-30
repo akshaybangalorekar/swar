@@ -30,6 +30,8 @@
        heard over and over makes it hard to tell where it finished. */
     segLoop: false,
     uploadNote: null,
+    /* files that did not reach the repo, retried while this page stays open */
+    retryFiles: [],
     lineRows: [],
     sharedMarks: null, // marks.json loaded from the repo (shared across devices)
     cleared: {},       // lessons whose marks were cleared in this session
@@ -55,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "7.96.0";   // a name already in the repo is your decision
+  var APP_VERSION = "7.97.0";   // a failed upload says so, and retries while the page is open
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1613,7 +1615,39 @@ var UPLOAD_SEQ = 0;
     $("#clashCancel").onclick = function () { wizardClose(); cb("cancel"); };
   }
 
-  function uploadRecording(l, file, statusEl, onDone, onEnd) {
+  /* ---------- a file that did not reach the repo ----------
+     It is NOT left on the page pretending to be a recording: a tab that looks uploaded but
+     is not is worse than no tab. It is kept in memory for as long as this page is open and
+     retried by itself, and you are told plainly that it did not go up.
+     Nothing is stored on the device: your original file is still where you picked it from,
+     so the worst case is picking it again. */
+  function queueRetry(l, file, reason) {
+    if (!file) return;
+    var already = (state.retryFiles || []).some(function (x) { return x.file === file; });
+    if (!already) state.retryFiles.push({ file: file, lessonId: l.id });
+    var t = "\u201c" + (file.name || "that file") + "\u201d did not reach the repo \u2014 " + reason +
+      ". It will try again by itself while this page is open; if you close it, pick the file again.";
+    /* the upload note, not the general message line: that one is not on the page everywhere,
+       and this is an upload's own news */
+    state.uploadNote = { t: t, cls: "bad" };
+    var el = document.getElementById("mtabNote");
+    if (el) { el.textContent = t; el.className = "mm-state bad"; }
+    else mkMsg(t);
+  }
+  function retryQueued() {
+    if (!getToken()) return;
+    (state.retryFiles || []).slice().forEach(function (item) {
+      var l = lesson(item.lessonId) || (state.lessonId && lesson(state.lessonId));
+      if (!l) return;
+      uploadRecording(l, item.file, null, function () {
+        state.retryFiles = (state.retryFiles || []).filter(function (x) { return x !== item; });
+        try { renderList(); renderStage(l); } catch (e) {}
+        mkMsg("\u201c" + item.file.name + "\u201d reached the repo at last.");
+      }, null, true);
+    });
+  }
+
+  function uploadRecording(l, file, statusEl, onDone, onEnd, isRetry) {
     var ended = false;
     var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
     var say = function (t, cls) {
@@ -1629,6 +1663,7 @@ var UPLOAD_SEQ = 0;
     var tok = getToken();
     if (!tok) {
       say("add your GitHub token in Settings first \u2014 that is what lets the app save the file", "bad");
+      if (!isRetry) queueRetry(l, file, "there is no GitHub token, so nothing could be sent");
       return end(false);
     }
     if (!file) return end(false);
@@ -1702,10 +1737,15 @@ var UPLOAD_SEQ = 0;
               try { why = (JSON.parse(t) || {}).message || ""; } catch (e) {}
               if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
               say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
+              if (!isRetry) queueRetry(l, file, why || ("GitHub refused it (HTTP " + r.status + ")"));
               end(false);
             });
           })
-          .catch(function () { say("upload failed \u2014 check the connection", "bad"); end(false); });
+          .catch(function () {
+            say("upload failed \u2014 check the connection", "bad");
+            if (!isRetry) queueRetry(l, file, "the connection failed");
+            end(false);
+          });
       }
       putFile();
     };
@@ -6990,7 +7030,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         : null, st);
     });
   }
-  function autoSaveTick() { saveAllLocal(); updateMarksMsg(); flushPush(); }
+  function autoSaveTick() {
+    saveAllLocal(); updateMarksMsg(); flushPush();
+    /* anything that did not reach the repo gets another go, quietly */
+    try { retryQueued(); } catch (e) {}
+  }
 
   function marksFreshness(m) {
     var best = 0;
@@ -7393,6 +7437,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var ti = $("#setToken");
     if (getToken()) ti.placeholder = "Token saved (enter a new one to replace)";
     $("#setSave").onclick = function () {
+      setTimeout(function () { try { retryQueued(); } catch (e) {} }, 400);
       var v = (ti.value || "").trim();
       if (!v) { $("#setMsg").textContent = "Enter a token first"; return; }
       try { localStorage.setItem("sk_gh_token", v); } catch (e) {}
