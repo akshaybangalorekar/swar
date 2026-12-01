@@ -58,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.17.0";   // waiting is shown, not explained
+  var APP_VERSION = "8.18.0";   // the swars alternate two colours, with or without a taal
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -383,10 +383,12 @@
       (tk.komal ? " komal" : "") + (tk.tivra ? " tivra" : "") +
       ((tk.kan || tk.orn || tk.shruti) ? " has-mark" : "");
     sw.setAttribute("data-mark", markName(tk));
-    if (unit > 1) {
-      var g = Math.floor(noteN / unit);
-      sw.className += (g % 2 ? " grpB" : " grpA") + (noteN % unit === 0 ? " gstart" : "");
-    }
+    /* THE ALTERNATING COLOURS NEED A GROUP TO DIVIDE BY. They were only applied when a taal
+       said how many matras a vibhag holds, so a line with no taal - every alankar - came out
+       in one colour. Four swars to a group when there is no taal to say otherwise. */
+    var _u = (unit > 1) ? unit : 4;
+    var g = Math.floor(noteN / _u);
+    sw.className += (g % 2 ? " grpB" : " grpA") + (noteN % _u === 0 ? " gstart" : "");
     sw.textContent = tk.t;
     if (tk.kan) {                       // the small note rides above the main one
       sw.className += tk.kanBelow ? " kan-host kan-below" : " kan-host";
@@ -5712,14 +5714,14 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
     /* Both lanes are written in the same notation, so both are drawn the same way:
        a murki in the lyric lane draws its curve just as it does in the swar lane. */
     function fillCell(cell, text) {
-      var mk = null;
+      var mk = null, _n = 0;    // where this swar sits, so the colours can alternate
       tokenize(text || "").forEach(function (tk) {
         if (tk.mkOpen || tk.mdOpen) { mk = document.createElement("span"); mk.className = (tk.mdOpen ? "md-grp" : "mk-grp"); mk.setAttribute("data-mark", tk.mdOpen ? "\u092e\u0940\u0902\u0921" : "\u092e\u0941\u0930\u094d\u0915\u0940"); cell.appendChild(mk); }
         if (tk.sep) {
           if ((tk.mkClose || tk.mdClose) && mk) mk = null;
           (mk || cell).appendChild(sepEl(tk.t));
         } else if (tk.t) {
-          (mk || cell).appendChild(swarEl(tk, 0, 0));
+          (mk || cell).appendChild(swarEl(tk, 0, _n++));
           if ((tk.mkClose || tk.mdClose) && mk) mk = null;
         } else if ((tk.mkClose || tk.mdClose) && mk) { mk = null; }
       });
