@@ -51,7 +51,7 @@ BODY = lib.MOCKGIT + """
 
     chk('the line says a new copy is coming', function () {
       var c = chip();
-      return /new copy/i.test(c) ? true : ('the chip says: "' + c + '"'); });
+      return /(new|fresh) copy/i.test(c) ? true : ('the chip says: "' + c + '"'); });
 
     /* finish editing: the copy is cut now */
     var sw = q('#btnEdit');
@@ -63,7 +63,7 @@ BODY = lib.MOCKGIT + """
 
     chk('and the line stops saying so once it is made', function () {
       var c = chip();
-      return (!/making|new copy is cut/i.test(c)) ? true : ('it still says: "' + c + '"'); });
+      return (!/making|fresh copy|new copy is cut/i.test(c)) ? true : ('it still says: "' + c + '"'); });
 
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();

@@ -82,7 +82,7 @@ chk("the row's play button goes through the one transport",
     'rpl.onclick = function () { transportToggle(li, ri); };' in SRC,
     "the row still calls playRow directly")
 chk("the line's play button goes through it too",
-    'pb.onclick = function () { transportToggle(li); };' in SRC,
+    SRC.count('transportToggle(li);') >= 2,
     "the line still calls toggleLine directly")
 chk("the bandish part's play button goes through it",
     'bp.onclick = function () { transportToggle(li); };' in SRC,

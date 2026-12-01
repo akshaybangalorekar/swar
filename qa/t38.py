@@ -42,10 +42,11 @@ BODY = """
     var t = (q('#mkMsg') || {}).textContent || '';
     chk('it stops saying "still being published"', function () {
       return !/still being published/i.test(t) ? true : ('it still says: ' + t); });
-    chk('it says the copy could not be loaded', function () {
-      return /could not be loaded/i.test(t) ? true : ('it said: ' + t); });
-    chk('and it names the file and what the server answered', function () {
-      return /gone\\.mp3/.test(t) ? true : ('it said: ' + t); });
+    chk('it says plainly that the copy is not ready', function () {
+      return /not ready yet/i.test(t) ? true : ('it said: ' + t); });
+    chk('and it says what happens instead, with no technical detail', function () {
+      return (/(playing|plays) from the recording/i.test(t) && !/HTTP|404|answered/i.test(t))
+        ? true : ('it said: ' + t); });
     chk('the line plays from the recording instead', function () {
       var a = q('#auHolder audio:not(#auClip)');
       return (a && Math.abs((a.currentTime || 0) - 4) < 1.5) ? true : ('the playhead is at ' + (a && a.currentTime)); });

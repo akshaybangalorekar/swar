@@ -58,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.16.0";   // moving about before playing leaves nothing armed
+  var APP_VERSION = "8.17.0";   // waiting is shown, not explained
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4060,7 +4060,7 @@ var UPLOAD_SEQ = 0;
           state.segPlay = null;
           state.playingLine = null;
           state.clipLine = -1;
-          au.play().catch(function () {});
+          playWhenReady(au);
         } else {
           au.pause();
         }
@@ -4588,7 +4588,23 @@ var UPLOAD_SEQ = 0;
         var pb = document.createElement("button");
         pb.className = "ln-btn playb"; pb.type = "button"; pb.textContent = "▶";
         pb.title = "Play or pause this line";
-        pb.onclick = function () { transportToggle(li); };
+        pb.onclick = function () {
+          /* while the fresh copy is being made, this button is a red clock: pressing it says
+             so instead of starting something that cannot work yet */
+          var cs = (state.clipState || {})[String(li)];
+          if (cs === "cutting" || cs === "waiting") {
+            mkMsg(cs === "waiting"
+              ? "Finish editing and a fresh copy of this line is made."
+              : "Still making a fresh copy of this line \u2014 " + copyWaitText(li).replace(/^.*\u2026\s*/, "") + "so far.");
+            return;
+          }
+          transportToggle(li);
+        };
+        if ((state.clipState || {})[String(li)] === "cutting" || (state.clipState || {})[String(li)] === "waiting") {
+          pb.classList.add("copying");
+          pb.innerHTML = ico("clock");
+          pb.title = "Making a fresh copy of this line";
+        }
         state.lineBtns[li] = pb;
         ctl.appendChild(pb);
       }
@@ -6418,12 +6434,34 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var st = (state.clipState || {})[String(key)];
     if (!st) return null;
     var el = document.createElement("span");
-    el.className = "ln-copy" + (st === "failed" ? " bad" : "");
-    el.textContent = st === "waiting" ? "a new copy is cut when you finish editing"
-                   : st === "cutting" ? "making a new copy\u2026"
-                   : st === "failed"  ? "copy failed \u2014 plays from the recording"
-                   : "new copy ready";
+    el.className = "ln-copy" + (st === "failed" ? " bad" : "") + (st === "cutting" ? " wait" : "");
+    el.setAttribute("data-key", String(key));
+    el.textContent = st === "waiting" ? "finish editing and a fresh copy is made"
+                   : st === "cutting" ? copyWaitText(key)
+                   : st === "failed"  ? "could not make a copy \u2014 playing the recording"
+                   : "ready";
     return el;
+  }
+  /* a plain count, so waiting has a shape: "making a fresh copy \u2026 4s" */
+  function copyWaitText(key) {
+    var t0 = (state.clipState && state.clipState["_t0"] && state.clipState["_t0"][String(key)]) || 0;
+    var secs = t0 ? Math.max(0, Math.round((Date.now() - t0) / 1000)) : 0;
+    return "making a fresh copy\u2026 " + (secs ? secs + "s" : "");
+  }
+  /* keep the count moving while anything is being made */
+  function startCopyTicker() {
+    if (startCopyTicker._on) return;
+    startCopyTicker._on = true;
+    setInterval(function () {
+      var any = false;
+      Array.prototype.forEach.call(document.querySelectorAll(".ln-copy[data-key]"), function (el) {
+        var k = el.getAttribute("data-key");
+        var st = (state.clipState || {})[k];
+        if (st !== "cutting") return;
+        any = true;
+        el.textContent = copyWaitText(k);
+      });
+    }, 1000);
   }
 
   function offsetTimeText(off) {
@@ -6863,6 +6901,20 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (r) { r.classList.add("playing"); if (r.scrollIntoView) r.scrollIntoView({ block: "center", behavior: "smooth" }); }
   }
   /* five seconds either way on whatever is playing */
+  /* PLAY WHEN THE FILE CAN ACTUALLY PLAY. If the recording has not buffered yet, play() does
+     nothing at all - which is what "I moved the playhead and now it will not play" was. It
+     waits for the file and then starts. */
+  function playWhenReady(au) {
+    if (!au) return;
+    var go = function () { au.play().catch(function () {}); };
+    if (au.readyState >= 2) return go();
+    var started = Date.now();
+    var tick = setInterval(function () {
+      if (au.readyState >= 2 || Date.now() - started > 8000) { clearInterval(tick); go(); }
+    }, 200);
+    try { au.addEventListener("canplay", function once() { au.removeEventListener("canplay", once); clearInterval(tick); go(); }); } catch (e) {}
+  }
+
   function skipLine(n) {
     /* -5 and +5 move the segment too, or the loop below would pull the playhead back
        to the line start the moment it went behind it. */
@@ -8102,6 +8154,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           if (endAt >= 1e9) endAt = null;
         }
         state.clipState[it.key] = "cutting";
+        state.clipState["_t0"] = state.clipState["_t0"] || {};
+        state.clipState["_t0"][it.key] = Date.now();
+        try { startCopyTicker(); } catch (e) {}
         var cut = cutMp3(buf, it.t, endAt);
         if (!cut) { state.clipState[it.key] = "failed"; failed++; continue; }
         /* NO DOTS IN THE FILE NAME. A row's key is "0.0", and a file called 0.0.mp3 is a
@@ -8209,7 +8264,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
          offset made before copies were filed without a dot still points at 0.0.mp3, which the
          host will not serve - and it would stay broken for ever otherwise. Clearing its clip
          makes the next switch out of Edit cut a fresh one under the safe name. */
-      var dropBroken = function (why) {
+      var dropBroken = function () {
         try {
           /* the take may live in the shared marks rather than this device's store, so read
              it the way the app reads it and write the cleared copy into the local store */
@@ -8226,21 +8281,20 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
               st[key] = copy;
               saveAllLocal();
               try { schedulePush(); } catch (x) {}
-              mkMsg("This line\u2019s copy could not be loaded \u2014 " + why +
-                ". Playing from the recording; a fresh copy will be cut when you switch Edit off.");
+              mkMsg("This line\u2019s copy is not ready yet. It plays from the recording now, and a fresh copy is made when you finish editing.");
               return;
             }
           }
         } catch (x) {}
-        mkMsg("This line\u2019s copy could not be loaded \u2014 " + why + ". Playing from the recording instead.");
+        mkMsg("This line\u2019s copy is not ready yet. Playing from the recording instead.");
       };
       fetch(plain, { method: "GET", cache: "no-store" })
-        .then(function (r) { dropBroken(plain + " answered HTTP " + r.status); })
-        .catch(function () { dropBroken(plain + " could not be reached"); });
+        .then(function () { dropBroken(); })
+        .catch(function () { dropBroken(); });
       playFromRecording(li);
       return;
     }
-    mkMsg("Getting this line\u2019s copy\u2026 trying again (" + (attempt + 1) + " of 3).");
+    mkMsg("Getting this line\u2019s copy ready\u2026");
     setTimeout(function () {
       var bust = src + (src.indexOf("?") >= 0 ? "&" : "?") + "r=" + Date.now();
       playClipForLine(li, bust, attempt + 1);

@@ -1480,6 +1480,11 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
   border:1px solid var(--line);
 }
 .ln-copy.bad{ background:transparent; color:var(--maroon); border-color:var(--maroon) }
+.ln-copy.wait{ background:var(--maroon); color:#fff; border-color:var(--maroon); font-variant-numeric:tabular-nums }
+/* the play button while this line's fresh copy is being made: a red clock, not a promise */
+.ln-btn.copying{ color:#fff; background:var(--maroon); border-color:var(--maroon) }
+.ln-btn.copying svg{ animation:pulse 1.4s ease-in-out infinite }
+@keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.45} }
 
 /* ---------- one look for every left rail ----------
    The raag rail is the reference: a card of sections, each heading foldable. These rules
