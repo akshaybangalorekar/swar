@@ -59,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.28.0";   // the top matches the sample: a compact band, a full-bleed strip
+  var APP_VERSION = "8.29.0";   // every raag in the rail opens again
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2575,12 +2575,15 @@ var UPLOAD_SEQ = 0;
         head.insertBefore(car, head.firstChild);
       }
       head.classList.add("foldable");
+      /* A RAAG HEADING IS ITS OWN BUTTON: it opens that raag, and it already draws its own
+         chevron. Decorating it used to REPLACE the handler with one that returned for exactly
+         this heading, so the raag list was dead - clicking भैरवी did nothing at all, and every
+         page looked like the one already open. */
+      if (head.classList.contains("raagtoggle")) return;
       var closed = false;
       try { closed = localStorage.getItem(railClosedKey(txt)) === "1"; } catch (e) {}
       sec.classList.toggle("closed", closed);
       head.onclick = function (ev) {
-        /* a heading that is itself a button (the raag one) keeps its own job */
-        if (head.classList.contains("raagtoggle")) return;
         if (ev && ev.target && ev.target.closest && ev.target.closest(".sk-move")) return;
         var now = !sec.classList.contains("closed");
         sec.classList.toggle("closed", now);
