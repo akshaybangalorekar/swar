@@ -1472,6 +1472,15 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .sk-line > .bnd{flex:1 1 auto; min-width:0; width:auto}
 @media(max-width:520px){ .sk-line{gap:5px} }
 
+/* a line's own copy being made, or having failed - said where the line is */
+.ln-copy{
+  display:inline-block; margin-left:7px; padding:2px 8px; border-radius:999px;
+  font-size:11.5px; line-height:1.5; white-space:nowrap;
+  background:var(--accent-soft,#F4E7CE); color:var(--saffron);
+  border:1px solid var(--line);
+}
+.ln-copy.bad{ background:transparent; color:var(--maroon); border-color:var(--maroon) }
+
 /* ---------- one look for every left rail ----------
    The raag rail is the reference: a card of sections, each heading foldable. These rules
    apply to ताल, कंठस्थ, मंच and नित्य साधना as well, so every rail reads the same. */

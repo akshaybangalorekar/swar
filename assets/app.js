@@ -30,6 +30,7 @@
        heard over and over makes it hard to tell where it finished. */
     segLoop: false,
     uploadNote: null,
+    clipState: {},
     /* files that did not reach the repo, retried while this page stays open */
     retryFiles: [],
     lineRows: [],
@@ -57,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.14.0";   // an overwritten offset plays the NEW copy, not the cached one
+  var APP_VERSION = "8.15.0";   // a line says when its new copy is being made
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4633,6 +4634,7 @@ var UPLOAD_SEQ = 0;
           tm.title = state.canEdit
             ? "This line in the recording: start and end"
             : "This line's own copy: 0:00 to its end";
+          var _lc = copyChip(li); if (_lc) ctl.appendChild(_lc);
           ctl.appendChild(tm);
         }
       }
@@ -5546,6 +5548,7 @@ var UPLOAD_SEQ = 0;
         ot.className = "ln-time";
         ot.textContent = offsetTimeText(off0);
         ot.title = state.canEdit ? "This part in the recording" : "This part's own copy";
+        var _bc = copyChip(li); if (_bc) bctl.appendChild(_bc);
         bctl.appendChild(ot);
       }
       var bTimed = pageHasOffsets(l) || state.canEdit;
@@ -5778,6 +5781,7 @@ bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
           rot.textContent = offsetTimeText(roff);
           rot.title = state.canEdit ? "This row in the recording: start and end"
                                     : "This row's own copy: 0:00 to its end";
+          var _rc = copyChip(rowKey(li, ri)); if (_rc) rctl.appendChild(_rc);
           state.rowTimes = state.rowTimes || {};
           state.rowTimes[rowKey(li, ri)] = rot;
           rctl.appendChild(rot);
@@ -6405,6 +6409,23 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      because the offset is the line's own.
      In VIEW mode the line plays its own cut copy, which starts at zero - so the times shown
      are the copy's: 0:00 to however long the copy is. */
+  /* ---------- IS A NEW COPY BEING MADE? ----------
+     Overwriting an offset throws away the copy cut for the old span, and a new one has to be
+     cut and pushed before it can be heard. That takes a few seconds, and nothing said so - the
+     line simply played the old audio until it changed. Each line now says what is happening to
+     its own copy. */
+  function copyChip(key) {
+    var st = (state.clipState || {})[String(key)];
+    if (!st) return null;
+    var el = document.createElement("span");
+    el.className = "ln-copy" + (st === "failed" ? " bad" : "");
+    el.textContent = st === "waiting" ? "a new copy is cut when you finish editing"
+                   : st === "cutting" ? "making a new copy\u2026"
+                   : st === "failed"  ? "copy failed \u2014 plays from the recording"
+                   : "new copy ready";
+    return el;
+  }
+
   function offsetTimeText(off) {
     if (!off || off.t == null) return "";
     if (state.canEdit) return fmtTime(off.t) + (off.end != null ? " \u2013 " + fmtTime(off.end) : "");
@@ -6825,6 +6846,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (_ts && _ts.length) {
         var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
         if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
+        state.clipState[String(li)] = "waiting";
       }
     } catch (e) {}
     _store[li].of = mediaNameOf(_l, state.mediaIdx);
@@ -8072,16 +8094,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           endAt = rowEnd(li2, ri2);
           if (endAt >= 1e9) endAt = null;
         }
+        state.clipState[it.key] = "cutting";
         var cut = cutMp3(buf, it.t, endAt);
-        if (!cut) { failed++; continue; }
+        if (!cut) { state.clipState[it.key] = "failed"; failed++; continue; }
         /* NO DOTS IN THE FILE NAME. A row's key is "0.0", and a file called 0.0.mp3 is a
            path with two dots - the kind of thing a static host's routing gets wrong. The key
            stays "0.0" in the data; only the file name is flattened. */
         var fname = String(it.key).replace(/\./g, "_");
         var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + fname + ".mp3";
         var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " " + it.key);
-        if (!up.ok) { failed++; continue; }
+        if (!up.ok) { state.clipState[it.key] = "failed"; failed++; continue; }
         setTakeEndClip(store, it.key, +cut.end.toFixed(3), path);
+        delete state.clipState[it.key];
         done++;
       }
       cutting = false;
