@@ -120,7 +120,7 @@ html[data-theme="sage"] .sk-head{
   min-height:262px;
   display:flex; flex-direction:column; justify-content:space-between;
   padding:16px 0 0;
-  background:#F3EADC url("banner.jpg") no-repeat center 30%;
+  background:#F3EADC url("banner.jpg") no-repeat center 52%;
   background-size:cover;
   border-bottom:3px solid var(--gold);
   box-shadow:0 8px 24px rgba(120,60,40,.16);

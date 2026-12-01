@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.31.0";   // English converts, Devanagari is carried as written
+  var APP_VERSION = "8.32.0";   // the band is framed on the face and the flute
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
