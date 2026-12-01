@@ -42,8 +42,9 @@ html[data-theme="light"]{
   --head-line:#E5E1D8;
   --sage:#6B7F5C;
   /* the alternating swar groups. It was defined only in the dark base, so both light themes
-     inherited a pale teal and the two groups looked the same - the colour coding was gone. */
-  --alt:#2F6B63;
+     inherited a pale teal and the two groups looked the same - the colour coding was gone.
+     A deep indigo: far enough from the ink to be seen at a glance, not a second brown. */
+  --alt:#1F3F8F;
 }
 /* ---------- GWALIOR: Sandstone, maroon and brass ----------
    Gwalior is Tansen's city and the Scindia court: sandstone ramparts, deep maroon cloth,
@@ -75,7 +76,7 @@ html[data-theme="gwalior"]{
   --head-ink:#FBF1DC;
   --head-line:#8A4A34;
   --sage:#6B7F5C;
-  --alt:#2C5F6B;                /* the second swar group */
+  --alt:#1F3F8F;                /* the second swar group: indigo-blue, not another brown */
 }
 /* brass rules and a warmer shadow, so the band reads as part of the page */
 html[data-theme="gwalior"] .sk-head{

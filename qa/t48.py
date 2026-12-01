@@ -38,6 +38,16 @@ BODY = """
     var ca = getComputedStyle(a).color, cb = getComputedStyle(b).color;
     return ca !== cb ? true : ('both are ' + ca); });
 
+  /* different is not enough: two browns are different and still unreadable apart */
+  chk('and the two colours are clearly apart, not two browns', function () {
+    function rgb(c){ var m = /rgb\\((\\d+), (\\d+), (\\d+)\\)/.exec(c); return m ? [+m[1], +m[2], +m[3]] : null; }
+    var a = document.querySelector('.sk-sw.grpA'), b = document.querySelector('.sk-sw.grpB');
+    if (!a || !b) return 'a group is missing';
+    var x = rgb(getComputedStyle(a).color), y = rgb(getComputedStyle(b).color);
+    if (!x || !y) return 'no colour';
+    var d = Math.abs(x[0]-y[0]) + Math.abs(x[1]-y[1]) + Math.abs(x[2]-y[2]);
+    return d >= 120 ? true : ('they are only ' + d + ' apart'); });
+
   chk('neither colour is empty or transparent', function () {
     var b = document.querySelector('.sk-sw.grpB');
     if (!b) return 'no group B';

@@ -58,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.20.0";   // no stray single alankar, and offsets land where they belong
+  var APP_VERSION = "8.21.0";   // the two swar colours are far enough apart to read
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
