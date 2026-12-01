@@ -51,25 +51,67 @@ html[data-theme="light"]{
    on it like ink on paper; the accent is brass, not a bright gold, so it reads as metal
    rather than as a highlight. The swars are maroon and the words a burnt sienna, which is
    how the two lanes were told apart by hand. */
+/* ---------- GWALIOR: THE WHOLE SHELL, NOT JUST THE NOTES ----------
+   A manuscript's colours, used across the app the way a palace uses them: a deep maroon band
+   at the head and foot, brass for anything you can press, cream for the pages in between, and
+   sandstone for the ground. The notation keeps its own three colours on top of that. */
 html[data-theme="gwalior"]{
-  --bg:#F7F1E4; --bg2:#F1E8D6; --panel:#FFFCF5; --panel2:#F4EBD8;
-  --line:#E3D7BF; --line2:#D2C2A2;
-  --ink:#2A211C; --dim:#6E6154; --faint:#9A8B79;
-  --lyric:#8C3A22;
-  --maroon:#7B2D26; --maroon2:#5E211C;
-  --saffron:#A9702B;            /* the accent: brass */
-  --accent:#A9702B; --accent-soft:#F4E7CE;
+  --bg:#F4EBD8;                 /* sandstone ground */
+  --bg2:#EDE0C6;                /* a shade darker: rails, footer */
+  --panel:#FFFCF3;              /* cream pages */
+  --panel2:#F7EDD9;
+  --line:#DFCFAF; --line2:#C4AE88;
+  --ink:#2A211C; --dim:#6B5C4B; --faint:#95836C;
+  --lyric:#8C3A22;              /* burnt sienna: the words under the notes */
+  --maroon:#7B2D26; --maroon2:#5A1F19;
+  --saffron:#8A5A1E;            /* brass, dark enough to read on cream */
+  --accent:#8A5A1E; --accent-soft:#F3E4C6;
   --gold:#B8873B;
   --on-accent:#FFF8EA;
-  --glow1:rgba(169,112,43,.05); --glow2:rgba(123,45,38,.06);
-  --play-bg:#F1E8D6;
-  --head-bg:#F7F1E4;
-  --head-ink:#2A211C;
-  --head-line:#E3D7BF;
+  --glow1:rgba(169,112,43,.06); --glow2:rgba(123,45,38,.07);
+  --play-bg:#F7EDD9;
+  /* THE BAND. The header and footer are the maroon of a bound manuscript, not more sand. */
+  --head-bg:#5A1F19;
+  --head-ink:#FBF1DC;
+  --head-line:#8A4A34;
   --sage:#6B7F5C;
-  /* the second swar group: a deep indigo-teal that sits on sandstone without shouting */
-  --alt:#2C5F6B;
+  --alt:#2C5F6B;                /* the second swar group */
 }
+/* brass rules and a warmer shadow, so the band reads as part of the page */
+html[data-theme="gwalior"] .sk-head{
+  box-shadow:0 3px 0 0 var(--gold), 0 10px 26px rgba(90,31,25,.28);
+}
+html[data-theme="gwalior"] .sk-brand,
+html[data-theme="gwalior"] .sk-guru{ color:var(--head-ink) }
+html[data-theme="gwalior"] .sk-guru{ opacity:.82 }
+/* the tabs sit ON the band: cream pills, brass when chosen */
+html[data-theme="gwalior"] .sk-tab{
+  background:rgba(255,252,243,.10); color:#FBF1DC; border-color:rgba(251,241,220,.35);
+}
+html[data-theme="gwalior"] .sk-tab.on{
+  background:var(--gold); color:#2A211C; border-color:var(--gold); font-weight:800;
+}
+html[data-theme="gwalior"] .sk-editsw-l,
+html[data-theme="gwalior"] .sk-gear{ color:var(--head-ink) }
+html[data-theme="gwalior"] .sk-where{
+  background:var(--bg2); color:var(--maroon); border-bottom:1px solid var(--line);
+}
+/* the foot closes the book */
+html[data-theme="gwalior"] .sk-foot{
+  background:var(--maroon2); color:#FBF1DC; border-top:3px solid var(--gold);
+}
+html[data-theme="gwalior"] .sk-foot *{ color:inherit }
+/* the rail is parchment, with a brass edge and maroon headings */
+html[data-theme="gwalior"] .sk-rail,
+html[data-theme="gwalior"] .sk-rail-in{ background:var(--bg2) }
+html[data-theme="gwalior"] .sk-sec-h,
+html[data-theme="gwalior"] .sk-sec-h.raag{ color:var(--maroon) }
+html[data-theme="gwalior"] .sk-item.on{
+  background:var(--accent-soft); border-color:var(--gold); color:var(--maroon2); font-weight:700;
+}
+/* cards get a brass hairline, so a page looks printed rather than blank */
+html[data-theme="gwalior"] .sk-card,
+html[data-theme="gwalior"] .sk-lesson{ border-color:var(--line2) }
 html[data-theme="gwalior"] .sk-video,
 html[data-theme="gwalior"] .sk-iframe{ background:#efe2c9 }
 html[data-theme="gwalior"] .sk-editbtn.on{ color:var(--on-accent) }

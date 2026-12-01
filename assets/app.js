@@ -58,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.18.0";   // the swars alternate two colours, with or without a taal
+  var APP_VERSION = "8.19.0";   // the Gwalior palette is for the whole shell
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
