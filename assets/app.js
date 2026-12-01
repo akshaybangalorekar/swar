@@ -59,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.26.0";   // the rules, on the pages they belong to
+  var APP_VERSION = "8.27.0";   // no saved-bar, no breadcrumb
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2174,6 +2174,9 @@ var UPLOAD_SEQ = 0;
   /* Say where you are, in the header bar: राग › भैरवी › मुक्त आलाप. Without it the page
      gives no clue once you are a few taps in. */
   function renderWhere() {
+    /* the breadcrumb is gone from the banner; the writer stays so nothing calls a missing
+       element and throws */
+    if (!document.getElementById("skWhere")) return;
     var el = document.getElementById("skWhere");
     if (!el) return;
     var parts = [];

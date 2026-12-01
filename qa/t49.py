@@ -42,7 +42,7 @@ BODY = """
 
     chk('the shell uses at least four distinct colours', function () {
       var set = {};
-      [head, foot, body, tab, col('.sk-panel'), col('.sk-where')].forEach(function (c) { if (c) set[c] = 1; });
+      [head, foot, body, tab, col('.sk-panel')].forEach(function (c) { if (c) set[c] = 1; });
       var n = Object.keys(set).length;
       return n >= 4 ? true : (n + ' colours in the shell'); });
   })();
