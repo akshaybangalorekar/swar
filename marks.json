@@ -69,8 +69,8 @@
     "takes": [
      {
       "name": "Take 1",
-      "t": 0,
-      "at": 1796085753387,
+      "t": 2.93,
+      "at": 1796085776487,
       "end": 13.896,
       "clip": "audio/clips/kn_mwzhgmsv/1_0.mp3"
      }
