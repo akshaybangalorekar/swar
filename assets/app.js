@@ -58,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.19.0";   // the Gwalior palette is for the whole shell
+  var APP_VERSION = "8.20.0";   // no stray single alankar, and offsets land where they belong
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6847,8 +6847,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var l = lesson(state.lessonId);
     if (!l) return;
     /* the end belongs to the LINE, exactly like its start - it does not need a recording */
-    var store = localStoreFor(LINE_KEY, l.id);
-    var e = store[li], ts = takesOf(e);
+    var _wt2 = writeTargetFor(l, li);
+    var store = _wt2.store, _k2 = _wt2.key;
+    var e = store[_k2], ts = takesOf(e);
     if (!ts || !ts.length) {
       mkMsg("Set this line's start first \u2014 press the clock \u2014 then set its end.");
       return;
@@ -6861,12 +6862,25 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       return;
     }
     /* the old clip covered a different span, so it is no longer the clip for this line */
-    setTakeEndClip(store, li, t, "");
+    setTakeEndClip(store, _k2, t, "");
     saveAllLocal();
     renderNotation(l);
     updateMarksMsg();
     schedulePush();
     mkMsg("This line ends at " + fmtTime(t) + ".");
+  }
+
+  /* WHERE AN OFFSET IS WRITTEN. On a category page the line belongs to an alankar, so its
+     time is the ALANKAR's - writing it to the category page would set a time nothing reads. */
+  function writeTargetFor(l, li) {
+    var ln = (l && l.lines && l.lines[li]) || null;
+    if (ln && ln.srcLesson) {
+      var o = lesson(ln.srcLesson);
+      if (o && o !== l) {
+        return { store: localStoreFor(LINE_KEY, o.id), key: (typeof ln.srcLine === "number") ? ln.srcLine : li, owner: o };
+      }
+    }
+    return { store: localStoreFor(LINE_KEY, l.id), key: li, owner: l };
   }
 
   function markLine(li) {
@@ -6877,19 +6891,20 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!live) { mkMsg("Pick a recording above first, then press the clock where the line begins."); return; }
     delete state.cleared[state.lessonId];
     var _l = lesson(state.lessonId);
-    var _store = localSegs();
+    var _wt = writeTargetFor(_l, li);
+    var _store = _wt.store, _key = _wt.key;
     /* ONE OFFSET PER LINE: a new start replaces the old one, whatever file it came from. */
-    writeTake(_store, li, +live.currentTime.toFixed(2));
+    writeTake(_store, _key, +live.currentTime.toFixed(2));
     try {
       /* the span just changed, so a clip cut for the old span is no longer this line */
-      var _e = _store[li], _ts = takesOf(_e);
+      var _e = _store[_key], _ts = takesOf(_e);
       if (_ts && _ts.length) {
         var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
         if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
         state.clipState[String(li)] = "waiting";
       }
     } catch (e) {}
-    _store[li].of = mediaNameOf(_l, state.mediaIdx);
+    _store[_key].of = mediaNameOf(_l, state.mediaIdx);
     saveAllLocal();
     renderNotation(lesson(state.lessonId));
     var r = state.lineRows[li]; if (r) r.classList.add("marked");
@@ -8353,6 +8368,16 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      stored tab, forget the page and let the tab choose. */
   try {
     var _staleL = state.lessonId && lesson(state.lessonId);
+    /* AND INSIDE अलंकार THE PAGE MUST BE ONE OF THE THREE CATEGORIES. A single alankar left
+       over from before - Alankar 1 - belongs to the same tab, so the check below let it
+       through and the stage kept showing one alankar beside a rail of three categories. */
+    if (state.group === "Alankar" && _staleL) {
+      var _isCat = ALANKAR_CATS.some(function (c) { return c.id === state.lessonId; });
+      /* A LINK STILL WINS. ?lesson=al7 is someone asking for that alankar - that is how its
+         audio is added - so only a remembered session is corrected. */
+      var _asked = /[?&]lesson=/.test(location.search);
+      if (!_isCat && !_asked) { state.lessonId = "alkomal"; state.mediaIdx = 0; _staleL = lesson("alkomal"); }
+    }
     if (_staleL && _staleL.group !== state.group) {
       state.lessonId = null;
       state.mediaIdx = 0;

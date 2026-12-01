@@ -78,9 +78,10 @@ BODY = """
 
 PAGES = [
     # (label, group, lesson, sect, index?)
-    ("अलंकार · Komal",        "Alankar", "al1",  "komal", False),
-    ("अलंकार · Shuddha",      "Alankar", "al1",  "shuddha", False),
-    ("अलंकार · + Taal",       "Alankar", "al18", "video", False),
+    # the three alankar pages are real lessons now, one per category
+    ("अलंकार · Komal",        "Alankar", "alkomal",   "", False),
+    ("अलंकार · Shuddha",      "Alankar", "alshuddha", "", False),
+    ("अलंकार · + Taal",       "Alankar", "alvideo",   "", False),
     ("ताल · दादरा",            "Taal", "tl_दादरा", "", False),
     ("ताल · एक ताल",           "Taal", "tl_एक ताल", "", False),
     ("ताल · रूपक",             "Taal", "tl_रूपक", "", False),
@@ -115,8 +116,8 @@ def main(which):
         aud = dict(AUDIO); aud["page"] = page_key
         vid = dict(VIDEO); vid["page"] = page_key
         if group == "Alankar":
-            # an alankar recording belongs to a TAKE, not to a page: komal, shuddha, video
-            aud["tr"] = sect if sect in ("komal", "shuddha") else "komal"
+            # the category page holds its own recording; the lines borrow their alankar's
+            aud["tr"] = "komal"
             vid["tr"] = "video"
         media = {lesson: {"hidden": [], "renamed": {}, "order": [], "added": [aud, vid]}}
         body = BODY % {"index": "true" if index else "false"}

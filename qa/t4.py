@@ -116,7 +116,7 @@ a,b=report("22. THEME", L); P+=a; F+=b
 L = run(r"""
 chk('अलंकार tab shows an alankar, not the saved raag', function(){
   var h=txt('.sk-h1');
-  return /Alankar/.test(h) || ('heading was: '+h); });
+  return /Alankar|\u0905\u0932\u0902\u0915\u093e\u0930/.test(h) || ('heading was: '+h); });
 chk('it draws notation', function(){ return n('.sk-sw')>0 || 'none'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, group="Alankar", lesson="rg_bhairavi", sect="aaroh")

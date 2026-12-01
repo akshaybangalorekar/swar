@@ -41,7 +41,7 @@ chk('alankar has a link field', function(){ return has('.mm-in[type=url]') || 'n
 chk('alankar upload accepts several files', function(){ var f=$('#mtabFile'); return (f && f.multiple===true) || 'multiple='+(f&&f.multiple); });
 chk('alankar upload is audio only', function(){ var f=$('#mtabFile'); return (f && /audio/.test(f.accept)) || 'accept='+(f&&f.accept); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", group="Alankar", lesson="al1", sect="komal")
+""", group="Alankar", lesson="alkomal", sect="")
 a,b = report("3. ALANKAR PAGE", L); P+=a; F+=b
 
 # ---------- 4. taal page ----------
