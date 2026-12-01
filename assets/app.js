@@ -59,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.27.0";   // no saved-bar, no breadcrumb
+  var APP_VERSION = "8.28.0";   // the top matches the sample: a compact band, a full-bleed strip
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

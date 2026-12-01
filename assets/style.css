@@ -118,10 +118,24 @@ html[data-theme="gwalior"] .sk-gear, html[data-theme="sage"] .sk-gear{ color:var
    Full width under the band, equal cells, hairline separators, an icon over a small-caps
    label, and the chosen one white with an aqua bar across its top. */
 html[data-theme="gwalior"] .sk-tabs, html[data-theme="sage"] .sk-tabs{
-  flex:1 1 100%; order:9; margin-top:10px;
-  display:flex; gap:0; background:rgba(255,248,244,.92);
-  border-radius:10px 10px 0 0; overflow:hidden;
-  border:1px solid rgba(255,248,244,.6); border-bottom:none;
+  /* FULL BLEED, SQUARE, BUTTED AGAINST THE BAND - the sample's strip, not a rounded card
+     floating inside the band */
+  flex:1 1 100%; order:9;
+  margin:10px calc(-1 * (16px + var(--safe-r))) 0 calc(-1 * (16px + var(--safe-l)));
+  display:flex; gap:0; background-color:#FFFDFA;
+  /* the block-print border sits on the strip's own top edge, in the band's colour, so it is
+     never hidden under the cells the way it was when it hung from the head. The coral is
+     painted ONLY in that 12px band, so the cells below stay cream. */
+  background-image:
+    linear-gradient(135deg, transparent 50%, rgba(255,248,244,.75) 50%),
+    linear-gradient(225deg, transparent 50%, rgba(255,248,244,.75) 50%),
+    linear-gradient(var(--head-bg), var(--head-bg));
+  background-size:14px 12px, 14px 12px, 100% 12px;
+  background-position:0 0, 0 0, 0 0;
+  background-repeat:repeat-x, repeat-x, no-repeat;
+  padding-top:12px;
+  border-radius:0; overflow:hidden;
+  border:none;
 }
 html[data-theme="gwalior"] .sk-tab, html[data-theme="sage"] .sk-tab{
   flex:1 1 0; min-width:0; border:none; border-right:1px solid rgba(0,0,0,.09);
