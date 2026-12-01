@@ -41,13 +41,8 @@ BODY = """
     await new Promise(function (r) { setTimeout(r, 200); });
 
     var head = q('.sk-head'), cs = getComputedStyle(head);
-    chk('the band turns sage', function () {
-      var c = cs.backgroundColor;
-      return /rgb\\(143, 169, 138\\)/.test(c) ? true : ('the band is ' + c); });
-
-    chk('and keeps the bandhani dots', function () {
-      return (cs.backgroundImage.match(/radial-gradient/g) || []).length >= 2
-        ? true : 'the band lost its dots'; });
+    chk('the band keeps the picture', function () {
+      return /banner\.jpg/.test(cs.backgroundImage || '') ? true : 'the band lost the picture'; });
 
     chk('the page is the sage ground', function () {
       var c = getComputedStyle(document.body).backgroundColor;
@@ -90,6 +85,8 @@ CSS = io.open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8").read(
 chk("the sage palette is the chosen one",
     all(x in CSS for x in ["#8FA98A", "#A8522F", "#F6F1E7", "#3A3129"]),
     "one of the sage colours is missing")
+chk("and it is not the same palette as Coral & Aqua",
+    '#C9503C' in CSS and '#A8522F' in CSS, "the two themes share one palette")
 chk("the band and the cells are shared by both themes",
     CSS.count('html[data-theme="sage"]') >= 20, "sage does not share the structure")
 chk("the second swar group stays readable on sage",

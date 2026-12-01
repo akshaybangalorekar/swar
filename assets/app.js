@@ -59,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.29.0";   // every raag in the rail opens again
+  var APP_VERSION = "8.30.0";   // the Krishna banner, the name at the right, two switches
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7937,6 +7937,12 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
       /* Getting started: always available, never in the way. This is the card that used to
          sit on top of the page until it was dismissed. */
+      /* the guru\u2019s name lives here now, not on the banner */
+      '<details class="set-sec" open><summary>Guru</summary>' +
+        '<p class="set-note"><b>Guru: Viraj Salvi</b> \u00b7 Gwalior Gharana</p>' +
+        '<p class="set-note">Riyaz is a personal practice book: the notation, the recordings and the timings are kept here, and sync to your own repository.</p>' +
+      '</details>' +
+
       '<details class="set-sec"><summary>Getting started</summary>' +
         '<div class="set-gs">' +
           '<div class="gs-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +

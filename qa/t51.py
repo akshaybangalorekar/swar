@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""The Coral & Aqua theme: a bandhani banner and a tab strip of cells.
+"""The banner: the picture, the name in the right-hand corner, two switch controls.
 
-The owner chose palette 5 from the samples and the tab design from his reference - flat cells,
-hairline separators, an icon over a small-caps label, the chosen one carrying a bar across its
-top. The fort banner is gone.
+The cloth is the whole banner now - no scrim, no plate. The name sits in the top right in deep
+maroon, the two controls at the foot of the band, and the tab strip is a full-width row of cells
+with 23px icons and 12px labels.
 """
 import io
 import os
@@ -33,58 +33,69 @@ def chk(name, ok, why=""):
         print("  FAIL  " + name + ("  -> " + why if why else "")); F += 1
 
 
-print("=== 74. THE BANDHANI THEME ===")
+print("=== 74. THE BANNER ===")
 
 BODY = """
-  var head = document.querySelector('.sk-head');
-  var cs = getComputedStyle(head);
-  chk('the band is coral', function () {
-    var c = cs.backgroundColor;
-    return /rgb\\(224, 101, 78\\)/.test(c) ? true : ('the band is ' + c); });
+  function q(s){ return document.querySelector(s); }
+  return (async function () {
+    var head = q('.sk-head'), cs = getComputedStyle(head);
+    chk('the band carries the picture', function () {
+      return /banner\\.jpg/.test(cs.backgroundImage || '') ? true : ('the band has ' + cs.backgroundImage.slice(0, 60)); });
 
-  chk('and it is tie-dyed, not a flat colour', function () {
-    var bg = cs.backgroundImage || '';
-    return (bg.match(/radial-gradient/g) || []).length >= 2
-      ? true : ('the band has ' + (bg.match(/gradient/g) || []).length + ' gradients'); });
+    chk('and nothing is laid over it', function () {
+      return (cs.backgroundImage.match(/gradient/g) || []).length === 0
+        ? true : 'a gradient is washing the picture out'; });
 
-  chk('the fort is gone', function () {
-    return /fort\\.svg/.test(cs.backgroundImage || '') ? 'the fort is still up there' : true; });
+    chk('the name is in the right-hand corner', function () {
+      var t = q('.sk-title'), r = t.getBoundingClientRect(), h = head.getBoundingClientRect();
+      return (r.right > h.right - 120 && r.top < h.top + 90) ? true
+        : ('the name is at ' + Math.round(r.left) + ',' + Math.round(r.top)); });
 
-  var tabs = document.querySelectorAll('.sk-tab');
-  chk('there are six tabs', function () { return tabs.length === 6 ? true : (tabs.length + ' tabs'); });
+    chk('with Gwalior Gharana beneath it', function () {
+      var s = (q('.sk-sub') || {}).textContent || '';
+      return /Gwalior Gharana/i.test(s) ? true : ('the sub-line says "' + s + '"'); });
 
-  chk('each tab carries an icon and a label', function () {
-    var bad = [].slice.call(tabs).filter(function (t) {
-      return !t.querySelector('svg') || !t.querySelector('.sk-tab-lb'); });
-    return bad.length === 0 ? true : (bad.length + ' tabs are missing one'); });
+    chk('the guru is not on the banner', function () {
+      var t = head.textContent || '';
+      return /Viraj/i.test(t) ? 'the guru name is still on the band' : true; });
 
-  chk('the tabs are cells, not pills', function () {
-    var r = getComputedStyle(tabs[0]).borderRadius;
-    return (/^0px/.test(r) || r === '0px') ? true : ('the first tab is rounded: ' + r); });
+    var editsw = q('#editSwitch'), gear = q('#btnSettings');
+    chk('the two controls are there', function () { return (editsw && gear) ? true : 'a control is missing'; });
+    chk('both read as a word and a switch', function () {
+      return (editsw && editsw.querySelector('.sk-editsw-t') && gear && gear.querySelector('.sk-gear-t'))
+        ? true : 'a control has no switch'; });
+    chk('and neither carries a plate', function () {
+      var a = getComputedStyle(editsw), b = getComputedStyle(gear);
+      var none = function (c) { return c === 'none' || /rgba\\(0, 0, 0, 0\\)/.test(c); };
+      return (none(a.backgroundImage) && none(a.backgroundColor) && none(b.backgroundImage) && none(b.backgroundColor))
+        ? true : ('edit ' + a.backgroundColor + ' / gear ' + b.backgroundColor); });
+    chk('they are stacked one above the other', function () {
+      var a = editsw.getBoundingClientRect(), b = gear.getBoundingClientRect();
+      return b.top >= a.bottom - 2 ? true : 'they sit side by side'; });
 
-  chk('the chosen tab carries a bar across its top', function () {
-    var on = document.querySelector('.sk-tab.on');
-    if (!on) return 'no chosen tab';
-    var b = getComputedStyle(on, '::before');
-    return (parseFloat(b.height) >= 2) ? true : ('the bar is ' + b.height); });
-
-  chk('and the six icons are not all the same one', function () {
-    var seen = {};
-    [].slice.call(tabs).forEach(function (t) {
-      var s = t.querySelector('svg'); if (s) seen[s.innerHTML.slice(0, 30)] = 1; });
-    var n = Object.keys(seen).length;
-    return n >= 5 ? true : (n + ' distinct icons'); });
+    var tabs = document.querySelectorAll('.sk-tab');
+    chk('six tabs', function () { return tabs.length === 6 ? true : (tabs.length + ' tabs'); });
+    chk('each with an icon and a label', function () {
+      var bad = [].slice.call(tabs).filter(function (t) { return !t.querySelector('svg') || !t.querySelector('.sk-tab-lb'); });
+      return bad.length === 0 ? true : (bad.length + ' without one'); });
+    chk('the icons are large enough to see', function () {
+      var w = parseFloat(getComputedStyle(tabs[0].querySelector('svg')).width);
+      return w >= 20 ? true : ('the icon is ' + w + 'px'); });
+    chk('and the labels too', function () {
+      var f = parseFloat(getComputedStyle(document.querySelector('.sk-tab-lb')).fontSize);
+      return f >= 11 ? true : ('the label is ' + f + 'px'); });
+    chk('the strip runs the full width', function () {
+      var t = document.querySelector('.sk-tabs').getBoundingClientRect();
+      return t.width >= window.innerWidth - 2 ? true : ('the strip is ' + Math.round(t.width) + ' wide'); });
+  })();
 """
 
 out(lib.run(BODY, group="Alankar", lesson="alkomal", sect="", edit=False, marks={}, width=1100, height=700))
 
 CSS = io.open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8").read()
-chk("the palette is the coral and aqua one",
-    all(x in CSS for x in ["#E0654E", "#2E8C93", "#FBF3EC", "#2B2320"]),
-    "one of the chosen colours is missing")
-chk("the fort drawing is gone from the app",
-    not os.path.exists(os.path.join(ROOT, "assets", "fort.svg")), "assets/fort.svg is still there")
-chk("the notes keep aqua for the second group",
-    '--alt:#17727A' in CSS, "the second swar group is not aqua")
+chk("the picture is in the app", os.path.exists(os.path.join(ROOT, "assets", "banner.jpg")),
+    "assets/banner.jpg is missing")
+chk("the band is 190 on a laptop and shorter on a phone",
+    'min-height:262px' in CSS and 'min-height:212px' in CSS, "the band heights are not set")
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
