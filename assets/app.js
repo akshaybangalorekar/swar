@@ -59,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.24.0";   // Coral & Aqua: a bandhani band and a tab strip of cells
+  var APP_VERSION = "8.25.0";   // a second theme: Sage & Terracotta
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2035,7 +2035,8 @@ var UPLOAD_SEQ = 0;
      keeps following it, so a phone that dims itself at night takes the app with it.
      The choice is remembered on this device.
      -------------------------------------------------------------------------- */
-  var THEMES = ["gwalior", "light", "dark"];
+  var THEMES = ["gwalior", "sage", "light", "dark"];
+  var THEME_NAMES = { gwalior: "Coral & Aqua", sage: "Sage & Terracotta", light: "Light", dark: "Dark" };
   function themePref() {
     /* Warm paper is the default now. A device in dark mode no longer decides it - the app
        has a look of its own, and the picker is still there for anyone who wants the dark one. */
@@ -2073,7 +2074,7 @@ var UPLOAD_SEQ = 0;
         THEMES.map(function (t) {
           return '<button type="button" class="theme-btn' + (t === cur ? ' on' : '') +
             '" data-theme="' + t + '">' +
-            (t === 'dark' ? 'Dark' : t === 'light' ? 'Light' : 'Gwalior') + '</button>';
+            (THEME_NAMES[t] || t) + '</button>';
         }).join('') +
       '</div>';
   }

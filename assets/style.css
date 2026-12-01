@@ -60,7 +60,7 @@ html[data-theme="light"]{
    Coral ground, aqua dots, cream pages. The banner is a tie-dye field - rings and dots in
    staggered rows, the way a bandhani cloth is knotted - with a block-print border along its
    foot. The tabs are cells, not pills. */
-html[data-theme="gwalior"]{
+html[data-theme="gwalior"], html[data-theme="sage"]{
   --bg:#FBF3EC;                 /* the cream of the cloth */
   --bg2:#F5E9E0;
   --panel:#FFFDFA;
@@ -86,7 +86,7 @@ html[data-theme="gwalior"]{
 /* ---------- THE BANDHANI BANNER ----------
    Rings and dots in staggered rows over the coral, a block-print border of triangles along the
    foot, and a hairline of aqua at the top. */
-html[data-theme="gwalior"] .sk-head{
+html[data-theme="gwalior"] .sk-head, html[data-theme="sage"] .sk-head{
   position:sticky;
   background-color:var(--head-bg);
   background-image:
@@ -101,7 +101,7 @@ html[data-theme="gwalior"] .sk-head{
   padding-bottom:0;
 }
 /* the block-print foot: a row of triangles sitting on the band's lower edge */
-html[data-theme="gwalior"] .sk-head:after{
+html[data-theme="gwalior"] .sk-head:after, html[data-theme="sage"] .sk-head:after{
   content:""; position:absolute; left:0; right:0; bottom:0; height:14px; pointer-events:none;
   background-image:
     linear-gradient(135deg, transparent 50%, rgba(255,248,244,.55) 50%),
@@ -109,53 +109,99 @@ html[data-theme="gwalior"] .sk-head:after{
   background-size:14px 14px; background-position:0 2px; background-repeat:repeat-x;
 }
 html[data-theme="gwalior"] .sk-brand,
-html[data-theme="gwalior"] .sk-guru{ color:var(--head-ink); text-shadow:0 1px 3px rgba(120,40,25,.45) }
-html[data-theme="gwalior"] .sk-guru{ opacity:.95 }
+html[data-theme="gwalior"] .sk-guru, html[data-theme="sage"] .sk-guru{ color:var(--head-ink); text-shadow:0 1px 3px rgba(120,40,25,.45) }
+html[data-theme="gwalior"] .sk-guru, html[data-theme="sage"] .sk-guru{ opacity:.95 }
 html[data-theme="gwalior"] .sk-editsw-l,
-html[data-theme="gwalior"] .sk-gear{ color:var(--head-ink) }
+html[data-theme="gwalior"] .sk-gear, html[data-theme="sage"] .sk-gear{ color:var(--head-ink) }
 
 /* ---------- THE TAB STRIP: CELLS, NOT PILLS ----------
    Full width under the band, equal cells, hairline separators, an icon over a small-caps
    label, and the chosen one white with an aqua bar across its top. */
-html[data-theme="gwalior"] .sk-tabs{
+html[data-theme="gwalior"] .sk-tabs, html[data-theme="sage"] .sk-tabs{
   flex:1 1 100%; order:9; margin-top:10px;
   display:flex; gap:0; background:rgba(255,248,244,.92);
   border-radius:10px 10px 0 0; overflow:hidden;
   border:1px solid rgba(255,248,244,.6); border-bottom:none;
 }
-html[data-theme="gwalior"] .sk-tab{
+html[data-theme="gwalior"] .sk-tab, html[data-theme="sage"] .sk-tab{
   flex:1 1 0; min-width:0; border:none; border-right:1px solid rgba(0,0,0,.09);
   background:transparent; color:#9A8378; border-radius:0;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
   padding:9px 4px 8px; min-height:56px; position:relative;
 }
-html[data-theme="gwalior"] .sk-tab:last-child{ border-right:none }
-html[data-theme="gwalior"] .sk-tab .ico{ font-size:18px; width:18px; height:18px }
-html[data-theme="gwalior"] .sk-tab-lb{
+html[data-theme="gwalior"] .sk-tab:last-child, html[data-theme="sage"] .sk-tab:last-child{ border-right:none }
+html[data-theme="gwalior"] .sk-tab .ico, html[data-theme="sage"] .sk-tab .ico{ font-size:18px; width:18px; height:18px }
+html[data-theme="gwalior"] .sk-tab-lb, html[data-theme="sage"] .sk-tab-lb{
   font-size:9.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
 }
-html[data-theme="gwalior"] .sk-tab.on{ background:#FFFDFA; color:var(--accent); font-weight:800 }
-html[data-theme="gwalior"] .sk-tab.on:before{
+html[data-theme="gwalior"] .sk-tab.on, html[data-theme="sage"] .sk-tab.on{ background:#FFFDFA; color:var(--accent); font-weight:800 }
+html[data-theme="gwalior"] .sk-tab.on:before, html[data-theme="sage"] .sk-tab.on:before{
   content:""; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gold);
 }
-html[data-theme="gwalior"] .sk-where{
+html[data-theme="gwalior"] .sk-where, html[data-theme="sage"] .sk-where{
   background:var(--bg2); color:var(--maroon); border-bottom:1px solid var(--line);
 }
-html[data-theme="gwalior"] .sk-foot{
+html[data-theme="gwalior"] .sk-foot, html[data-theme="sage"] .sk-foot{
   background:var(--maroon2); color:#FFF8F4; border-top:3px solid var(--gold);
 }
-html[data-theme="gwalior"] .sk-foot *{ color:inherit }
+html[data-theme="gwalior"] .sk-foot *, html[data-theme="sage"] .sk-foot *{ color:inherit }
 html[data-theme="gwalior"] .sk-rail,
-html[data-theme="gwalior"] .sk-rail-in{ background:var(--bg2) }
+html[data-theme="gwalior"] .sk-rail-in, html[data-theme="sage"] .sk-rail-in{ background:var(--bg2) }
 html[data-theme="gwalior"] .sk-sec-h,
-html[data-theme="gwalior"] .sk-sec-h.raag{ color:var(--maroon) }
-html[data-theme="gwalior"] .sk-item.on{
+html[data-theme="gwalior"] .sk-sec-h.raag, html[data-theme="sage"] .sk-sec-h.raag{ color:var(--maroon) }
+html[data-theme="gwalior"] .sk-item.on, html[data-theme="sage"] .sk-item.on{
   background:var(--accent-soft); border-color:var(--gold); color:var(--maroon2); font-weight:700;
 }
 html[data-theme="gwalior"] .sk-card,
-html[data-theme="gwalior"] .sk-lesson{ border-color:var(--line2) }
+html[data-theme="gwalior"] .sk-lesson, html[data-theme="sage"] .sk-lesson{ border-color:var(--line2) }
 
+
+/* ---------- SERENE SAGE & TERRACOTTA ----------
+   The same bandhani band and the same cells, in the other palette the owner chose: sage and
+   terracotta on a warm paper ground. Only the colours change - the structure is shared. */
+html[data-theme="sage"]{
+  --bg:#F6F1E7;
+  --bg2:#EFE7D8;
+  --panel:#FCFAF4;
+  --panel2:#F4EDDF;
+  --line:#E2D8C6; --line2:#CBBDA5;
+  --ink:#3A3129; --dim:#6F6558; --faint:#9C9082;
+  --lyric:#9E4A2A;
+  --maroon:#A8522F; --maroon2:#8A3E22;
+  --saffron:#A8522F;
+  --accent:#A8522F; --accent-soft:#F3E4D8;
+  --gold:#8FA98A;               /* sage */
+  --teal:#8FA98A;
+  --on-accent:#FFF9F2;
+  --glow1:rgba(193,102,63,.07); --glow2:rgba(143,169,138,.09);
+  --play-bg:#F4EDDF;
+  --head-bg:#8FA98A;            /* the sage band */
+  --head-ink:#2E3229;
+  --head-line:#C1663F;
+  --sage:#8FA98A;
+  --alt:#1D5F63;                /* the second swar group: deep teal */
+}
+/* on sage the band is light, so its dots and its words go dark instead of white */
+html[data-theme="sage"] .sk-head{
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255,250,242,.95) 0 2.3px, transparent 2.7px),
+    radial-gradient(circle at 50% 50%, rgba(193,102,63,.95) 0 1.5px, transparent 1.9px),
+    radial-gradient(circle at 50% 50%, rgba(255,250,242,.6) 0 2.3px, transparent 2.7px),
+    linear-gradient(180deg, rgba(58,49,41,.06) 0%, rgba(58,49,41,.02) 46%, rgba(58,49,41,.10) 100%);
+  border-bottom:3px solid var(--head-line);
+  box-shadow:0 10px 26px rgba(58,49,41,.16);
+}
+html[data-theme="sage"] .sk-head:after{
+  background-image:
+    linear-gradient(135deg, transparent 50%, rgba(255,250,242,.75) 50%),
+    linear-gradient(225deg, transparent 50%, rgba(255,250,242,.75) 50%);
+}
+html[data-theme="sage"] .sk-brand,
+html[data-theme="sage"] .sk-guru{ color:var(--head-ink); text-shadow:0 1px 2px rgba(255,250,242,.5) }
+html[data-theme="sage"] .sk-tab{ color:#5E6A55 }
+html[data-theme="sage"] .sk-tab.on{ background:#FCFAF4; color:var(--accent) }
+html[data-theme="sage"] .sk-tab.on:before{ background:var(--head-line) }
 /* a dark ground needs a dark video letterbox; a light one needs a soft one */
 html[data-theme="light"] .sk-video,
 html[data-theme="light"] .sk-iframe{ background:#efe6d8 }

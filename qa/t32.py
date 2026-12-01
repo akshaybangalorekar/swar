@@ -44,8 +44,8 @@ chk("every stop sign uses the icon set",
     'innerHTML = "\u25a0"' not in SRC,
     "a stop sign is drawn as a black square again")
 
-chk("the theme list is Gwalior, Light, Dark",
-    'var THEMES = ["gwalior", "light", "dark"];' in SRC,
+chk("the theme list is the two bandhani themes plus Light and Dark",
+    'var THEMES = ["gwalior", "sage", "light", "dark"];' in SRC,
     "the theme list changed")
 
 chk("Gwalior is the default theme",
@@ -53,7 +53,8 @@ chk("Gwalior is the default theme",
     "the default theme is not Gwalior")
 
 CSS = io.open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8").read()
-chk("the Gwalior palette exists in the stylesheet",
-    'html[data-theme="gwalior"]{' in CSS, "no gwalior block")
+chk("both bandhani palettes exist in the stylesheet",
+    'html[data-theme="gwalior"]' in CSS and 'html[data-theme="sage"]' in CSS,
+    "a theme block is missing")
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
