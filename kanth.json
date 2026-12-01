@@ -1,9 +1,21 @@
 {
- "at": 1795814422014,
+ "at": 1796091153537,
  "list": [
   {
    "id": "kn_mwzhgmsv",
    "name": "बोलतो मृदंग",
+   "taal": "तीन ताल",
+   "matras": 16,
+   "vibhag": [
+    4,
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "id": "kn_mx42a8a3",
+   "name": "Diwali Bandish",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
