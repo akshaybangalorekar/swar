@@ -63,7 +63,7 @@ def chk(name, ok, why=""):
 
 
 chk("the head has its own colour in the manuscript theme",
-    '--head-bg:#5A1F19' in CSS, "the head is still the page colour")
+    '--head-bg:#8C3B20' in CSS, "the head is still the page colour")
 chk("and the foot is closed with a brass rule",
     'html[data-theme="gwalior"] .sk-foot' in CSS, "the foot is unchanged")
 chk("the tabs are drawn on the band",

@@ -58,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.21.0";   // the two swar colours are far enough apart to read
+  var APP_VERSION = "8.22.0";   // the theme wears the fort: its colours, and its skyline
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

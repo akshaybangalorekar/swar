@@ -56,53 +56,68 @@ html[data-theme="light"]{
    A manuscript's colours, used across the app the way a palace uses them: a deep maroon band
    at the head and foot, brass for anything you can press, cream for the pages in between, and
    sandstone for the ground. The notation keeps its own three colours on top of that. */
+/* ---------- GWALIOR: THE COLOURS OF THE FORT ----------
+   Taken from the fort itself: terracotta walls, teal water channels, ochre domes, olive hills,
+   a dusty sky. The banner is the fort on its hill. */
 html[data-theme="gwalior"]{
-  --bg:#F4EBD8;                 /* sandstone ground */
-  --bg2:#EDE0C6;                /* a shade darker: rails, footer */
-  --panel:#FFFCF3;              /* cream pages */
-  --panel2:#F7EDD9;
-  --line:#DFCFAF; --line2:#C4AE88;
-  --ink:#2A211C; --dim:#6B5C4B; --faint:#95836C;
-  --lyric:#8C3A22;              /* burnt sienna: the words under the notes */
-  --maroon:#7B2D26; --maroon2:#5A1F19;
-  --saffron:#8A5A1E;            /* brass, dark enough to read on cream */
-  --accent:#8A5A1E; --accent-soft:#F3E4C6;
-  --gold:#B8873B;
+  --bg:#F6EDDC;                 /* warm cream */
+  --bg2:#EFE3CB;
+  --panel:#FDF8EC;
+  --panel2:#F4E9D3;
+  --line:#E0CDA9; --line2:#C3A87F;
+  --ink:#3A2418; --dim:#7A6250; --faint:#A08A72;
+  --lyric:#A34A1E;              /* terracotta: the words under the notes */
+  --maroon:#8C3B20; --maroon2:#6E2C16;
+  --saffron:#A9661F;            /* ochre, dark enough to read on cream */
+  --accent:#A9661F; --accent-soft:#F3E2C4;
+  --gold:#C8912F;               /* the domes */
   --on-accent:#FFF8EA;
-  --glow1:rgba(169,112,43,.06); --glow2:rgba(123,45,38,.07);
-  --play-bg:#F7EDD9;
-  /* THE BAND. The header and footer are the maroon of a bound manuscript, not more sand. */
-  --head-bg:#5A1F19;
+  --glow1:rgba(200,145,47,.07); --glow2:rgba(140,59,32,.08);
+  --play-bg:#F4E9D3;
+  --head-bg:#8C3B20;
   --head-ink:#FBF1DC;
-  --head-line:#8A4A34;
-  --sage:#6B7F5C;
-  --alt:#1F3F8F;                /* the second swar group: indigo-blue, not another brown */
+  --head-line:#C8912F;
+  --sage:#7A7A2E;               /* the hills */
+  --teal:#2FA39C;               /* the water channels: used on the chrome */
+  /* the second swar group stays INDIGO, not teal - teal beside brown was the combination the
+     owner said he could not tell apart */
+  --alt:#1F3F8F;
 }
-/* brass rules and a warmer shadow, so the band reads as part of the page */
+
+/* ---------- THE BANNER: GWALIOR FORT ----------
+   The fort drawn across the top of the window, with a scrim under the words so they stay
+   readable on any part of it. It is decoration, so it never takes the pointer. */
 html[data-theme="gwalior"] .sk-head{
-  box-shadow:0 3px 0 0 var(--gold), 0 10px 26px rgba(90,31,25,.28);
+  /* tall enough to show the fort, not just a strip of sky */
+  min-height:132px; align-content:center; row-gap:8px;
+  background-image:
+    linear-gradient(90deg, rgba(78,26,12,.72) 0%, rgba(78,26,12,.34) 40%, rgba(78,26,12,.14) 66%, rgba(78,26,12,.42) 100%),
+    linear-gradient(180deg, rgba(78,26,12,0) 62%, rgba(78,26,12,.55) 100%),
+    url("fort.svg");
+  background-size:cover, cover, 100% auto;
+  background-position:center, center, center 74%;
+  background-repeat:no-repeat, no-repeat, no-repeat;
+  box-shadow:0 3px 0 0 var(--gold), 0 12px 28px rgba(78,26,12,.30);
 }
 html[data-theme="gwalior"] .sk-brand,
-html[data-theme="gwalior"] .sk-guru{ color:var(--head-ink) }
-html[data-theme="gwalior"] .sk-guru{ opacity:.82 }
-/* the tabs sit ON the band: cream pills, brass when chosen */
+html[data-theme="gwalior"] .sk-guru{ color:var(--head-ink); text-shadow:0 1px 3px rgba(60,20,8,.55) }
+html[data-theme="gwalior"] .sk-guru{ opacity:.92 }
 html[data-theme="gwalior"] .sk-tab{
-  background:rgba(255,252,243,.10); color:#FBF1DC; border-color:rgba(251,241,220,.35);
+  background:rgba(253,248,236,.16); color:#FDF6E7; border-color:rgba(253,246,231,.42);
+  backdrop-filter:blur(2px);
 }
 html[data-theme="gwalior"] .sk-tab.on{
-  background:var(--gold); color:#2A211C; border-color:var(--gold); font-weight:800;
+  background:var(--gold); color:#3A2418; border-color:var(--gold); font-weight:800;
 }
 html[data-theme="gwalior"] .sk-editsw-l,
 html[data-theme="gwalior"] .sk-gear{ color:var(--head-ink) }
 html[data-theme="gwalior"] .sk-where{
   background:var(--bg2); color:var(--maroon); border-bottom:1px solid var(--line);
 }
-/* the foot closes the book */
 html[data-theme="gwalior"] .sk-foot{
   background:var(--maroon2); color:#FBF1DC; border-top:3px solid var(--gold);
 }
 html[data-theme="gwalior"] .sk-foot *{ color:inherit }
-/* the rail is parchment, with a brass edge and maroon headings */
 html[data-theme="gwalior"] .sk-rail,
 html[data-theme="gwalior"] .sk-rail-in{ background:var(--bg2) }
 html[data-theme="gwalior"] .sk-sec-h,
@@ -110,12 +125,12 @@ html[data-theme="gwalior"] .sk-sec-h.raag{ color:var(--maroon) }
 html[data-theme="gwalior"] .sk-item.on{
   background:var(--accent-soft); border-color:var(--gold); color:var(--maroon2); font-weight:700;
 }
-/* cards get a brass hairline, so a page looks printed rather than blank */
 html[data-theme="gwalior"] .sk-card,
 html[data-theme="gwalior"] .sk-lesson{ border-color:var(--line2) }
-html[data-theme="gwalior"] .sk-video,
-html[data-theme="gwalior"] .sk-iframe{ background:#efe2c9 }
-html[data-theme="gwalior"] .sk-editbtn.on{ color:var(--on-accent) }
+/* on a phone the head already wraps to two or three rows; keep the fort visible, not tall */
+@media(max-width:900px){
+  html[data-theme="gwalior"] .sk-head{ min-height:96px; background-position:center, center, center 70% }
+}
 
 /* a dark ground needs a dark video letterbox; a light one needs a soft one */
 html[data-theme="light"] .sk-video,
