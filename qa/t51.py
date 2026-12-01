@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The Gwalior theme wears the fort: its colours and its skyline.
+"""The Coral & Aqua theme: a bandhani banner and a tab strip of cells.
 
-The owner sent a picture of Gwalior fort - terracotta walls, teal water channels, ochre domes,
-olive hills, a dusty sky - and asked for the theme in those colours with the fort drawn across
-the top.
+The owner chose palette 5 from the samples and the tab design from his reference - flat cells,
+hairline separators, an icon over a small-caps label, the chosen one carrying a bar across its
+top. The fort banner is gone.
 """
 import io
 import os
-import xml.etree.ElementTree as ET
 
 import lib
 
@@ -34,51 +33,58 @@ def chk(name, ok, why=""):
         print("  FAIL  " + name + ("  -> " + why if why else "")); F += 1
 
 
-print("=== 74. THE THEME WEARS THE FORT ===")
-
-# the drawing itself
-svg = os.path.join(ROOT, "assets", "fort.svg")
-chk("the fort is drawn as a file", os.path.exists(svg), "assets/fort.svg is missing")
-if os.path.exists(svg):
-    try:
-        ET.parse(svg); ok = True; why = ""
-    except Exception as e:
-        ok = False; why = str(e)
-    chk("and it is well-formed", ok, why)
-    body = io.open(svg, encoding="utf-8").read()
-    chk("it has the wall, the domes and the water band",
-        body.count("<path") > 5 and "dome" in body and "2FA39C" in body,
-        "the drawing is missing one of its parts")
-    chk("it is decoration, so it is labelled for a screen reader",
-        'aria-label' in body, "no accessible name")
+print("=== 74. THE BANDHANI THEME ===")
 
 BODY = """
   var head = document.querySelector('.sk-head');
   var cs = getComputedStyle(head);
-  var bg = cs.backgroundImage || '';
-  chk('the head is wearing the fort', function () {
-    return /fort\\.svg/.test(bg) ? true : ('the head background is: ' + bg.slice(0, 90)); });
+  chk('the band is coral', function () {
+    var c = cs.backgroundColor;
+    return /rgb\\(224, 101, 78\\)/.test(c) ? true : ('the band is ' + c); });
 
-  chk('and it is tall enough to show it', function () {
-    var h = head.getBoundingClientRect().height;
-    return h >= 80 ? true : ('the head is only ' + Math.round(h) + 'px tall'); });
+  chk('and it is tie-dyed, not a flat colour', function () {
+    var bg = cs.backgroundImage || '';
+    return (bg.match(/radial-gradient/g) || []).length >= 2
+      ? true : ('the band has ' + (bg.match(/gradient/g) || []).length + ' gradients'); });
 
-  chk('the words on it are light, not dark', function () {
-    var b = document.querySelector('.sk-brand');
-    var m = /rgb\\((\\d+), (\\d+), (\\d+)\\)/.exec(getComputedStyle(b).color) || [];
-    return (m[1] > 200 && m[2] > 200) ? true : ('the title is ' + getComputedStyle(b).color); });
+  chk('the fort is gone', function () {
+    return /fort\\.svg/.test(cs.backgroundImage || '') ? 'the fort is still up there' : true; });
 
-  chk('the page under it is the warm cream of the picture', function () {
-    var c = getComputedStyle(document.body).backgroundColor;
-    return /rgb\\(246, 237, 220\\)/.test(c) ? true : ('the page is ' + c); });
+  var tabs = document.querySelectorAll('.sk-tab');
+  chk('there are six tabs', function () { return tabs.length === 6 ? true : (tabs.length + ' tabs'); });
+
+  chk('each tab carries an icon and a label', function () {
+    var bad = [].slice.call(tabs).filter(function (t) {
+      return !t.querySelector('svg') || !t.querySelector('.sk-tab-lb'); });
+    return bad.length === 0 ? true : (bad.length + ' tabs are missing one'); });
+
+  chk('the tabs are cells, not pills', function () {
+    var r = getComputedStyle(tabs[0]).borderRadius;
+    return (/^0px/.test(r) || r === '0px') ? true : ('the first tab is rounded: ' + r); });
+
+  chk('the chosen tab carries a bar across its top', function () {
+    var on = document.querySelector('.sk-tab.on');
+    if (!on) return 'no chosen tab';
+    var b = getComputedStyle(on, '::before');
+    return (parseFloat(b.height) >= 2) ? true : ('the bar is ' + b.height); });
+
+  chk('and the six icons are not all the same one', function () {
+    var seen = {};
+    [].slice.call(tabs).forEach(function (t) {
+      var s = t.querySelector('svg'); if (s) seen[s.innerHTML.slice(0, 30)] = 1; });
+    var n = Object.keys(seen).length;
+    return n >= 5 ? true : (n + ' distinct icons'); });
 """
 
 out(lib.run(BODY, group="Alankar", lesson="alkomal", sect="", edit=False, marks={}, width=1100, height=700))
 
 CSS = io.open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8").read()
-chk("the palette is taken from the fort", all(x in CSS for x in ["#8C3B20", "#C8912F", "#2FA39C", "#7A7A2E"]),
-    "one of the fort's colours is missing")
-chk("the notes keep indigo, not the teal that was hard to read",
-    '--alt:#1F3F8F' in CSS, "the swars went back to teal")
+chk("the palette is the coral and aqua one",
+    all(x in CSS for x in ["#E0654E", "#2E8C93", "#FBF3EC", "#2B2320"]),
+    "one of the chosen colours is missing")
+chk("the fort drawing is gone from the app",
+    not os.path.exists(os.path.join(ROOT, "assets", "fort.svg")), "assets/fort.svg is still there")
+chk("the notes keep aqua for the second group",
+    '--alt:#17727A' in CSS, "the second swar group is not aqua")
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

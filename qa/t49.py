@@ -63,10 +63,10 @@ def chk(name, ok, why=""):
 
 
 chk("the head has its own colour in the manuscript theme",
-    '--head-bg:#8C3B20' in CSS, "the head is still the page colour")
+    '--head-bg:#E0654E' in CSS, "the head is still the page colour")
 chk("and the foot is closed with a brass rule",
     'html[data-theme="gwalior"] .sk-foot' in CSS, "the foot is unchanged")
-chk("the tabs are drawn on the band",
-    'html[data-theme="gwalior"] .sk-tab.on' in CSS, "the tabs are unchanged")
+chk("the tabs are drawn as cells on the band",
+    'html[data-theme="gwalior"] .sk-tab.on:before' in CSS, "the tabs are unchanged")
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

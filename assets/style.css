@@ -56,66 +56,94 @@ html[data-theme="light"]{
    A manuscript's colours, used across the app the way a palace uses them: a deep maroon band
    at the head and foot, brass for anything you can press, cream for the pages in between, and
    sandstone for the ground. The notation keeps its own three colours on top of that. */
-/* ---------- GWALIOR: THE COLOURS OF THE FORT ----------
-   Taken from the fort itself: terracotta walls, teal water channels, ochre domes, olive hills,
-   a dusty sky. The banner is the fort on its hill. */
+/* ---------- CORAL & AQUA: THE BANDHANI THEME ----------
+   Coral ground, aqua dots, cream pages. The banner is a tie-dye field - rings and dots in
+   staggered rows, the way a bandhani cloth is knotted - with a block-print border along its
+   foot. The tabs are cells, not pills. */
 html[data-theme="gwalior"]{
-  --bg:#F6EDDC;                 /* warm cream */
-  --bg2:#EFE3CB;
-  --panel:#FDF8EC;
-  --panel2:#F4E9D3;
-  --line:#E0CDA9; --line2:#C3A87F;
-  --ink:#3A2418; --dim:#7A6250; --faint:#A08A72;
-  --lyric:#A34A1E;              /* terracotta: the words under the notes */
-  --maroon:#8C3B20; --maroon2:#6E2C16;
-  --saffron:#A9661F;            /* ochre, dark enough to read on cream */
-  --accent:#A9661F; --accent-soft:#F3E2C4;
-  --gold:#C8912F;               /* the domes */
-  --on-accent:#FFF8EA;
-  --glow1:rgba(200,145,47,.07); --glow2:rgba(140,59,32,.08);
-  --play-bg:#F4E9D3;
-  --head-bg:#8C3B20;
-  --head-ink:#FBF1DC;
-  --head-line:#C8912F;
-  --sage:#7A7A2E;               /* the hills */
-  --teal:#2FA39C;               /* the water channels: used on the chrome */
-  /* the second swar group stays INDIGO, not teal - teal beside brown was the combination the
-     owner said he could not tell apart */
-  --alt:#1F3F8F;
+  --bg:#FBF3EC;                 /* the cream of the cloth */
+  --bg2:#F5E9E0;
+  --panel:#FFFDFA;
+  --panel2:#FAEFE7;
+  --line:#EBD9CC; --line2:#DCC2B2;
+  --ink:#2B2320; --dim:#7C6559; --faint:#A58D80;
+  --lyric:#B8452E;              /* the words under the notes: deep coral */
+  --maroon:#C9503C; --maroon2:#A63A29;
+  --saffron:#C9503C;            /* coral, dark enough to read on cream */
+  --accent:#C9503C; --accent-soft:#FBE4DC;
+  --gold:#2E8C93;               /* aqua */
+  --teal:#2E8C93;
+  --on-accent:#FFF8F4;
+  --glow1:rgba(224,101,78,.07); --glow2:rgba(46,140,147,.08);
+  --play-bg:#FAEFE7;
+  --head-bg:#E0654E;            /* the coral band */
+  --head-ink:#FFF8F4;
+  --head-line:#2E8C93;
+  --sage:#7E9A6A;
+  --alt:#17727A;                /* the second swar group: aqua, far from the ink */
 }
 
-/* ---------- THE BANNER: GWALIOR FORT ----------
-   The fort drawn across the top of the window, with a scrim under the words so they stay
-   readable on any part of it. It is decoration, so it never takes the pointer. */
+/* ---------- THE BANDHANI BANNER ----------
+   Rings and dots in staggered rows over the coral, a block-print border of triangles along the
+   foot, and a hairline of aqua at the top. */
 html[data-theme="gwalior"] .sk-head{
-  /* tall enough to show the fort, not just a strip of sky */
-  min-height:132px; align-content:center; row-gap:8px;
+  position:sticky;
+  background-color:var(--head-bg);
   background-image:
-    linear-gradient(90deg, rgba(78,26,12,.72) 0%, rgba(78,26,12,.34) 40%, rgba(78,26,12,.14) 66%, rgba(78,26,12,.42) 100%),
-    linear-gradient(180deg, rgba(78,26,12,0) 62%, rgba(78,26,12,.55) 100%),
-    url("fort.svg");
-  background-size:cover, cover, 100% auto;
-  background-position:center, center, center 74%;
-  background-repeat:no-repeat, no-repeat, no-repeat;
-  box-shadow:0 3px 0 0 var(--gold), 0 12px 28px rgba(78,26,12,.30);
+    radial-gradient(circle at 50% 50%, rgba(255,248,244,.92) 0 2.3px, transparent 2.7px),
+    radial-gradient(circle at 50% 50%, rgba(46,140,147,.95) 0 1.5px, transparent 1.9px),
+    radial-gradient(circle at 50% 50%, rgba(255,248,244,.55) 0 2.3px, transparent 2.7px),
+    linear-gradient(180deg, rgba(0,0,0,.10), rgba(0,0,0,.22));
+  background-size:26px 26px, 26px 26px, 26px 26px, 100% 100%;
+  background-position:0 0, 13px 13px, 13px 26px, 0 0;
+  border-bottom:3px solid var(--gold);
+  box-shadow:0 10px 26px rgba(150,60,40,.22);
+  padding-bottom:0;
+}
+/* the block-print foot: a row of triangles sitting on the band's lower edge */
+html[data-theme="gwalior"] .sk-head:after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:14px; pointer-events:none;
+  background-image:
+    linear-gradient(135deg, transparent 50%, rgba(255,248,244,.55) 50%),
+    linear-gradient(225deg, transparent 50%, rgba(255,248,244,.55) 50%);
+  background-size:14px 14px; background-position:0 2px; background-repeat:repeat-x;
 }
 html[data-theme="gwalior"] .sk-brand,
-html[data-theme="gwalior"] .sk-guru{ color:var(--head-ink); text-shadow:0 1px 3px rgba(60,20,8,.55) }
-html[data-theme="gwalior"] .sk-guru{ opacity:.92 }
-html[data-theme="gwalior"] .sk-tab{
-  background:rgba(253,248,236,.16); color:#FDF6E7; border-color:rgba(253,246,231,.42);
-  backdrop-filter:blur(2px);
-}
-html[data-theme="gwalior"] .sk-tab.on{
-  background:var(--gold); color:#3A2418; border-color:var(--gold); font-weight:800;
-}
+html[data-theme="gwalior"] .sk-guru{ color:var(--head-ink); text-shadow:0 1px 3px rgba(120,40,25,.45) }
+html[data-theme="gwalior"] .sk-guru{ opacity:.95 }
 html[data-theme="gwalior"] .sk-editsw-l,
 html[data-theme="gwalior"] .sk-gear{ color:var(--head-ink) }
+
+/* ---------- THE TAB STRIP: CELLS, NOT PILLS ----------
+   Full width under the band, equal cells, hairline separators, an icon over a small-caps
+   label, and the chosen one white with an aqua bar across its top. */
+html[data-theme="gwalior"] .sk-tabs{
+  flex:1 1 100%; order:9; margin-top:10px;
+  display:flex; gap:0; background:rgba(255,248,244,.92);
+  border-radius:10px 10px 0 0; overflow:hidden;
+  border:1px solid rgba(255,248,244,.6); border-bottom:none;
+}
+html[data-theme="gwalior"] .sk-tab{
+  flex:1 1 0; min-width:0; border:none; border-right:1px solid rgba(0,0,0,.09);
+  background:transparent; color:#9A8378; border-radius:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  padding:9px 4px 8px; min-height:56px; position:relative;
+}
+html[data-theme="gwalior"] .sk-tab:last-child{ border-right:none }
+html[data-theme="gwalior"] .sk-tab .ico{ font-size:18px; width:18px; height:18px }
+html[data-theme="gwalior"] .sk-tab-lb{
+  font-size:9.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+}
+html[data-theme="gwalior"] .sk-tab.on{ background:#FFFDFA; color:var(--accent); font-weight:800 }
+html[data-theme="gwalior"] .sk-tab.on:before{
+  content:""; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gold);
+}
 html[data-theme="gwalior"] .sk-where{
   background:var(--bg2); color:var(--maroon); border-bottom:1px solid var(--line);
 }
 html[data-theme="gwalior"] .sk-foot{
-  background:var(--maroon2); color:#FBF1DC; border-top:3px solid var(--gold);
+  background:var(--maroon2); color:#FFF8F4; border-top:3px solid var(--gold);
 }
 html[data-theme="gwalior"] .sk-foot *{ color:inherit }
 html[data-theme="gwalior"] .sk-rail,
@@ -127,10 +155,6 @@ html[data-theme="gwalior"] .sk-item.on{
 }
 html[data-theme="gwalior"] .sk-card,
 html[data-theme="gwalior"] .sk-lesson{ border-color:var(--line2) }
-/* on a phone the head already wraps to two or three rows; keep the fort visible, not tall */
-@media(max-width:900px){
-  html[data-theme="gwalior"] .sk-head{ min-height:96px; background-position:center, center, center 70% }
-}
 
 /* a dark ground needs a dark video letterbox; a light one needs a soft one */
 html[data-theme="light"] .sk-video,

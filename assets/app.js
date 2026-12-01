@@ -59,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.23.0";   // a video tab shows the video, its own cross puts it away
+  var APP_VERSION = "8.24.0";   // Coral & Aqua: a bandhani band and a tab strip of cells
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2195,8 +2195,14 @@ var UPLOAD_SEQ = 0;
   }
   function renderTabs() {
     var el = $("#tabs");
-    el.innerHTML = TABS.map(function (g) {
-      return '<button class="sk-tab' + (g === state.group ? " on" : "") + '" data-g="' + g + '">' + groupLabel(g) + "</button>";
+    /* A TAB IS A CELL: an icon over a small-caps label, side by side with its neighbours and
+       separated by a hairline - the strip reads as one piece of furniture, not six pills.
+       The icons are chosen BY POSITION: the six tabs are a fixed order, and matching Devanagari
+       strings across two files is a way to get the wrong icon without noticing. */
+    var TAB_ICON = ["home", "grid", "clock", "music", "audio", "video"];
+    el.innerHTML = TABS.map(function (g, gi) {
+      return '<button class="sk-tab' + (g === state.group ? " on" : "") + '" data-g="' + g + '">' +
+        ico(TAB_ICON[gi] || "music") + '<span class="sk-tab-lb">' + groupLabel(g) + "</span></button>";
     }).join("");
     try { renderWhere(); } catch (e) {}
     Array.prototype.forEach.call(el.children, function (b) {
@@ -2205,7 +2211,7 @@ var UPLOAD_SEQ = 0;
         localStorage.setItem("sk_group", state.group);
         renderTabs();
         renderList();
-        if (state.group === "मंच") { renderManchStage(); return; }
+        if (state.group === "\u092e\u0902\u091a") { renderManchStage(); return; }
         if (state.group === DAILY) { renderDailyStage(); return; }
         if (state.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
           var songs0 = kanthList();
@@ -3553,6 +3559,10 @@ var UPLOAD_SEQ = 0;
             '<path d="M19.5 4.2v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     sun:    '<circle cx="12" cy="12" r="3.7" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
             '<path d="M12 3.2v1.9M12 18.9v1.9M3.2 12h1.9M18.9 12h1.9M5.9 5.9l1.3 1.3M16.8 16.8l1.3 1.3M18.1 5.9l-1.3 1.3M7.2 16.8l-1.3 1.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    home:   '<path d="M4 11.2 12 4.4l8 6.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="M6.2 10.2V19.4h11.6v-9.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    grid:   '<rect x="4.4" y="4.4" width="15.2" height="15.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/>' +
+            '<path d="M4.4 9.6h15.2M9.6 4.4v15.2" stroke="currentColor" stroke-width="1.7"/>',
     clock:  '<circle cx="12" cy="12" r="7.8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
             '<path d="M12 7.4V12l3.1 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
     pen:    '<path d="M4.5 19.5h3.6L19.6 8a2.15 2.15 0 0 0-3-3L5 16.5v3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +

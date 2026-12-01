@@ -27,11 +27,16 @@ BODY = """
       ? true : ('the page is ' + document.body.scrollWidth + ' wide in a ' + window.innerWidth + ' screen'); });
 
   var tabs = document.querySelector('.sk-tabs');
-  chk('the tab bar reaches every tab', function () {
+  chk('every tab is reachable on a phone', function () {
     if (!tabs) return 'no tab bar';
     var cs = getComputedStyle(tabs);
-    var scrolls = cs.overflowX === 'auto' || cs.overflowX === 'scroll';
-    return scrolls ? true : ('the tab bar clips instead of scrolling (' + cs.overflowX + ')'); });
+    /* either the strip scrolls to reach them, or it fits them all - what must not happen is a
+       tab cut off with no way to get to it */
+    if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return true;
+    var last = tabs.lastElementChild;
+    if (!last) return 'no tabs';
+    var r = last.getBoundingClientRect();
+    return r.right <= window.innerWidth + 1 ? true : ('the last tab ends at ' + Math.round(r.right)); });
 
   var run = document.querySelector('.sk-run');
   chk('the notation lane scrolls sideways', function () {
