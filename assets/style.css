@@ -2264,3 +2264,38 @@ body::before, body::after { background: none !important; }
   border:1px dashed var(--line2); border-radius:12px; color:var(--dim); background:var(--panel2);
   font-size:14px;
 }
+
+/* ---------- the rules card ----------
+   Shut by default, at the top of the page, above the notation and never inside it. */
+.rules{
+  margin:0 0 14px; border:1px solid var(--line2); border-radius:12px;
+  background:var(--panel); overflow:hidden;
+}
+.rules-sum{
+  display:flex; align-items:center; gap:9px; cursor:pointer; list-style:none;
+  padding:12px 15px; font-weight:800; color:var(--maroon); font-size:14.5px;
+  background:var(--accent-soft); border-bottom:1px solid transparent;
+}
+.rules-sum::-webkit-details-marker{ display:none }
+.rules[open] .rules-sum{ border-bottom-color:var(--line2) }
+.rules-sum .ico{ font-size:16px; width:16px; height:16px; color:var(--gold) }
+.rules-t{ flex:1 1 auto }
+.rules-hint{ font-size:11px; font-weight:600; color:var(--dim); letter-spacing:.04em }
+.rules[open] .rules-hint{ display:none }
+.rules-in{ padding:13px 16px 16px; color:var(--ink); font-size:14px; line-height:1.62 }
+.rules-lead{ margin:0 0 12px; color:var(--dim) }
+.rules-h3{
+  margin:14px 0 6px; font-size:11.5px; font-weight:800; letter-spacing:.10em;
+  text-transform:uppercase; color:var(--saffron);
+}
+.rules-h3:first-of-type{ margin-top:4px }
+.rules-list{ margin:0; padding-left:20px }
+.rules-list li{ margin:0 0 5px }
+.rules-tab{ width:100%; border-collapse:collapse; margin:6px 0 2px; font-size:13.5px }
+.rules-tab th{
+  text-align:left; padding:6px 8px; border-bottom:1px solid var(--line2);
+  font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--dim);
+}
+.rules-tab td{ padding:6px 8px; border-bottom:1px solid var(--line) }
+.rules-tab tr:last-child td{ border-bottom:none }
+@media(max-width:520px){ .rules-in{ font-size:13.5px; padding:12px 13px 14px } }

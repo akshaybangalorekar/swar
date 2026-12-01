@@ -59,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.25.0";   // a second theme: Sage & Terracotta
+  var APP_VERSION = "8.26.0";   // the rules, on the pages they belong to
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3638,6 +3638,143 @@ var UPLOAD_SEQ = 0;
     el.className = "mm-state" + (state.uploadNote.cls ? " " + state.uploadNote.cls : "");
   }
 
+  /* ---------- THE RULES, ON THE PAGE THEY BELONG TO ----------
+     From the two rulebooks: what taal is, how laykari changes speed inside it, and how a tana
+     is built to land on sam. Simple English, in a card that stays shut until it is wanted, at
+     the top of the page. IT ONLY SITS ABOVE THE NOTATION - not one character of a line is
+     touched, and a test compares the notation with and without it. */
+  var RULES = {
+    taal: {
+      t: "Taal \u2014 the rules",
+      lead: "A taal is a circle of beats that keeps repeating. You do not follow it; you live inside it. Every time you reach the first beat again, one full turn is done.",
+      rules: [
+        "The number of beats never changes. Teen taal is always 16, Dadra always 6.",
+        "The beats come in groups. Teen taal is 4 + 4 + 4 + 4; Dadra is 3 + 3.",
+        "Sam is beat 1 and it is the most important beat. Everything you sing is trying to arrive there.",
+        "Clap on tali, wave on khali. The wave matters as much as the clap \u2014 it is where the cycle is empty.",
+        "Learn the theka by saying it out loud, not by reading it.",
+        "The speed stays the same inside one section. If it changes, the tabla changes it, not you.",
+        "Count the whole cycle, then start again \u2014 1 to 16, then 1.",
+        "You come back to the bandish after every trip: first line, explore, come home to the first line."
+      ],
+      how: [
+        "Say the theka out loud for two minutes, clapping on 1, 5, 13 and waving on 9.",
+        "Count 1 to 16 out loud while clapping and waving, until the hand knows before the mouth.",
+        "Sing one long note on Sa and just count. No tune, no words.",
+        "Sing the mukhda and land it on sam, twenty times, until sam feels like gravity.",
+        "Only now add the tabla or lehra. If you lose it, stop, find sam, start again."
+      ],
+      wrong: [
+        "Counting only to 4 and hoping the rest looks after itself.",
+        "Clapping on khali because it feels more natural.",
+        "Speeding up when you get excited \u2014 the tabla will not follow you."
+      ]
+    },
+    laikari: {
+      t: "Laykari \u2014 the rules",
+      lead: "Laykari is playing with speed inside the same taal. Same words, same tune, same 16 beats \u2014 you fit more or fewer of them into each beat. It is not singing faster; it is putting more into the same box.",
+      rules: [
+        "Same words. If the words change it is not laykari, it is something else.",
+        "Start and finish together: you leave sam with the tabla and you come back to sam with it.",
+        "Whole cycles only. No half turns, no stopping in the middle of the wheel.",
+        "Change speed at the cycle boundary \u2014 on sam, not in the middle of a phrase.",
+        "The tabla keeps the original speed. You sing in multiples over it; you do not replace it.",
+        "Say every word clearly. Dugun is not permission to mumble.",
+        "Go in order: barabar, then dugun, back to barabar. Only then tigun.",
+        "Ten clean turns before you go faster. One clean turn is luck; ten is skill."
+      ],
+      how: [
+        "Pick one short line of the bandish, not the whole thing.",
+        "Sing it in barabar for four full turns, counting out loud.",
+        "On the next sam switch to dugun \u2014 two syllables per beat, same words.",
+        "After four turns of dugun, come back to barabar on sam.",
+        "Record it and listen for one thing only: did the change happen on sam?",
+        "If it wobbled, do it again at a slower tabla speed, never faster.",
+        "A trick that helps: say the words twice as fast over the theka first, then sing them."
+      ],
+      wrong: [
+        "Changing gear in the middle of a phrase instead of on sam.",
+        "Making the words unclear to keep up.",
+        "Asking the tabla to go faster so it feels easier."
+      ],
+      table: [["Barabar", "1", "16"], ["Dugun", "2", "32"], ["Tigun", "3", "48"], ["Chaugun", "4", "64"]],
+      tableHead: ["Name", "Things per beat", "In a 16-beat cycle"]
+    },
+    tana: {
+      t: "Tana \u2014 the rules",
+      lead: "A tana is a fast run of notes \u2014 usually sargam or aakar \u2014 built to arrive exactly on sam. The notes are the easy part. The arrival is the tana.",
+      rules: [
+        "Design it backwards: decide where you land (sam), count your syllables, then work out which beat to start on.",
+        "One unit, repeated. Four syllables per beat or two per beat \u2014 keep it for the whole tana.",
+        "Stay inside the raag. A fast tana still obeys the same notes, the same movement, the same pakad.",
+        "Start on a clean beat \u2014 1, 3, 5, 9 or 13. Not in the middle of a beat.",
+        "Pass through khali; do not land on it. Beat 9 is a corridor, not a room.",
+        "Land on sam, then stop. Hold the note, breathe, then go back to the bandish.",
+        "One breath, one tana. If it does not fit in a breath it is too long.",
+        "Know its shape: sapaat (straight), vakra (zig-zag), halak (spaced out). Say which one you are practising."
+      ],
+      how: [
+        "Say it, do not sing it: speak the syllables in rhythm over the theka first.",
+        "Start on 1 and land on 16 \u2014 one tana, then stop. Do not chain five together yet.",
+        "Check the last note. It must arrive on 16, not 15, not 17.",
+        "Now sing it with the same rhythm, aakar first (easier), then sargam.",
+        "Then add the mukhda after it: tana, land on sam, and straight into the first line.",
+        "Only then increase speed \u2014 and only after ten clean arrivals."
+      ],
+      wrong: [
+        "Starting on 1 but drifting by beat 9, so the ending lands on 15.",
+        "Getting faster in the middle instead of keeping one steady unit.",
+        "Landing correctly but forgetting to return to the bandish.",
+        "Using notes that are not in the raag because they were easier to sing fast."
+      ],
+      count: [
+        "Four syllables per beat for four beats = 16. Start on 1, finish on 16, and sam arrives next.",
+        "Four syllables per beat for two beats = 8. Start on 9, finish on 16, and sam arrives next.",
+        "Three per beat is harder: 3 \u00d7 5 = 15, so one beat needs an extra \u2014 3 + 3 + 3 + 3 + 4.",
+        "For a beginner: four syllables \u00d7 four beats, starting on beat 1. That always lands."
+      ]
+    }
+  };
+
+  function rulesHTML(kind) {
+    var r = RULES[kind];
+    if (!r) return "";
+    var h = '<details class="rules" data-rules="' + kind + '">' +
+      '<summary class="rules-sum">' + ico("grid") + '<span class="rules-t">' + esc(r.t) + '</span>' +
+      '<span class="rules-hint">tap to open</span></summary>' +
+      '<div class="rules-in">' +
+      '<p class="rules-lead">' + esc(r.lead) + '</p>' +
+      '<div class="rules-h3">The rules</div><ol class="rules-list">' +
+      r.rules.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>";
+    if (r.count) {
+      h += '<div class="rules-h3">The counting trick</div><ul class="rules-list">' +
+        r.count.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    }
+    if (r.table) {
+      h += '<div class="rules-h3">' + esc(r.tableHead[0] === "Name" ? "The four you need first" : "") + '</div>' +
+        '<table class="rules-tab"><tr>' + r.tableHead.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr>" +
+        r.table.map(function (row) {
+          return "<tr>" + row.map(function (c) { return "<td>" + esc(c) + "</td>"; }).join("") + "</tr>";
+        }).join("") + "</table>";
+    }
+    h += '<div class="rules-h3">How to practise it</div><ol class="rules-list">' +
+      r.how.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" +
+      '<div class="rules-h3">Common mistakes</div><ul class="rules-list">' +
+      r.wrong.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
+      '</div></details>';
+    return h;
+  }
+  /* which page gets which card */
+  function rulesKindFor(l) {
+    if (!l) return "";
+    if (l.group === "Taal") return "taal";
+    if (l.group === "Raag") {
+      if (state.raagSect === "tana") return "tana";
+      if (state.raagSect === "laikari") return "laikari";
+    }
+    return "";
+  }
+
   function renderStage(l) {
   try { renderWhere(); } catch (e) {}
     /* A re-render replaces the whole stage, which builds a new <audio> - and a new element
@@ -3777,7 +3914,7 @@ var UPLOAD_SEQ = 0;
     // controls: audio lessons only, and never on Alankar (just the per-line buttons there)
     /* controls: audio lessons only, and never on Alankar (just the per-line buttons there) */
     var bareLesson = l.group === "Alankar";
-    s.innerHTML = html;
+    s.innerHTML = rulesHTML(rulesKindFor(l)) + html;
     /* the page was just rebuilt; put the last upload message back where it belongs */
     try { restoreUploadNote(); } catch (e) {}
 
