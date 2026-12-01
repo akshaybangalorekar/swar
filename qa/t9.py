@@ -79,8 +79,9 @@ BODY_CLIP = """
   var b = $('.ln-btn.playb'); if (b) b.click();
   chk('the clip element is created and pointed at the clip', function () {
     var c = document.querySelector('#auClip');
-    return (c && c.getAttribute('src') === 'audio/clips/aA1/0.mp3') ? true
-         : (c ? c.getAttribute('src') : 'no #auClip element'); });
+    /* the copy carries its span on the URL now, so a re-cut copy is not served from cache */
+    var src = c ? (c.getAttribute('src') || '') : '';
+    return (src.indexOf('audio/clips/aA1/0.mp3') === 0) ? true : (src || 'no #auClip element'); });
   chk('the clip is what was played', function () {
     return window.__PLAYED.indexOf('auClip') >= 0 ? true : JSON.stringify(window.__PLAYED); });
   chk('the big recording was not seeked', function () {

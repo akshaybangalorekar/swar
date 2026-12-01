@@ -91,7 +91,7 @@ BODY = lib.MOCKGIT + """
       var puts = clipPuts();
       if (!puts.length) return 'no clip PUT was sent';
       var path = decodeURIComponent(puts[0].url.split('/contents/')[1]);
-      return /\\/\\d+_\\d+\\.mp3$/.test(path) ? true : ('filed as: ' + path); });
+      return /\\/\\d+_\\d+\\.mp3(\\?|$)/.test(path) ? true : ('filed as: ' + path); });
 
     /* 5. playing that row plays its copy.
        expandAll TOGGLES: the groups are already open in view mode, so calling it here
@@ -105,7 +105,7 @@ BODY = lib.MOCKGIT + """
     chk('playing the row plays its own copy', function () {
       var c = q('#auClip');
       if (!c) return 'no clip element';
-      return /\\/\\d+_\\d+\\.mp3$/.test(c.getAttribute('src') || '') ? true : ('playing: ' + c.getAttribute('src')); });
+      return /\\/\\d+_\\d+\\.mp3(\\?|$)/.test(c.getAttribute('src') || '') ? true : ('playing: ' + c.getAttribute('src')); });
 
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();

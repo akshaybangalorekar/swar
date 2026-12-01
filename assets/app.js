@@ -57,7 +57,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.13.0";   // an offset can be overwritten, on a video page too
+  var APP_VERSION = "8.14.0";   // an overwritten offset plays the NEW copy, not the cached one
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8130,8 +8130,28 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       el.textContent = fmtTime(now) + (len != null ? " \u2013 " + fmtTime(len) : "");
     } catch (e) {}
   }
+  /* A RE-CUT COPY KEEPS ITS PATH, so the browser serves the copy it already has - the OLD
+     audio, for ever. The take's own timestamp rides on the URL, so a new copy is a new URL. */
+  function versionedClip(key, path) {
+    try {
+      var off = null;
+      if (String(key).indexOf(".") > 0) {
+        var pr = String(key).split(".");
+        off = rowSeg(+pr[0], +pr[1]);
+      } else {
+        var l = lesson(state.lessonId);
+        off = l ? offsetForLine(l, +key) : null;
+      }
+      /* both ends ride on the URL: changing either makes a new copy, and a new copy must not
+         be served from the browser's cache of the old one */
+      var v = off ? (Math.round((+off.t || 0) * 100) + "-" + Math.round((+off.end || 0) * 100)) : "";
+      if (!v) return path;
+      return path + (path.indexOf("?") >= 0 ? "&" : "?") + "v=" + v;
+    } catch (e) { return path; }
+  }
   function playClipForLine(li, src, attempt) {
     attempt = attempt || 0;
+    if (!attempt) src = versionedClip(li, src);
     var au = clipAudioFor(src);
     if (state.audio) { try { state.audio.pause(); } catch (e) {} }
     if (state.video) { try { state.video.pause(); } catch (e) {} }
