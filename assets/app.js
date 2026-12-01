@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   var D = window.SANGEET || { lessons: [] };
+  /* the converter is exposed for the tests: it is a pure function, and the rule it follows -
+     English in, Devanagari out, Devanagari untouched - is worth pinning exactly */
+  try { window.__toDev = function (x) { return toDev(x); }; } catch (e) {}
   var GROUPS = ["Alankar", "Taal", "Raag"];
   var DAILY = "नित्य साधना";   // नित्य साधना - the daily riyaz page
   var TABS = [DAILY].concat(GROUPS).concat(["कंठस्थ", "मंच"]);
@@ -59,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.30.0";   // the Krishna banner, the name at the right, two switches
+  var APP_VERSION = "8.31.0";   // English converts, Devanagari is carried as written
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -148,15 +151,29 @@
   var SARGAM = { sa: "\u0938\u093e", re: "\u0930\u0947", ri: "\u0930\u0947", ga: "\u0917",
                  ma: "\u092e", pa: "\u092a", dha: "\u0927", ni: "\u0928\u0940" };
   function pickTrans(list, str, i) {
+    /* AN EXACT MATCH WINS FIRST, so a capital that means something - "Shri" is श्री, not the
+       retroflex "shri" - keeps its meaning. Only then is the same stretch tried in lower case,
+       which is what lets a line typed "Sa Re Ga Ma" convert at all: the tables are written in
+       lower case, and a capital S used to fall through as a literal letter. */
     for (var k = 0; k < list.length; k++) {
       var p = list[k][0];
       if (str.substr(i, p.length) === p) return list[k];
+    }
+    for (var k2 = 0; k2 < list.length; k2++) {
+      var p2 = list[k2][0];
+      var got = str.substr(i, p2.length);
+      if (got.length === p2.length && got.toLowerCase() === p2) return list[k2];
     }
     return null;
   }
   function toDev(str) {
     str = String(str == null ? "" : str);
-    if (!/[a-zA-Z]/.test(str)) return str;          // already Devanagari — leave it
+    /* DEVANAGARI IS CARRIED AS WRITTEN. If a line already contains any Devanagari character,
+       it is left exactly as it is - no transliteration, no cleaning, no rules. The converter
+       is only for a line written in English letters. A mixed line counts as Devanagari: the
+       owner's instruction is that what he typed in Devanagari comes back untouched. */
+    if (/[\u0900-\u097F]/.test(str)) return str;
+    if (!/[a-zA-Z]/.test(str)) return str;          // nothing to convert
     var out = "", i = 0, n = str.length;
     while (i < n) {
       var ch = str.charAt(i);
