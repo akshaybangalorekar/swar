@@ -58,7 +58,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.15.0";   // a line says when its new copy is being made
+  var APP_VERSION = "8.16.0";   // moving about before playing leaves nothing armed
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6893,7 +6893,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     /* a file that has not loaded has no position to move from, and -5 from nowhere is 0 -
        which looks like the rewind jumped to the beginning */
     if (!live.readyState) { mkMsg("This recording has not loaded yet \u2014 wait a moment, then try again."); return; }
-    live.currentTime = Math.max(0, Math.min(d || to, to));
+    /* through the same seek as everything else: a bare currentTime is ignored until the file
+       has buffered that far */
+    seekTo(live, Math.max(0, Math.min(d || to, to)));
+    seekWhenReady(live, Math.max(0, Math.min(d || to, to)));
+    /* MOVING ABOUT WHILE NOTHING PLAYS MUST NOT ARM ANYTHING. A stop marker left from an
+       earlier line paused the next play the instant it started, so moving to a position
+       before playing made the recording refuse to play at all. */
+    if (live.paused) { state.segPlay = null; state.playingLine = null; }
   }
 
   function syncLineBtns() {
