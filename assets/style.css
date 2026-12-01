@@ -2176,3 +2176,21 @@ body::before, body::after { background: none !important; }
 }
 .mk-toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
 @media(max-width:520px){ .mk-toast{ font-size:13px; padding:9px 13px } }
+
+/* ---------- the video's own cross ----------
+   The recording tabs bring a video out; this puts it away. It sits on the video's corner, out
+   of the way of the picture, and is reachable with a thumb. */
+.vidwrap{position:relative}
+.vid-x{
+  position:absolute; top:8px; right:8px; z-index:3;
+  width:34px; height:34px; border-radius:50%;
+  display:grid; place-items:center;
+  background:rgba(26,18,14,.62); color:#FFF8EA; border:1px solid rgba(255,248,234,.45);
+  font-size:16px; line-height:1; cursor:pointer; backdrop-filter:blur(3px);
+}
+.vid-x:hover, .vid-x:active{ background:var(--maroon); border-color:var(--maroon) }
+.vid-away{
+  display:flex; align-items:center; gap:9px; padding:16px 18px;
+  border:1px dashed var(--line2); border-radius:12px; color:var(--dim); background:var(--panel2);
+  font-size:14px;
+}

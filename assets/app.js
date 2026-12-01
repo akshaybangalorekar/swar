@@ -31,6 +31,7 @@
     segLoop: false,
     uploadNote: null,
     clipState: {},
+    videoHidden: false,
     /* files that did not reach the repo, retried while this page stays open */
     retryFiles: [],
     lineRows: [],
@@ -58,7 +59,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.22.0";   // the theme wears the fort: its colours, and its skyline
+  var APP_VERSION = "8.23.0";   // a video tab shows the video, its own cross puts it away
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3777,7 +3778,19 @@ var UPLOAD_SEQ = 0;
 
     // wire media tabs
     Array.prototype.forEach.call(s.querySelectorAll(".sk-mtab"), function (b) {
-      b.onclick = function () { state.mediaIdx = +b.dataset.i; renderList(); renderStage(l); };
+      b.onclick = function () {
+        /* a tab carries a POSITION or an id, so +dataset.i was NaN for an added recording and
+           the stage rendered nothing at all */
+        var raw = String(b.dataset.i);
+        var mi = /^\d+$/.test(raw) ? +raw : mediaIndexById(l, raw);
+        if (mi == null || mi < 0 || !(l.media || [])[mi]) mi = /^\d+$/.test(raw) ? +raw : -1;
+        if (mi < 0) return;
+        state.mediaIdx = mi;
+        /* choosing a video tab is asking to see it */
+        var _mm = (l.media || [])[mi];
+        if (_mm && _mm.kind === "video") state.videoHidden = false;
+        renderList(); renderStage(l);
+      };
     });
 
     /* clicking a tab's NAME renames it, without also selecting it */
@@ -3932,9 +3945,25 @@ var UPLOAD_SEQ = 0;
     }
     if (m.missing) { p.innerHTML = '<div class="sk-missing">🎧 <b>' + esc(m.name.replace(/\.[a-z0-9]+$/i, "")) + '</b> &mdash; we don&rsquo;t have this mp3 file yet.</div>'; return; }
     if (m.kind === "video") {
+      /* PUT AWAY IS A STATE, NOT ANOTHER BUTTON. Clicking a video tab brings the video out;
+         the ✕ on its corner puts it away again, and the tabs are the way back. */
+      if (state.videoHidden) {
+        var _firstAudio = -1;
+        (l.media || []).forEach(function (mm, mi) { if (_firstAudio < 0 && mm && mm.kind === "audio" && !mm.hidden) _firstAudio = mi; });
+        if (_firstAudio >= 0 && _firstAudio !== state.mediaIdx) {
+          state.videoHidden = false;
+          state.mediaIdx = _firstAudio;
+          return renderStage(l);
+        }
+        p.innerHTML = '<div class="vid-away">' + ico("video") +
+          ' <span>Video put away \u2014 tap a video tab to bring it back.</span></div>';
+        state.video = null; state.audio = null;
+        return;
+      }
       p.innerHTML =
         '<div class="vidwrap">' +
           '<video id="vid" class="sk-video" playsinline preload="metadata" src="' + videoSrc(m) + '"></video>' +
+          '<button class="vid-x" id="vidX" type="button" title="Put the video away" aria-label="Put the video away">\u2715</button>' +
           '<div class="vctl" id="vctl">' +
             '<button class="vbtn" id="vPlay" type="button" aria-label="play">\u25b6</button>' +
             '<div class="vtrack" id="vTrack"><div class="vfill" id="vFill"></div></div>' +
@@ -3943,6 +3972,13 @@ var UPLOAD_SEQ = 0;
         "</div>" +
         '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">' + ico("video") + " " + esc(m.name) + "</div>";   // the file name is editing-only, like the audio one below
       var vd = $("#vid"), ctl = $("#vctl"), vfill = $("#vFill"), vtime = $("#vTime"), vtr = $("#vTrack");
+      var vx = $("#vidX");
+      if (vx) vx.onclick = function () {
+        try { if (vd) vd.pause(); } catch (e) {}
+        state.videoHidden = true;
+        state.segPlay = null; state.playingLine = null;
+        renderStage(lesson(state.lessonId));
+      };
       /* A page showing a video must play that video and nothing else. Clearing the
          audio stops a line's play button from reaching for an mp3 left over from
          another part of the lesson. */
@@ -4004,31 +4040,6 @@ var UPLOAD_SEQ = 0;
         '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">🎧 ' + esc(m.name) + "</div>";
       var au = audioFor(mediaURL(m), m.id);
       state.audio = au;
-      /* A page can hold both a video and audio recordings. Once an audio plays, the video is
-         no longer on screen, and the strip of recording tabs is not an obvious way back - so
-         put the way back right here, under the player. */
-      /* Only a video that belongs to THIS page. This used to take the last video anywhere in
-         the raag, so मुक्त आलाप offered "Show video" and opened the ताना ७-१५ recording - a
-         file from a different page entirely. */
-      var vidIdx = -1;
-      try {
-        var _own = raagSectParts(l, state.raagSect).media;
-        _own.forEach(function (mi) {
-          var mm = (l.media || [])[mi];
-          if (mm && mm.kind === "video" && !mm.hidden) vidIdx = mi;
-        });
-      } catch (e) {}
-      if (vidIdx >= 0 && String(vidIdx) !== String(state.mediaIdx)) {
-        var sv = document.createElement("div");
-        sv.className = "showvid";
-        var svb = document.createElement("button");
-        svb.className = "sk-btn"; svb.type = "button";
-        svb.textContent = "\ud83c\udfac Show video";
-        svb.title = "Back to the video for this page";
-        svb.onclick = function () { switchMedia(l, vidIdx); };
-        sv.appendChild(svb);
-        p.appendChild(sv);
-      }
       var srcs = audioSources(m), si = 0;
       au.addEventListener("error", function () {
         si++;
