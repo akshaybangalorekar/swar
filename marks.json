@@ -118,8 +118,9 @@
      {
       "name": "Take 1",
       "t": 0,
-      "at": 1796088187137,
-      "end": 67.06
+      "at": 1796088240459,
+      "end": 67.08,
+      "clip": "audio/clips/kn_mwzhgmsv/1_4.mp3"
      }
     ],
     "cur": 0
@@ -129,8 +130,9 @@
      {
       "name": "Take 1",
       "t": 68.79,
-      "at": 1796088232967,
-      "end": 92.59
+      "at": 1796088244649,
+      "end": 92.592,
+      "clip": "audio/clips/kn_mwzhgmsv/1_5.mp3"
      }
     ],
     "cur": 0
