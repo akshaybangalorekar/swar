@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.41.0";   // Settings shows whether its panel is open; both switches are bhagwa
+  var APP_VERSION = "8.42.0";   // only the kanthasta recordings remain
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
