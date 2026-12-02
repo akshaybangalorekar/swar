@@ -1,0 +1,95 @@
+# -*- coding: utf-8 -*-
+"""The Edit switch actually changes, and the stylesheet can never go stale again.
+
+The switch looked dead for two separate reasons: the stylesheet was linked as
+style.css?v=3.02.0 and never bumped, so browsers served a months-old sheet; and a rule on the
+track was written unconditionally, so it beat the checked state. The colour is painted by the
+code that knows the state now, which nothing can override.
+
+The harness's virtual clock stops recalculating styles after it expires, so this checks the DOM
+facts the code sets - the class and the inline style - rather than the computed colour.
+"""
+import io
+import os
+
+import lib
+
+P = 0
+F = 0
+
+
+def out(rows):
+    global P, F
+    for r in rows:
+        print("  " + r)
+        if r.startswith("PASS"):
+            P += 1
+        elif r.startswith("FAIL"):
+            F += 1
+
+
+BODY = """
+  function q(s){ return document.querySelector(s); }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function state() {
+    var lab = q('#editSwitch'), t = q('#editSwitch .sk-editsw-t');
+    return {
+      checked: q('#btnEdit').checked,
+      labelOn: lab.classList.contains('on'),
+      style: (t.getAttribute('style') || '')
+    };
+  }
+  return (async function () {
+    var a = state();
+    chk('the switch starts off', function () {
+      return (!a.checked && !a.labelOn) ? true : 'it starts already on'; });
+
+    q('#editSwitch').click();
+    await wait(700);
+    var b = state();
+    chk('clicking it turns edit mode on', function () {
+      return b.checked === true ? true : 'the checkbox did not change'; });
+    chk('the label carries the on class', function () {
+      return b.labelOn === true ? true : 'the label class did not change'; });
+    chk('and the track is painted the on colour', function () {
+      return /224, 101, 78/.test(b.style) ? true : ('the track style is: ' + b.style); });
+
+    q('#editSwitch').click();
+    await wait(700);
+    var c = state();
+    chk('clicking again turns it off', function () {
+      return c.checked === false ? true : 'the checkbox stayed on'; });
+    chk('and the track goes back', function () {
+      return /122, 42, 18/.test(c.style) ? true : ('the track style is: ' + c.style); });
+  })();
+"""
+
+print("=== 80. THE EDIT SWITCH CHANGES ===")
+out(lib.run(BODY, group="Alankar", lesson="alkomal", sect="", edit=False, marks={}))
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CSS = io.open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8").read()
+IDX = io.open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+
+
+def chk(name, ok, why=""):
+    global P, F
+    if ok:
+        print("  PASS  " + name); P += 1
+    else:
+        print("  FAIL  " + name + ("  -> " + why if why else "")); F += 1
+
+
+chk("the stylesheet is cache-busted with a version that is not ancient",
+    'style.css?v=3.02.0' not in IDX, "the stylesheet still carries its old frozen version")
+d = 0
+bad = False
+for i, ch in enumerate(CSS):
+    if ch == '{': d += 1
+    elif ch == '}':
+        d -= 1
+        if d < 0: bad = True; break
+chk("the stylesheet parses from top to bottom", (not bad) and d == 0,
+    "a stray brace is cutting the sheet in half - later rules are silently dropped")
+
+print("SUBTOTAL pass=%d fail=%d" % (P, F))

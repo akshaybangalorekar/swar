@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.32.0";   // the band is framed on the face and the flute
+  var APP_VERSION = "8.34.0";   // the stylesheet is cache-busted with the build; the switch changes
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8683,6 +8683,17 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var lab = (b.closest ? b.closest(".sk-editsw") : null);
     if (lab) {
       lab.classList.toggle("on", on);
+      /* THE SWITCH IS PAINTED HERE, not by the cascade. A class-based rule kept losing to
+         another rule on the same element, so the switch looked dead while the page was in fact
+         entering and leaving edit mode. Setting it here means the switch cannot disagree with
+         the state it is showing. */
+      try {
+        var trk = lab.querySelector(".sk-editsw-t");
+        if (trk) {
+          trk.style.background = on ? "#E0654E" : "rgba(122,42,18,.28)";
+          trk.style.boxShadow = on ? "none" : "inset 0 1px 3px rgba(90,30,12,.45)";
+        }
+      } catch (e) {}
       lab.title = on ? "Editing this page \u2014 switch off to finish" : "Edit this page";
     }
   }

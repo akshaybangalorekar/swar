@@ -40,4 +40,14 @@ out([("PASS  index.html asks for app.js with a version" if w else
 out([("PASS  they are the same version (%s)" % v if v and v == w else
       "FAIL  they are the same version  -> app.js %s vs index.html %s" % (v, w))])
 
+# THE STYLESHEET IS CACHE-BUSTED TOO. It was linked as style.css?v=3.02.0 and never bumped,
+# so browsers served a months-old sheet while the app itself updated - which is how a switch
+# that works looked dead.
+c = re.search(r'assets/style\.css\?v=([^"]+)', idx)
+cv = c.group(1) if c else None
+out([("PASS  index.html asks for style.css with a version" if cv else
+      "FAIL  index.html asks for style.css with a version  -> not found")])
+out([("PASS  the stylesheet version matches the build (%s)" % cv if cv and v and cv == v else
+      "FAIL  the stylesheet version matches the build  -> style.css %s vs app %s" % (cv, v))])
+
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
