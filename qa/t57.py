@@ -60,7 +60,7 @@ BODY = """
     chk('clicking again turns it off', function () {
       return c.checked === false ? true : 'the checkbox stayed on'; });
     chk('and the track goes back', function () {
-      return /122, 42, 18/.test(c.style) ? true : ('the track style is: ' + c.style); });
+      return /183, 201, 201/.test(c.style) ? true : ('the track style is: ' + c.style); });
   })();
 """
 

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.35.0";   // the picture once, at the left, in its own cream
+  var APP_VERSION = "8.36.0";   // the text takes the name's maroon, the switch takes the hand's blue-grey
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8690,8 +8690,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       try {
         var trk = lab.querySelector(".sk-editsw-t");
         if (trk) {
-          trk.style.background = on ? "#E0654E" : "rgba(122,42,18,.28)";
-          trk.style.boxShadow = on ? "none" : "inset 0 1px 3px rgba(90,30,12,.45)";
+          trk.style.background = on ? "#E0654E" : "#B7C9C9";
+          trk.style.boxShadow = on ? "none" : "inset 0 1px 3px rgba(60,80,80,.35)";
         }
       } catch (e) {}
       lab.title = on ? "Editing this page \u2014 switch off to finish" : "Edit this page";

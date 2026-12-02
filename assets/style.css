@@ -68,9 +68,11 @@ html[data-theme="gwalior"]{
   --line:#EBD9CC; --line2:#DCC2B2;
   --ink:#2B2320; --dim:#7C6559; --faint:#A58D80;
   --lyric:#B8452E;
-  --maroon:#C9503C; --maroon2:#A63A29;
-  --saffron:#C9503C;
-  --accent:#C9503C; --accent-soft:#FBE4DC;
+  --maroon:#7A2A12; --maroon2:#5E1F0C;
+  /* the text accent is the same maroon as the name on the banner, so every heading, label and
+     page title matches it */
+  --saffron:#7A2A12;
+  --accent:#7A2A12; --accent-soft:#F3E2D6;
   --gold:#2E8C93;
   --teal:#2E8C93;
   --on-accent:#FFF8F4;
@@ -96,9 +98,9 @@ html[data-theme="sage"]{
   --line:#E2D8C6; --line2:#CBBDA5;
   --ink:#3A3129; --dim:#6F6558; --faint:#9C9082;
   --lyric:#9E4A2A;
-  --maroon:#A8522F; --maroon2:#8A3E22;
-  --saffron:#A8522F;
-  --accent:#A8522F; --accent-soft:#F3E4D8;
+  --maroon:#5A2A18; --maroon2:#431E10;
+  --saffron:#5A2A18;
+  --accent:#5A2A18; --accent-soft:#EFE0D4;
   --gold:#8FA98A;
   --teal:#8FA98A;
   --on-accent:#FFF9F2;
@@ -136,7 +138,7 @@ html[data-theme="sage"] .sk-head{
 html[data-theme="gwalior"] .sk-right,
 html[data-theme="sage"] .sk-right{
   display:flex; flex-direction:column; align-items:flex-end; gap:10px;
-  margin:0 22px 0 auto; width:max-content; max-width:100%;
+  margin:0 22px 0 auto; width:max-content; max-width:calc(100% - 44px);
 }
 html[data-theme="gwalior"] .sk-lockup,
 html[data-theme="sage"] .sk-lockup{
@@ -158,8 +160,12 @@ html[data-theme="sage"] .sk-sub{
 html[data-theme="gwalior"] .sk-ctrls,
 html[data-theme="sage"] .sk-ctrls{
   display:flex; flex-direction:column; align-items:flex-end; gap:6px;
-  margin-bottom:14px;
+  margin-bottom:14px; max-width:100%; min-width:0;
 }
+html[data-theme="gwalior"] .sk-editsw,
+html[data-theme="sage"] .sk-editsw,
+html[data-theme="gwalior"] .sk-gear,
+html[data-theme="sage"] .sk-gear{ flex:0 0 auto }
 /* both controls: a word and a switch, no plate */
 html[data-theme="gwalior"] .sk-editsw,
 html[data-theme="sage"] .sk-editsw,

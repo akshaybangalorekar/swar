@@ -83,10 +83,10 @@ out(lib.run(BODY2, group="Alankar", lesson="alkomal", sect="", edit=True, marks=
 
 CSS = io.open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8").read()
 chk("the sage palette is the chosen one",
-    all(x in CSS for x in ["#8FA98A", "#A8522F", "#F6F1E7", "#3A3129"]),
+    all(x in CSS for x in ["#8FA98A", "#5A2A18", "#F6F1E7", "#3A3129"]),
     "one of the sage colours is missing")
 chk("and it is not the same palette as Coral & Aqua",
-    '#C9503C' in CSS and '#A8522F' in CSS, "the two themes share one palette")
+    '#7A2A12' in CSS and '#5A2A18' in CSS, "the two themes share one palette")
 chk("the band and the cells are shared by both themes",
     CSS.count('html[data-theme="sage"]') >= 20, "sage does not share the structure")
 chk("the second swar group stays readable on sage",
