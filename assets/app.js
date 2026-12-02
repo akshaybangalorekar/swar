@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.42.0";   // only the kanthasta recordings remain
+  var APP_VERSION = "8.43.0";   // the app is called स्वरसाधना
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1901,7 +1901,7 @@ var UPLOAD_SEQ = 0;
       { k: "tana",   t: "\u0924\u093e\u0928" }
     ];
     var html = '<div class="ex-doc"><div class="ex-head"><h1>' + esc(l.title || "Raag") + '</h1>' +
-      '<div class="ex-sub">Riyaz \u00b7 exported ' + new Date().toLocaleDateString() + '</div></div>';
+      '<div class="ex-sub">स्वरसाधना \u00b7 exported ' + new Date().toLocaleDateString() + '</div></div>';
 
     secs.forEach(function (sc) {
       var idx = [];
@@ -2004,7 +2004,7 @@ var UPLOAD_SEQ = 0;
     if (!w) { mkMsg("Your browser blocked the print window. Allow pop-ups for this site and try again."); return; }
     var css = PRINT_CSS;
     var doc = '<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8">' +
-      '<title>' + esc(l.title || "Raag") + ' \u2014 Riyaz</title>' +
+      '<title>' + esc(l.title || "Raag") + ' \u2014 स्वरसाधना</title>' +
       '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Baloo+2:wght@400;600;800&display=swap" rel="stylesheet">' +
       '<style>@page{size:A4;margin:14mm 12mm}' +
       'body{margin:0;padding:0;background:#fff}' + css + '</style></head><body>' +
@@ -7957,7 +7957,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       /* the guru\u2019s name lives here now, not on the banner */
       '<details class="set-sec" open><summary>Guru</summary>' +
         '<p class="set-note"><b>Guru: Viraj Salvi</b> \u00b7 Gwalior Gharana</p>' +
-        '<p class="set-note">Riyaz is a personal practice book: the notation, the recordings and the timings are kept here, and sync to your own repository.</p>' +
+        '<p class="set-note">स्वरसाधना is a personal practice book: the notation, the recordings and the timings are kept here, and sync to your own repository.</p>' +
       '</details>' +
 
       '<details class="set-sec"><summary>Getting started</summary>' +

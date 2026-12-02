@@ -1,6 +1,6 @@
 {
-  "name": "Riyaz — Gurukool",
-  "short_name": "Riyaz",
+  "name": "स्वरसाधना — Gurukool",
+  "short_name": "स्वरसाधना",
   "description": "Hindustani classical music practice — sargam notation with follow-along playback. Gwalior gharana.",
   "start_url": "./index.html",
   "scope": "./",

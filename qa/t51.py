@@ -51,6 +51,10 @@ BODY = """
       return (r.right > h.right - 120 && r.top < h.top + 90) ? true
         : ('the name is at ' + Math.round(r.left) + ',' + Math.round(r.top)); });
 
+    chk('the app is named \u0938\u094d\u0935\u0930\u0938\u093e\u0927\u0928\u093e', function () {
+      var t = (q('.sk-title') || {}).textContent || '';
+      return t.trim() === '\u0938\u094d\u0935\u0930\u0938\u093e\u0927\u0928\u093e' ? true : ('the banner says "' + t + '"'); });
+
     chk('with Gwalior Gharana beneath it', function () {
       var s = (q('.sk-sub') || {}).textContent || '';
       return /Gwalior Gharana/i.test(s) ? true : ('the sub-line says "' + s + '"'); });
