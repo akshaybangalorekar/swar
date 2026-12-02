@@ -226,16 +226,17 @@ html[data-theme="gwalior"] .sk-tab,
 html[data-theme="sage"] .sk-tab{
   flex:1 1 0; min-width:0; border:none; border-right:1px solid #EAE1D3;
   background:#FFFDFA; color:#9A8378; border-radius:0;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
-  padding:13px 6px 12px; min-height:72px; position:relative;
+  /* the icon sits BESIDE the name, and the name is large enough to read at a glance */
+  display:flex; flex-direction:row; align-items:center; justify-content:center; gap:9px;
+  padding:14px 8px; min-height:72px; position:relative;
 }
 html[data-theme="gwalior"] .sk-tab:last-child,
 html[data-theme="sage"] .sk-tab:last-child{ border-right:none }
 html[data-theme="gwalior"] .sk-tab .ico,
-html[data-theme="sage"] .sk-tab .ico{ font-size:23px; width:23px; height:23px }
+html[data-theme="sage"] .sk-tab .ico{ font-size:24px; width:24px; height:24px; flex:0 0 auto }
 html[data-theme="gwalior"] .sk-tab-lb,
 html[data-theme="sage"] .sk-tab-lb{
-  font-size:12px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+  font-size:15px; font-weight:700; letter-spacing:.02em; text-transform:none;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
 }
 html[data-theme="gwalior"] .sk-tab.on,
@@ -278,11 +279,12 @@ html[data-theme="sage"] .sk-lesson{ border-color:var(--line2) }
   html[data-theme="gwalior"] .sk-title,
   html[data-theme="sage"] .sk-title{ font-size:22px }
   html[data-theme="gwalior"] .sk-tab,
-  html[data-theme="sage"] .sk-tab{ min-height:62px; padding:9px 3px 8px }
+  html[data-theme="sage"] .sk-tab{ min-height:62px; padding:9px 3px 8px;
+    flex-direction:column; gap:5px }
   html[data-theme="gwalior"] .sk-tab .ico,
   html[data-theme="sage"] .sk-tab .ico{ font-size:20px; width:20px; height:20px }
   html[data-theme="gwalior"] .sk-tab-lb,
-  html[data-theme="sage"] .sk-tab-lb{ font-size:9.5px; letter-spacing:.03em }
+  html[data-theme="sage"] .sk-tab-lb{ font-size:11.5px; letter-spacing:0 }
 }
 
 /* a dark ground needs a dark video letterbox; a light one needs a soft one */
