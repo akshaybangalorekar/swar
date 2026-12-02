@@ -69,6 +69,13 @@ BODY = """
       var none = function (c) { return c === 'none' || /rgba\\(0, 0, 0, 0\\)/.test(c); };
       return (none(a.backgroundImage) && none(a.backgroundColor) && none(b.backgroundImage) && none(b.backgroundColor))
         ? true : ('edit ' + a.backgroundColor + ' / gear ' + b.backgroundColor); });
+    chk('the two labels are set in the same type', function () {
+      var a = getComputedStyle(q('.sk-editsw-l')), b = getComputedStyle(q('.sk-gear-l'));
+      var same = a.fontWeight === b.fontWeight && a.fontSize === b.fontSize
+        && a.color === b.color && a.fontFamily === b.fontFamily;
+      return same ? true : ('edit ' + a.fontWeight + '/' + a.fontSize + '/' + a.color
+        + ' vs settings ' + b.fontWeight + '/' + b.fontSize + '/' + b.color); });
+
     chk('they are stacked one above the other', function () {
       var a = editsw.getBoundingClientRect(), b = gear.getBoundingClientRect();
       return b.top >= a.bottom - 2 ? true : 'they sit side by side'; });

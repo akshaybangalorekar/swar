@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.39.0";   // the knob stays inside its track
+  var APP_VERSION = "8.40.0";   // Edit and Settings are set in the same type
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

@@ -184,8 +184,20 @@ html[data-theme="sage"] .sk-gear{
 }
 html[data-theme="gwalior"] .sk-gear:active,
 html[data-theme="sage"] .sk-gear:active{ transform:none }
+/* BOTH LABELS MUST MATCH. The sheet gave Edit its own 13px/600/dim rule, so Settings came out
+   bolder, larger and a different colour - and the button fell back to Arial, because a button
+   does not inherit the page font. */
+html[data-theme="gwalior"] .sk-editsw-l,
+html[data-theme="sage"] .sk-editsw-l,
 html[data-theme="gwalior"] .sk-gear-l,
-html[data-theme="sage"] .sk-gear-l{ font-size:13.5px; font-weight:700 }
+html[data-theme="sage"] .sk-gear-l{
+  font-family:inherit; font-size:13.5px; font-weight:700;
+  color:var(--banner-ink); letter-spacing:0;
+}
+html[data-theme="gwalior"] .sk-editsw.on .sk-editsw-l,
+html[data-theme="sage"] .sk-editsw.on .sk-editsw-l{ color:var(--banner-ink) }
+html[data-theme="gwalior"] .sk-gear,
+html[data-theme="sage"] .sk-gear{ font-family:inherit }
 html[data-theme="gwalior"] .sk-editsw-t,
 html[data-theme="sage"] .sk-editsw-t,
 html[data-theme="gwalior"] .sk-gear-t,
