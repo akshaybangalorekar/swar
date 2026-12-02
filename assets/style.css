@@ -201,7 +201,9 @@ html[data-theme="gwalior"] .sk-gear-t:after,
 html[data-theme="sage"] .sk-gear-t:after{
   content:""; position:absolute; top:2px; left:var(--knob,2px); width:21px; height:21px;
   border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(60,20,10,.35);
-  transform:none;
+  /* THE KNOB IS MOVED BY ONE THING ONLY. The base sheet also slides it with a translate on
+     :checked, and the two together pushed it 36px into a 42px track - half outside the switch. */
+  transform:none !important;
   transition:left .2s cubic-bezier(.4,0,.2,1);
 }
 html[data-theme="gwalior"] .sk-editsw.on .sk-editsw-t,

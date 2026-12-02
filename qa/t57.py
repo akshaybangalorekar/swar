@@ -95,4 +95,15 @@ for i, ch in enumerate(CSS):
 chk("the stylesheet parses from top to bottom", (not bad) and d == 0,
     "a stray brace is cutting the sheet in half - later rules are silently dropped")
 
+
+# THE KNOB MUST STAY INSIDE ITS TRACK. It was moved twice - once by this theme's rule and once
+# by the base sheet's translate on :checked - so it landed 36px into a 42px track and hung out.
+import re as _re
+_bad = _re.search(r'\.sk-editsw input:checked \+ \.sk-editsw-t::after\{transform:translateX', CSS)
+_good = 'transform:none !important' in CSS
+chk("the knob cannot be moved by two rules at once", (not _bad) or _good,
+    "the base sheet still translates the knob on top of the theme's offset")
+chk("and the knob is positioned by one variable", 'left:var(--knob,2px)' in CSS,
+    "the knob's offset is not driven by --knob")
+
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
