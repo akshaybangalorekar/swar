@@ -55,7 +55,7 @@ BODY = """
     chk('and the knob slides to the right', function () {
       return b.knob === '19px' ? true : ('the knob is at ' + b.knob); });
     chk('and the track is filled', function () {
-      return /122, 42, 18/.test(b.style) ? true : ('the track style is: ' + b.style); });
+      return /238, 154, 77/.test(b.style) ? true : ('the track style is: ' + b.style); });
 
     q('#editSwitch').click();
     await wait(700);
@@ -105,5 +105,34 @@ chk("the knob cannot be moved by two rules at once", (not _bad) or _good,
     "the base sheet still translates the knob on top of the theme's offset")
 chk("and the knob is positioned by one variable", 'left:var(--knob,2px)' in CSS,
     "the knob's offset is not driven by --knob")
+
+BODY2 = """
+  function q(s){ return document.querySelector(s); }
+  function st(){ var t=q('#btnSettings .sk-gear-t');
+    return { knob: (t.style.getPropertyValue('--knob') || '2px'),
+             bg: t.style.background,
+             open: q('#skSettings').classList.contains('on') }; }
+  return (async function () {
+    var a = st();
+    chk('the settings switch starts off', function () {
+      return (!a.open && a.knob === '2px') ? true : ('it starts at ' + a.knob); });
+
+    q('#btnSettings').click();
+    await new Promise(function(r){ setTimeout(r, 500); });
+    var b = st();
+    chk('opening the panel turns its switch on', function () {
+      return (b.open && b.knob === '19px') ? true : ('knob ' + b.knob + ', open ' + b.open); });
+    chk('and it fills with bhagwa', function () {
+      return /238, 154, 77/.test(b.bg) ? true : ('the track is ' + b.bg); });
+
+    q('#btnSettings').click();
+    await new Promise(function(r){ setTimeout(r, 500); });
+    var c = st();
+    chk('closing the panel turns it back off', function () {
+      return (!c.open && c.knob === '2px') ? true : ('knob ' + c.knob + ', open ' + c.open); });
+  })();
+"""
+
+out(lib.run(BODY2, group="Alankar", lesson="alkomal", sect="", edit=False, marks={}))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

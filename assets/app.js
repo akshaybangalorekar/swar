@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.40.0";   // Edit and Settings are set in the same type
+  var APP_VERSION = "8.41.0";   // Settings shows whether its panel is open; both switches are bhagwa
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8693,7 +8693,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           /* THE KNOB SLIDES, the way an iPhone switch does: the code moves it, so no rule can
              leave it sitting still while the state has changed. */
           trk.style.setProperty("--knob", on ? "19px" : "2px");
-          trk.style.background = on ? "#7A2A12" : "";
+          trk.style.background = on ? "#EE9A4D" : "";   /* light bhagwa */
           trk.style.boxShadow = on ? "none" : "";
         }
       } catch (e) {}
@@ -8710,6 +8710,29 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   paintEditBtn();
   var _aet = applyEditToggle;
   applyEditToggle = function (on) { _aet(on); try { paintEditBtn(); } catch (e) {} };
+  /* SETTINGS IS NOT A TOGGLE, SO ITS SWITCH MUST SHOW SOMETHING REAL. It opens a panel, and a
+     switch that never moves looks broken - which is exactly how it read. The switch now shows
+     whether the panel is open: on while it is, off when it closes. */
+  function paintSettingsSwitch() {
+    var g = $("#btnSettings"); if (!g) return;
+    var trk = g.querySelector(".sk-gear-t"); if (!trk) return;
+    var box = $("#skSettings");
+    var open = !!(box && box.classList.contains("on"));
+    trk.style.setProperty("--knob", open ? "19px" : "2px");
+    trk.style.background = open ? "#EE9A4D" : "";
+    trk.style.boxShadow = open ? "none" : "";
+    g.classList.toggle("on", open);
+  }
+  try { window.__paintSettingsSwitch = paintSettingsSwitch; } catch (e) {}
+  (function watchSettings() {
+    var box = $("#skSettings");
+    if (box && window.MutationObserver) {
+      new MutationObserver(function () { try { paintSettingsSwitch(); } catch (e) {} })
+        .observe(box, { attributes: true, attributeFilter: ["class"] });
+    }
+    paintSettingsSwitch();
+  })();
+
   var gear = $("#btnSettings"); if (gear) gear.onclick = function () {
     var hp = $("#skHelp"); if (hp) hp.classList.remove("on"); var hpb = $("#btnHelp"); if (hpb) hpb.classList.remove("on");
     var b = $("#skSettings");

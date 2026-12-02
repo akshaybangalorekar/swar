@@ -85,7 +85,7 @@ html[data-theme="gwalior"]{
   --alt:#17727A;
   --banner-ink:#7A2A12;
   --banner-ink2:#8C3B20;
-  --banner-sw:#E0654E;
+  --banner-sw:#EE9A4D;
 }
 /* ---------- SERENE SAGE & TERRACOTTA ----------
    The same picture and the same shape, in the other palette the owner chose: terracotta and
@@ -113,7 +113,7 @@ html[data-theme="sage"]{
   --alt:#1D5F63;
   --banner-ink:#5A2A18;
   --banner-ink2:#7A3B1E;
-  --banner-sw:#C1663F;
+  --banner-sw:#EE9A4D;
 }
 html[data-theme="gwalior"] .sk-head,
 html[data-theme="sage"] .sk-head{
