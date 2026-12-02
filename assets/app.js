@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.34.0";   // the stylesheet is cache-busted with the build; the switch changes
+  var APP_VERSION = "8.35.0";   // the picture once, at the left, in its own cream
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

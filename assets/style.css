@@ -120,8 +120,14 @@ html[data-theme="sage"] .sk-head{
   min-height:262px;
   display:flex; flex-direction:column; justify-content:space-between;
   padding:16px 0 0;
-  background:#F3EADC url("banner.jpg") no-repeat center 52%;
-  background-size:cover;
+  /* ONE PICTURE, FLOATING IN ITS OWN CREAM. The scene sits inset from the left at the band's
+     full height, and the cream sampled from the picture itself carries the rest of the band to
+     the right edge - no mirroring, no letterbox, no scrim. */
+  background-color:#F7EBDD;
+  background-image:url("banner.jpg");
+  background-repeat:no-repeat;
+  background-position:0 center;
+  background-size:auto 100%;
   border-bottom:3px solid var(--gold);
   box-shadow:0 8px 24px rgba(120,60,40,.16);
   color:var(--banner-ink);
@@ -261,6 +267,8 @@ html[data-theme="sage"] .sk-lesson{ border-color:var(--line2) }
   html[data-theme="sage"] .sk-head{ min-height:212px; padding:12px 0 0 }
   html[data-theme="gwalior"] .sk-right,
   html[data-theme="sage"] .sk-right{ margin:0 16px 0 auto }
+  html[data-theme="gwalior"] .sk-head,
+  html[data-theme="sage"] .sk-head{ background-position:0 center }
   html[data-theme="gwalior"] .sk-title,
   html[data-theme="sage"] .sk-title{ font-size:22px }
   html[data-theme="gwalior"] .sk-tab,
