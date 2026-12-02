@@ -36,7 +36,8 @@ BODY = """
     return {
       checked: q('#btnEdit').checked,
       labelOn: lab.classList.contains('on'),
-      style: (t.getAttribute('style') || '')
+      style: (t.getAttribute('style') || ''),
+      knob: (t.style.getPropertyValue('--knob') || '2px')
     };
   }
   return (async function () {
@@ -51,16 +52,18 @@ BODY = """
       return b.checked === true ? true : 'the checkbox did not change'; });
     chk('the label carries the on class', function () {
       return b.labelOn === true ? true : 'the label class did not change'; });
-    chk('and the track is painted the on colour', function () {
-      return /224, 101, 78/.test(b.style) ? true : ('the track style is: ' + b.style); });
+    chk('and the knob slides to the right', function () {
+      return b.knob === '19px' ? true : ('the knob is at ' + b.knob); });
+    chk('and the track is filled', function () {
+      return /122, 42, 18/.test(b.style) ? true : ('the track style is: ' + b.style); });
 
     q('#editSwitch').click();
     await wait(700);
     var c = state();
     chk('clicking again turns it off', function () {
       return c.checked === false ? true : 'the checkbox stayed on'; });
-    chk('and the track goes back', function () {
-      return /183, 201, 201/.test(c.style) ? true : ('the track style is: ' + c.style); });
+    chk('and the knob slides back to the left', function () {
+      return c.knob === '2px' ? true : ('the knob is at ' + c.knob); });
   })();
 """
 
