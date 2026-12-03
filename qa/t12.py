@@ -52,9 +52,9 @@ BODY_OPEN_ALL = """
     chk('a category opens with ALL its alankars on one page', function () {
       var n = document.querySelectorAll('.sk-line').length;
       return n > 10 ? true : (n + ' lines on the page'); });
-    chk('the rows say Aaroh / Avroh', function () {
+    chk('the rows are named in Devanagari', function () {
       var l = [].slice.call(document.querySelectorAll('.sk-lbl')).map(function (x) { return x.textContent.trim(); });
-      return l.some(function (x) { return /^(Aaroh|Avroh)$/i.test(x); }) ? true : ('labels: ' + l.slice(0,4).join(' | ')); });
+      return l.some(function (x) { return x === '\u0906\u0930\u094b\u0939'; }) ? true : ('labels: ' + l.slice(0,4).join(' | ')); });
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
 """

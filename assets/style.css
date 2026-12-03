@@ -2396,3 +2396,39 @@ body::before, body::after { background: none !important; }
 .rules-tab td{ padding:6px 8px; border-bottom:1px solid var(--line) }
 .rules-tab tr:last-child td{ border-bottom:none }
 @media(max-width:520px){ .rules-in{ font-size:13.5px; padding:12px 13px 14px } }
+
+/* ---------- ONE CARD PER ALANKAR ----------
+   Each alankar is a card with its number, its name and ONE set of rewind / play / forward.
+   The आरोह and अवरोह sit inside it. The lines keep their own clock, so each can still be timed
+   separately; the play button that used to sit on every line is gone from these pages. */
+.al-card{
+  border:1px solid var(--line2); border-radius:12px; background:var(--panel);
+  margin:0 0 12px; overflow:hidden; box-shadow:0 1px 3px rgba(90,50,30,.06);
+}
+.al-head{
+  display:flex; align-items:center; gap:10px; padding:8px 12px;
+  background:var(--accent-soft); border-bottom:1px solid var(--line2);
+}
+.al-num{
+  width:26px; height:26px; flex:none; border-radius:50%;
+  background:var(--accent); color:var(--on-accent);
+  font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center;
+}
+.al-title{ font-size:15px; font-weight:800; color:var(--accent) }
+.al-tr{ margin-left:auto; display:flex; align-items:center; gap:5px }
+.al-b{
+  min-width:28px; height:28px; padding:0 7px; border-radius:8px; cursor:pointer;
+  border:1px solid var(--line2); background:var(--panel); color:var(--accent);
+  font-family:inherit; font-size:12px; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.al-b:hover{ background:var(--accent-soft) }
+.al-b.al-play{ background:#EE9A4D; border-color:#EE9A4D; color:#fff; font-size:13px }
+.al-body{ padding:2px 12px 6px }
+/* the swar lane keeps its own sideways scroll inside the card, and the fade at its edge */
+.al-card .sk-lane{ max-width:100% }
+/* inside a card the line keeps its swar and its clock; the per-line transport is gone */
+.al-card .ln-btn.sk5,
+.al-card .ln-btn.playb{ display:none !important }
+.al-card .sk-line{ border-bottom:1px dashed var(--line) }
+.al-card .sk-line:last-child{ border-bottom:none }

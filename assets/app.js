@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.43.0";   // the app is called स्वरसाधना
+  var APP_VERSION = "8.44.0";   // the alankar pages are cards, one per alankar
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4946,8 +4946,132 @@ var UPLOAD_SEQ = 0;
       }
     }
     if (state.raagSect === "bandish") box.appendChild(bandishIndex(l));
+    /* THE ALANKAR PAGES ARE CARDS. One card per alankar, numbered, with its आरोह and अवरोह
+       inside it and ONE set of rewind / play / forward on the card. The rows are the ones just
+       drawn, moved into cards - so playback, timing and editing keep working exactly as they
+       did, and only the shape of the page changes. */
+    try { if (alankarCatOf(l.id)) groupAlankarCards(l, box); } catch (e) {}
     var fb = filesBox(l);
     if (fb) box.appendChild(fb);
+  }
+
+  /* ---------- one card per alankar ---------- */
+  function alankarCatOf(id) {
+    for (var i = 0; i < ALANKAR_CATS.length; i++) if (ALANKAR_CATS[i].id === id) return ALANKAR_CATS[i];
+    return null;
+  }
+  function lastAlankarGet() {
+    try { return localStorage.getItem("sk_lastAl") || ""; } catch (e) { return ""; }
+  }
+  function lastAlankarSet(src) {
+    if (!src) return;
+    try { localStorage.setItem("sk_lastAl", src); } catch (e) {}
+  }
+  function groupAlankarCards(l, box) {
+    var rows = [].slice.call(box.querySelectorAll(".sk-line"));
+    if (!rows.length) return;
+    /* the rows were drawn in this order, so read the same order to know which alankar each
+       row belongs to */
+    var secKey = (l.group === "Raag" && state.raagSect) ? state.raagSect : null;
+    var curIsVideo = (l.media[state.mediaIdx] || {}).kind === "video";
+    var seq = [];
+    orderedLines(l, secKey).forEach(function (x) {
+      var line = x.line;
+      if (line.onlyVideo && !curIsVideo) return;
+      if (secKey && lineSection(l, line.label) !== secKey) return;
+      seq.push({ li: x.li, src: line.srcLesson || "", label: line.label || "" });
+    });
+    if (seq.length !== rows.length) return;         // shapes disagree: leave the page as it is
+
+    var groups = [], cur = null;
+    seq.forEach(function (it) {
+      if (!cur || cur.src !== it.src) { cur = { src: it.src, items: [] }; groups.push(cur); }
+      cur.items.push(it);
+    });
+
+    var frag = document.createDocumentFragment();
+    groups.forEach(function (g) {
+      var owner = g.src ? lesson(g.src) : null;
+      var n = owner ? alNumber(owner) : 0;
+      var card = document.createElement("div");
+      card.className = "al-card";
+      if (g.src) card.setAttribute("data-src", g.src);
+
+      var head = document.createElement("div");
+      head.className = "al-head";
+      var num = document.createElement("span");
+      num.className = "al-num";
+      num.textContent = n ? String(n) : "\u2022";
+      head.appendChild(num);
+      var tt = document.createElement("span");
+      tt.className = "al-title";
+      tt.textContent = (owner && owner.title) || ("Alankar " + n);
+      head.appendChild(tt);
+
+      /* ONE TRANSPORT FOR THE WHOLE CARD, as the owner asked */
+      var firstLi = g.items.length ? g.items[0].li : null;
+      var tr = document.createElement("span");
+      tr.className = "al-tr";
+      function tbtn(txt, title, fn, cls) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "al-b" + (cls ? " " + cls : "");
+        b.textContent = txt; b.title = title; b.onclick = fn;
+        tr.appendChild(b); return b;
+      }
+      tbtn("\u22125", "Back 5 seconds", function () { skipLine(-5); });
+      var pb = tbtn("\u25b6", "Play or pause this alankar", function () {
+        if (firstLi == null) return;
+        lastAlankarSet(g.src);
+        transportToggle(firstLi);
+      }, "al-play");
+      tbtn("+5", "Forward 5 seconds", function () { skipLine(5); });
+      if (firstLi != null) state.lineBtns[firstLi] = pb;
+      head.appendChild(tr);
+      card.appendChild(head);
+
+      var body = document.createElement("div");
+      body.className = "al-body";
+      card.appendChild(body);
+      frag.appendChild(card);
+      g.card = card;
+      g.body = body;
+    });
+
+    /* move the drawn rows into their cards, in order */
+    var idx = 0;
+    groups.forEach(function (g) {
+      g.items.forEach(function (it) {
+        var row = rows[idx++];
+        if (row) g.body.appendChild(row);
+      });
+    });
+    box.appendChild(frag);
+
+    /* reopen the alankar the owner last had open */
+    var last = lastAlankarGet();
+    if (last) {
+      var want = groups.filter(function (g) { return g.src === last; })[0];
+      if (want && want.card && want.card.scrollIntoView) {
+        try { want.card.scrollIntoView({ block: "start" }); } catch (e) {}
+      }
+    }
+    /* THE TWO LINES ARE NAMED IN DEVANAGARI, as the rest of the notation is. The data keeps
+       its own English labels; only what the card shows changes. */
+    var DEV = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939",
+                "Pakad": "\u092a\u0915\u0921" };
+    [].forEach.call(box.querySelectorAll(".al-card .sk-lbl"), function (el) {
+      var t = (el.textContent || "").trim();
+      if (DEV[t]) el.textContent = DEV[t];
+    });
+    [].forEach.call(box.querySelectorAll(".al-card .al-title"), function (el) {
+      var m = /^Alankar\s+(\d+)$/i.exec((el.textContent || "").trim());
+      if (m) el.textContent = "\u0905\u0932\u0902\u0915\u093e\u0930 " + m[1];
+    });
+
+    /* any tap inside a card remembers it */
+    [].forEach.call(box.querySelectorAll(".al-card"), function (c) {
+      c.addEventListener("click", function () { lastAlankarSet(c.getAttribute("data-src")); }, true);
+    });
   }
 
   /* ---------- written-notation edits ----------
