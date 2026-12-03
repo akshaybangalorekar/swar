@@ -39,17 +39,18 @@ BODY = """
     return r.right <= window.innerWidth + 1 ? true : ('the last tab ends at ' + Math.round(r.right)); });
 
   var run = document.querySelector('.sk-run');
-  /* THE LANE WRAPS NOW. It used to scroll sideways, which left half a line hidden and ran the
-     kan and murki marks off the edge. Inside a card the line wraps instead, so nothing is
-     hidden and nothing is thrown away. */
-  chk('the notation lane wraps instead of scrolling away', function () {
+  /* THE LANE SCROLLS SIDEWAYS, NOT WRAPS. Wrapping was tried and reverted: a swar carrying a
+     kan stands 36px taller than its text, and that height is what holds the kan above it, so a
+     wrapped line rides up over the card's header. The row inside a card now carries the 40px of
+     room the kan needs, and the line scrolls as it always did. */
+  chk('the notation lane scrolls sideways', function () {
     if (!run) return 'no notation lane';
     var cs = getComputedStyle(run);
-    return cs.whiteSpace === 'normal' ? true : ('the lane is still ' + cs.whiteSpace); });
+    return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') ? true : ('the lane is ' + cs.overflowX); });
 
-  chk('and it shows everything it holds', function () {
+  chk('and it holds more than it shows, so nothing was thrown away', function () {
     if (!run) return 'no lane';
-    return run.scrollWidth <= run.clientWidth + 1
+    return run.scrollWidth > run.clientWidth
       ? true : ('the lane holds ' + run.scrollWidth + ' in ' + run.clientWidth); });
 
   chk('and it says so with a fade at the edge', function () {

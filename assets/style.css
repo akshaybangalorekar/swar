@@ -2558,7 +2558,9 @@ body::before, body::after { background: none !important; }
 .lc-b svg{ width:15px; height:15px }
 .lc-b.lc-play{ background:#EE9A4D; border-color:#EE9A4D; color:#fff }
 .lc-b.lc-play svg{ width:13px; height:13px }
-.lc-card .sk-line{ border-bottom:none; padding:8px 12px 10px }
+/* A SWAR CARRYING A KAN STANDS 36px TALLER THAN ITS TEXT, and that extra height rises above
+   the line. The row needs the room, or the kan lands on the card's header. */
+.lc-card .sk-line{ border-bottom:none; padding:40px 12px 10px }
 /* the header already names the line; the row's own label would say it twice */
 .lc-card .sk-line .sk-lbl{ display:none }
 /* the transport lives in the header now */
@@ -2590,12 +2592,10 @@ body::before, body::after { background: none !important; }
    holds its line, so the line wraps. */
 .lc-card .sk-run,
 .al-card .sk-run{
-  white-space:normal; overflow-x:visible; overflow-y:visible;
-  display:flex; flex-wrap:wrap; align-items:flex-end;
-  row-gap:10px; column-gap:2px;
-  touch-action:auto; overscroll-behavior-x:auto;
+  /* NOT WRAPPED. A swar that carries a kan is 36px taller than its text, and that padding is
+     what holds the kan above it - so a wrapped line rides up over the card's header. Wrapping
+     needs the kan drawn without affecting the box, which is a different job. The line scrolls
+     sideways instead, as it does everywhere else. */
+  white-space:nowrap; overflow-x:auto; overflow-y:hidden;
   max-width:100%;
 }
-/* a wrapped swar keeps its kan above and murki below */
-.lc-card .sk-run > *,
-.al-card .sk-run > *{ flex:0 0 auto }
