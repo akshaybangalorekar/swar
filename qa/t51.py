@@ -46,18 +46,24 @@ BODY = """
       return (cs.backgroundImage.match(/gradient/g) || []).length === 0
         ? true : 'a gradient is washing the picture out'; });
 
-    chk('the name is in the right-hand corner', function () {
-      var t = q('.sk-title'), r = t.getBoundingClientRect(), h = head.getBoundingClientRect();
-      return (r.right > h.right - 120 && r.top < h.top + 90) ? true
-        : ('the name is at ' + Math.round(r.left) + ',' + Math.round(r.top)); });
+    /* THE NAME IS CENTRED BETWEEN THE PICTURE AND THE BUTTONS. The picture occupies the left
+       26px inset plus its width at the band's height, so the free space starts there. */
+    chk('the name sits between the picture and the buttons', function () {
+      var lock = q('.sk-lockup').getBoundingClientRect();
+      var ctl = q('.sk-ctrls').getBoundingClientRect();
+      var picEnd = 26 + 398;
+      var freeCentre = (picEnd + ctl.left) / 2;
+      var lockCentre = (lock.left + lock.right) / 2;
+      var off = Math.abs(lockCentre - freeCentre);
+      return off <= 40 ? true : ('the name is ' + Math.round(off) + 'px off the centre of the gap'); });
 
     chk('the app is named \u0938\u094d\u0935\u0930\u0938\u093e\u0927\u0928\u093e', function () {
       var t = (q('.sk-title') || {}).textContent || '';
       return t.trim() === '\u0938\u094d\u0935\u0930\u0938\u093e\u0927\u0928\u093e' ? true : ('the banner says "' + t + '"'); });
 
-    chk('with Gwalior Gharana beneath it', function () {
+    chk('with \u0917\u094d\u0935\u093e\u0932\u093f\u092f\u0930 \u0918\u0930\u093e\u0928\u093e beneath it', function () {
       var s = (q('.sk-sub') || {}).textContent || '';
-      return /Gwalior Gharana/i.test(s) ? true : ('the sub-line says "' + s + '"'); });
+      return /\u0917\u094d\u0935\u093e\u0932\u093f\u092f\u0930\s*\u0918\u0930\u093e\u0928\u093e/.test(s) ? true : ('the sub-line says "' + s + '"'); });
 
     chk('the guru is not on the banner', function () {
       var t = head.textContent || '';

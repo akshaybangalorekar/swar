@@ -1,3 +1,14 @@
+
+/* ---------- THE NAME'S OWN FACE ----------
+   Yatra One is a Devanagari display face, bundled with the app rather than fetched: the Google
+   Fonts link in the page asked for no family at all, so nothing was ever loaded from it and the
+   name fell back to whatever the device happened to have. 72 KB, and it renders the same
+   everywhere, offline included. */
+@font-face{
+  font-family:"Yatra One";
+  src:url("fonts/YatraOne.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+}
 :root{
   /* ---------- DARK: Slate & saffron ----------
      A neutral cool ground with a warm accent. Chosen for long practice sessions: the
@@ -128,7 +139,9 @@ html[data-theme="sage"] .sk-head{
   background-color:#F7EBDD;
   background-image:url("banner.jpg");
   background-repeat:no-repeat;
-  background-position:0 center;
+  /* the picture sits INSET from the left edge, not flush against it - flush read as though the
+     artwork had been cropped there. Same size, only moved right. */
+  background-position:26px center;
   background-size:auto 100%;
   border-bottom:3px solid var(--gold);
   box-shadow:0 8px 24px rgba(120,60,40,.16);
@@ -137,30 +150,40 @@ html[data-theme="sage"] .sk-head{
 /* the right-hand column: the name at the top, the controls at the foot */
 html[data-theme="gwalior"] .sk-right,
 html[data-theme="sage"] .sk-right{
-  display:flex; flex-direction:column; align-items:flex-end; gap:10px;
-  margin:0 22px 0 auto; width:max-content; max-width:calc(100% - 44px);
+  /* THE NAME SITS BETWEEN THE PICTURE AND THE BUTTONS. The left margin is the space the
+     picture occupies - its 26px inset plus its 398px width at a 190px band - so the name is
+     centred in what is actually free, not in the whole band. */
+  display:flex; flex-direction:row; align-items:center; gap:26px;
+  /* the head centres its children, so this must stretch or the name is centred inside its own
+     content box instead of in the space the picture leaves */
+  align-self:stretch;
+  margin:0 22px 0 424px; flex:1 1 auto; min-width:0;
 }
 html[data-theme="gwalior"] .sk-lockup,
 html[data-theme="sage"] .sk-lockup{
-  display:flex; flex-direction:column; align-items:flex-end; gap:1px;
-  text-decoration:none;
+  display:flex; flex-direction:column; align-items:center; gap:0;
+  text-align:center; text-decoration:none;
+  flex:1 1 auto; min-width:0;
 }
 html[data-theme="gwalior"] .sk-title,
 html[data-theme="sage"] .sk-title{
-  font-size:27px; font-weight:800; letter-spacing:.3px; line-height:1.05;
+  font-family:"Yatra One", "Noto Serif Devanagari", serif;
+  font-size:70px; font-weight:400; letter-spacing:0; line-height:1.02;
   color:var(--banner-ink);
-  text-shadow:0 1px 0 rgba(255,250,240,.9), 0 2px 12px rgba(255,250,240,.85);
+  text-shadow:0 1px 0 rgba(255,250,240,.75);
 }
 html[data-theme="gwalior"] .sk-sub,
 html[data-theme="sage"] .sk-sub{
-  font-size:11px; font-weight:700; letter-spacing:.22em; text-transform:uppercase;
+  /* the gharana is Devanagari too, in the same face, so the two lines read as one inscription */
+  font-family:"Yatra One", "Noto Serif Devanagari", serif;
+  font-size:22px; font-weight:400; letter-spacing:.05em; text-transform:none;
   color:var(--banner-ink2);
-  text-shadow:0 1px 0 rgba(255,250,240,.9), 0 2px 8px rgba(255,250,240,.8);
+  text-shadow:0 1px 0 rgba(255,250,240,.8);
 }
 html[data-theme="gwalior"] .sk-ctrls,
 html[data-theme="sage"] .sk-ctrls{
   display:flex; flex-direction:column; align-items:flex-end; gap:6px;
-  margin-bottom:14px; max-width:100%; min-width:0;
+  margin:0 0 0 auto; flex:0 0 auto; max-width:100%; min-width:0;
 }
 html[data-theme="gwalior"] .sk-editsw,
 html[data-theme="sage"] .sk-editsw,
@@ -288,11 +311,20 @@ html[data-theme="sage"] .sk-lesson{ border-color:var(--line2) }
   html[data-theme="gwalior"] .sk-head,
   html[data-theme="sage"] .sk-head{ min-height:212px; padding:12px 0 0 }
   html[data-theme="gwalior"] .sk-right,
-  html[data-theme="sage"] .sk-right{ margin:0 16px 0 auto }
-  html[data-theme="gwalior"] .sk-head,
-  html[data-theme="sage"] .sk-head{ background-position:0 center }
+  html[data-theme="sage"] .sk-right{
+    margin:0 16px 0 auto; flex-direction:column; align-items:flex-end; gap:8px;
+    justify-content:space-between;
+  }
+  html[data-theme="gwalior"] .sk-lockup,
+  html[data-theme="sage"] .sk-lockup{ flex:0 0 auto; align-items:flex-end; text-align:right }
   html[data-theme="gwalior"] .sk-title,
-  html[data-theme="sage"] .sk-title{ font-size:22px }
+  html[data-theme="sage"] .sk-title{ font-size:40px }
+  html[data-theme="gwalior"] .sk-sub,
+  html[data-theme="sage"] .sk-sub{ font-size:14px }
+  html[data-theme="gwalior"] .sk-ctrls,
+  html[data-theme="sage"] .sk-ctrls{ margin-top:auto }
+  html[data-theme="gwalior"] .sk-head,
+  html[data-theme="sage"] .sk-head{ background-position:14px center }
   html[data-theme="gwalior"] .sk-tab,
   html[data-theme="sage"] .sk-tab{ min-height:62px; padding:9px 3px 8px;
     flex-direction:column; gap:5px }
