@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.44.0";   // the alankar pages are cards, one per alankar
+  var APP_VERSION = "8.45.0";   // the alankar tab comes back to the category you were in
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2240,6 +2240,17 @@ var UPLOAD_SEQ = 0;
           $("#stage").innerHTML = "";
           return;
         }
+        /* THE ALANKAR TAB OPENS THE CATEGORY YOU WERE LAST IN, not the first alankar record.
+           lessonsOf("Alankar")[0] is al1 - an individual alankar, which is now only a source of
+           notation and has no page of its own - so the tab kept landing on a stale single
+           alankar instead of the rail's Komal / Shuddha / Alankar + Taal. */
+        if (state.group === "Alankar") {
+          var want = "";
+          try { want = localStorage.getItem("sk_alCat") || ""; } catch (e) {}
+          var okCat = ALANKAR_CATS.filter(function (c) { return c.id === want; })[0];
+          open((okCat || ALANKAR_CATS[0]).id);
+          return;
+        }
         var first = lessonsOf(state.group)[0];
         if (first) open(first.id);
       };
@@ -2722,7 +2733,11 @@ var UPLOAD_SEQ = 0;
            the row is just the number. */
         /* THREE ROWS, AND NOTHING ELSE: Komal, Shuddha, Alankar + Taal. The alankars
            themselves are on the page, not in the rail. */
-        html += '<div class="sk-sec"><div class="sk-row"><button class="sk-item al-cat" data-cat="' + sec.k + '">' +
+        /* THE ONE YOU ARE IN IS MARKED. Three rows and no mark meant you could not tell from
+           the rail which category the page belonged to. */
+        var _curCat = (ALANKAR_CATS.filter(function (c) { return c.id === state.lessonId; })[0] || {}).k;
+        html += '<div class="sk-sec"><div class="sk-row"><button class="sk-item al-cat' +
+          (sec.k === _curCat ? " on" : "") + '" data-cat="' + sec.k + '">' +
           sec.h + ' <span class="sk-sub">' + items.length + "</span></button></div></div>";
       });
       el.innerHTML = html;
@@ -3387,6 +3402,8 @@ var UPLOAD_SEQ = 0;
     if (!l) return;
     stopAll();
     state.lessonId = id;
+    /* remember which alankar category the owner is in, so the tab comes back to it */
+    try { if (ALANKAR_CATS.filter(function (c) { return c.id === id; })[0]) localStorage.setItem("sk_alCat", id); } catch (e) {}
     state.raagSect = sect || null;
     /* Editing follows the page, not the app: this page is in edit mode only if it is the
        page that was being edited. A different page opens in view mode, whatever the last
