@@ -286,7 +286,9 @@ html[data-theme="gwalior"] .sk-tab.on,
 html[data-theme="sage"] .sk-tab.on{ background:#fff; color:var(--accent); font-weight:800 }
 html[data-theme="gwalior"] .sk-tab.on:before,
 html[data-theme="sage"] .sk-tab.on:before{
-  content:""; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gold);
+  /* THE SAME MAROON AS THE BASE LINE AND THE NAME. Teal was the last cool colour in the shell,
+     and it read as a different design rather than an accent. */
+  content:""; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent);
 }
 /* the rest of the page follows the picture's palette */
 html[data-theme="gwalior"] .sk-foot,
