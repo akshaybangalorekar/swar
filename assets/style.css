@@ -4,6 +4,13 @@
    Fonts link in the page asked for no family at all, so nothing was ever loaded from it and the
    name fell back to whatever the device happened to have. 72 KB, and it renders the same
    everywhere, offline included. */
+/* THE NOTATION IS WRITTEN BY HAND. Kalam is a handwritten Devanagari, chosen from four faces;
+   it is used only for the swars, never for the interface. */
+@font-face{
+  font-family:"Kalam";
+  src:url("fonts/Kalam.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+}
 @font-face{
   font-family:"Yatra One";
   src:url("fonts/YatraOne.woff2") format("woff2");
@@ -1722,6 +1729,10 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
    scroll box so the kan and the murki have room and are not clipped. */
 .sk-run{
   flex:1 1 auto; min-width:0;
+  font-family:"Kalam","Noto Sans Devanagari",system-ui,sans-serif;
+  /* Kalam runs a little smaller than the sans it replaced at the same size, so it is set a
+     touch larger - the line must not shrink just because the face changed */
+  font-size:1.07em;
   white-space:nowrap; overflow-x:auto; overflow-y:hidden;
   -webkit-overflow-scrolling:touch;
   /* a sideways swipe scrolls the NOTATION, not the page - a long alankar runs past the
