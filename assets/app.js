@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.48.0";   // the picture starts at the left edge
+  var APP_VERSION = "8.49.0";   // the taal trainer: wheel, band, metronome, tap-sam
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4737,10 +4737,206 @@ var UPLOAD_SEQ = 0;
     }, 4000);
   }
 
+  /* ==========================================================================
+     THE TAAL TRAINER
+     A cycle wheel, the beat band with its bols, a metronome with tempo and laya, and a game
+     for tapping on sam. It came from a page the owner built; here it wears the app's clothes.
+
+     THE APP'S OWN THEKA IS THE SOURCE OF THE BOLS. Five of the taals already existed, and
+     their notation is final - so the band reads the bols out of the theka line itself, and only
+     the structure (matras, vibhag, tali, khali) comes from the trainer. The three taals the app
+     did not have get their bols from the trainer.
+     ========================================================================== */
+  var TAAL_META = {
+    "\u0924\u0940\u0928 \u0924\u093e\u0932": { matras:16, vib:[4,4,4,4], tali:[1,5,13], khali:[9] },
+    "\u091d\u092a\u0924\u093e\u0932":        { matras:10, vib:[2,3,2,3], tali:[1,3,8], khali:[6] },
+    "\u090f\u0915 \u0924\u093e\u0932":      { matras:12, vib:[2,2,2,2,2,2], tali:[1,5,9,11], khali:[3,7] },
+    "\u0926\u0940\u092a\u091a\u0902\u0926\u0940": { matras:14, vib:[3,4,3,4], tali:[1,4,11], khali:[8] },
+    "\u0930\u0942\u092a\u0915":              { matras:7,  vib:[3,2,2], tali:[4,6], khali:[1] },
+    "\u0915\u0947\u0939\u0947\u0930\u0935\u093e": { matras:8, vib:[4,4], tali:[1], khali:[5] },
+    "\u0926\u093e\u0926\u0930\u093e":        { matras:6, vib:[3,3], tali:[1], khali:[4] }
+  };
+  var TRAINER_TIMER = null, TRAINER_STATE = null;
+  function trainerStop() {
+    if (TRAINER_TIMER) { clearInterval(TRAINER_TIMER); TRAINER_TIMER = null; }
+    TRAINER_STATE = null;
+  }
+  function taalBols(l) {
+    var t = (l.lines && l.lines[0] && l.lines[0].text) || "";
+    return t.split(/[|\s]+/).filter(function (x) { return !!x; });
+  }
+  function taalMarker(meta, i) {
+    var b = i + 1;
+    if (meta.khali.indexOf(b) >= 0) return "\u0966";           // ० - the wave
+    if (b === 1) return "\u00d7";                              // × - sam
+    if (meta.tali.indexOf(b) >= 0) {
+      var base = (meta.khali.indexOf(1) >= 0) ? 2 : 1;
+      return String(meta.tali.indexOf(b) + base);
+    }
+    return "";
+  }
+  function taalTrainer(l) {
+    var meta = TAAL_META[l.taal];
+    if (!meta) return null;                                     // चौ ताल has no structure yet
+    var bols = taalBols(l);
+    if (bols.length !== meta.matras) return null;               // do not invent what is missing
+
+    var wrap = document.createElement("div");
+    wrap.className = "tt-wrap";
+    wrap.innerHTML =
+      '<div class="tt-left"><div class="tt-h">\u091a\u0915\u094d\u0930</div><div class="tt-wheel"></div></div>' +
+      '<div class="tt-right">' +
+        '<div class="tt-h">\u092e\u093e\u0924\u094d\u0930\u093e</div>' +
+        '<div class="tt-band"></div>' +
+        '<div class="tt-ctl">' +
+          '<button class="tt-btn tt-play" type="button">\u25b6 \u091a\u0932\u093e\u090f\u0901</button>' +
+          '<span class="tt-laya">' +
+            '<button class="tt-btn tt-lay on" data-m="1" type="button">\u00d71</button>' +
+            '<button class="tt-btn tt-lay" data-m="2" type="button">\u00d72</button>' +
+            '<button class="tt-btn tt-lay" data-m="3" type="button">\u00d73</button>' +
+            '<button class="tt-btn tt-lay" data-m="4" type="button">\u00d74</button>' +
+          '</span>' +
+          '<label class="tt-tempo">\u0917\u0924\u093f <input type="range" min="30" max="180" value="60"><span class="tt-bpm">60</span></label>' +
+          '<button class="tt-btn tt-sound" type="button">\ud83d\udd0a \u0927\u094d\u0935\u0928\u093f</button>' +
+          '<button class="tt-btn tt-hide" type="button">\u092c\u094b\u0932 \u091b\u093f\u092a\u093e\u090f\u0901</button>' +
+        '</div>' +
+        '<div class="tt-tap">' +
+          '<button class="tt-btn tt-sam" type="button">\u0938\u092e \u092a\u0930 \u0924\u093e\u0932\u0940 \u0926\u0947\u0902</button>' +
+          '<span class="tt-score">' +
+            '<span><b class="tt-hits">0</b>\u0938\u0939\u0940</span>' +
+            '<span><b class="tt-tries">0</b>\u092a\u094d\u0930\u092f\u093e\u0938</span>' +
+            '<span><b class="tt-streak">0</b>\u0932\u0917\u093e\u0924\u093e\u0930</span>' +
+          '</span>' +
+        '</div>' +
+      '</div>';
+
+    var wheel = wrap.querySelector(".tt-wheel");
+    var band = wrap.querySelector(".tt-band");
+
+    /* the wheel */
+    (function () {
+      var S = 220, c = S / 2, R = 82, n = meta.matras, out = "";
+      out += '<circle cx="' + c + '" cy="' + c + '" r="' + R + '" fill="none" stroke="var(--line2)" stroke-width="2"/>';
+      for (var i = 0; i < n; i++) {
+        var a = -Math.PI / 2 + i * 2 * Math.PI / n;
+        var x = c + R * Math.cos(a), y = c + R * Math.sin(a);
+        var isSam = (i === 0 && meta.khali.indexOf(1) < 0);
+        var isKhali = meta.khali.indexOf(i + 1) >= 0;
+        var isTali = meta.tali.indexOf(i + 1) >= 0 && !isSam && !isKhali;
+        var fill = isSam ? "var(--accent)" : isKhali ? "#fff" : isTali ? "#EE9A4D" : "var(--accent-soft)";
+        var stroke = isKhali ? "#EE9A4D" : "var(--line2)";
+        var dash = isKhali ? ' stroke-dasharray="4 3"' : "";
+        out += '<circle class="tt-dot" data-i="' + i + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) +
+               '" r="' + (isSam ? 11 : 9) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"' + dash + '/>';
+        out += '<text x="' + x.toFixed(1) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' +
+               (isSam ? "#fff" : isKhali ? "#EE9A4D" : "var(--ink)") + '">' + (i + 1) + '</text>';
+      }
+      out += '<text x="' + c + '" y="' + (c - 4) + '" text-anchor="middle" font-size="10" fill="var(--faint)">\u091a\u0915\u094d\u0930</text>';
+      out += '<text x="' + c + '" y="' + (c + 20) + '" text-anchor="middle" font-size="24" font-weight="700" fill="var(--accent)">' + n + '</text>';
+      out += '<text x="' + c + '" y="' + (c + 34) + '" text-anchor="middle" font-size="9" fill="var(--faint)">\u092e\u093e\u0924\u094d\u0930\u093e</text>';
+      wheel.innerHTML = '<svg viewBox="0 0 ' + S + ' ' + S + '" width="220" height="220">' + out + '</svg>';
+    })();
+
+    /* the band */
+    (function () {
+      band.style.gridTemplateColumns = "repeat(" + meta.matras + ", minmax(0,1fr))";
+      var h = "";
+      for (var i = 0; i < meta.matras; i++) {
+        var cls = "tt-chip";
+        if (i === 0 && meta.khali.indexOf(1) < 0) cls += " sam";
+        if (meta.khali.indexOf(i + 1) >= 0) cls += " khali";
+        h += '<div class="' + cls + '" data-i="' + i + '">' +
+             '<div class="tt-m">' + taalMarker(meta, i) + '</div>' +
+             '<div class="tt-n">' + (i + 1) + '</div>' +
+             '<div class="tt-b">' + esc(bols[i]) + '</div></div>';
+      }
+      band.innerHTML = h;
+    })();
+
+    var bpm = 60, mult = 1, soundOn = true, beat = 0, lastSam = 0;
+    var hits = 0, tries = 0, streak = 0;
+    var ac = null;
+
+    function click(accent) {
+      if (!soundOn) return;
+      try {
+        if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = accent ? 1100 : 760;
+        o.type = "square";
+        g.gain.setValueAtTime(accent ? 0.09 : 0.035, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.055);
+        o.connect(g); g.connect(ac.destination);
+        o.start(); o.stop(ac.currentTime + 0.06);
+      } catch (e) {}
+    }
+    function paintBeat() {
+      [].forEach.call(band.children, function (c, i) { c.classList.toggle("now", i === beat); });
+      [].forEach.call(wheel.querySelectorAll(".tt-dot"), function (d, i) { d.classList.toggle("now", i === beat); });
+    }
+    function step() {
+      if (beat === 0) lastSam = Date.now();
+      paintBeat();
+      click(beat === 0);
+      beat = (beat + 1) % meta.matras;
+    }
+    var play = wrap.querySelector(".tt-play");
+    play.onclick = function () {
+      if (TRAINER_TIMER) { trainerStop(); play.textContent = "\u25b6 \u091a\u0932\u093e\u090f\u0901"; return; }
+      trainerStop();
+      TRAINER_STATE = l.id;
+      beat = 0;
+      play.textContent = "\u275a\u275a \u0930\u094b\u0915\u0947\u0902";
+      step();
+      TRAINER_TIMER = setInterval(step, 60000 / (bpm * mult));
+    };
+    [].forEach.call(wrap.querySelectorAll(".tt-lay"), function (b) {
+      b.onclick = function () {
+        mult = +b.getAttribute("data-m");
+        [].forEach.call(wrap.querySelectorAll(".tt-lay"), function (x) { x.classList.toggle("on", x === b); });
+        if (TRAINER_TIMER) { clearInterval(TRAINER_TIMER); TRAINER_TIMER = setInterval(step, 60000 / (bpm * mult)); }
+      };
+    });
+    var rng = wrap.querySelector("input[type=range]"), bpmv = wrap.querySelector(".tt-bpm");
+    rng.oninput = function () {
+      bpm = +rng.value; bpmv.textContent = bpm;
+      if (TRAINER_TIMER) { clearInterval(TRAINER_TIMER); TRAINER_TIMER = setInterval(step, 60000 / (bpm * mult)); }
+    };
+    var snd = wrap.querySelector(".tt-sound");
+    snd.onclick = function () {
+      soundOn = !soundOn;
+      snd.textContent = soundOn ? "\ud83d\udd0a \u0927\u094d\u0935\u0928\u093f" : "\ud83d\udd08 \u0927\u094d\u0935\u0928\u093f \u092c\u0902\u0926";
+    };
+    var hd = wrap.querySelector(".tt-hide");
+    hd.onclick = function () {
+      var off = band.classList.toggle("hidbols");
+      hd.textContent = off ? "\u092c\u094b\u0932 \u0926\u093f\u0916\u093e\u090f\u0901" : "\u092c\u094b\u0932 \u091b\u093f\u092a\u093e\u090f\u0901";
+    };
+    wrap.querySelector(".tt-sam").onclick = function () {
+      if (!TRAINER_TIMER) { mkMsg("\u092a\u0939\u0932\u0947 \u091a\u0932\u093e\u090f\u0901 \u0926\u092c\u093e\u090f\u0901, \u092b\u093f\u0930 \u0938\u092e \u092a\u0930 \u0924\u093e\u0932\u0940 \u0926\u0947\u0902."); return; }
+      var iv = 60000 / (bpm * mult), since = Date.now() - lastSam;
+      var toSam = iv - (since % iv), off = Math.min(since % iv, toSam);
+      tries++;
+      if (off <= Math.max(45, iv * 0.12)) { hits++; streak++; } else { streak = 0; }
+      wrap.querySelector(".tt-hits").textContent = hits;
+      wrap.querySelector(".tt-tries").textContent = tries;
+      wrap.querySelector(".tt-streak").textContent = streak;
+    };
+    return wrap;
+  }
+
   function renderNotation(l) {
     var box = $("#notation");
     if (!box) return;
     box.innerHTML = "";
+    /* a taal page opens with the trainer; the theka beneath it is the app's own notation */
+    try { trainerStop(); } catch (e) {}
+    if (l.group === "Taal") {
+      try {
+        var _tt = taalTrainer(l);
+        if (_tt) box.appendChild(_tt);
+      } catch (e) {}
+    }
     state.lineBtns = {};
     var curIsVideo = (l.media[state.mediaIdx] || {}).kind === "video";
     var secKey = (l.group === "Raag" && state.raagSect) ? state.raagSect : null;

@@ -2463,3 +2463,47 @@ body::before, body::after { background: none !important; }
 .al-card .ln-btn.playb{ display:none !important }
 .al-card .sk-line{ border-bottom:1px dashed var(--line) }
 .al-card .sk-line:last-child{ border-bottom:none }
+
+/* ---------- THE TAAL TRAINER ----------
+   The cycle wheel, the beat band, the metronome and the tap-sam game, in the app's own colours
+   rather than the blues and greens it arrived in. */
+.tt-wrap{
+  display:grid; grid-template-columns:220px minmax(0,1fr); gap:18px;
+  background:var(--panel); border:1px solid var(--line2); border-radius:12px;
+  padding:14px; margin:0 0 14px; min-width:0;
+}
+.tt-h{ font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:800; margin-bottom:8px }
+.tt-wheel svg{ display:block }
+.tt-band{ display:grid; gap:2px; margin-bottom:10px; min-width:0 }
+.tt-chip{ border:1.5px solid var(--line2); border-radius:7px; background:var(--bg); padding:5px 1px 4px; text-align:center; min-width:0 }
+.tt-chip .tt-m{ font-size:10px; font-weight:800; color:var(--gold); height:12px }
+.tt-chip .tt-n{ font-size:12px; font-weight:700; color:var(--ink) }
+.tt-chip .tt-b{ font-size:9.5px; color:var(--dim); margin-top:1px; white-space:nowrap; overflow:hidden }
+.tt-chip.sam{ background:var(--accent); border-color:var(--accent) }
+.tt-chip.sam .tt-n, .tt-chip.sam .tt-b{ color:var(--on-accent) }
+.tt-chip.sam .tt-m{ color:#EE9A4D }
+.tt-chip.khali{ background:#fff; border:2px dashed #EE9A4D }
+.tt-chip.now{ transform:translateY(-3px) scale(1.05); box-shadow:0 5px 12px rgba(90,40,20,.18); z-index:2 }
+.tt-dot.now{ stroke:var(--accent); stroke-width:3 }
+.tt-band.hidbols .tt-b{ visibility:hidden }
+.tt-ctl{ display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+.tt-btn{
+  font-family:inherit; font-size:12.5px; font-weight:700; border-radius:8px;
+  border:1px solid var(--line2); background:var(--panel); color:var(--accent);
+  padding:7px 12px; cursor:pointer;
+}
+.tt-btn:hover{ background:var(--accent-soft) }
+.tt-btn.tt-play{ background:var(--accent); color:var(--on-accent); border-color:var(--accent) }
+.tt-laya{ display:inline-flex; gap:4px }
+.tt-laya .tt-btn{ padding:6px 9px }
+.tt-laya .tt-btn.on{ background:#EE9A4D; border-color:#EE9A4D; color:#fff }
+.tt-tempo{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--dim) }
+.tt-tempo input{ width:110px; accent-color:var(--accent) }
+.tt-tap{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:12px; border-top:1px dashed var(--line); padding-top:10px }
+.tt-score{ display:flex; gap:16px; font-size:11px; color:var(--dim) }
+.tt-score b{ display:block; font-size:16px; color:var(--accent) }
+@media(max-width:900px){
+  .tt-wrap{ grid-template-columns:minmax(0,1fr); gap:10px }
+  .tt-wheel{ display:flex; justify-content:center }
+  .tt-chip .tt-b{ font-size:8px }
+}

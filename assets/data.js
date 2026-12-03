@@ -617,6 +617,48 @@ window.SANGEET = {
    ]
   },
   {
+   "id": "tl_तीन ताल",
+   "group": "Taal",
+   "taal": "तीन ताल",
+   "title": "Theka",
+   "sub": "16 matra",
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धा धिं धिं धा | धा धिं धिं धा | धा तिं तिं ता | ता धिं धिं धा"
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "tl_झपताल",
+   "group": "Taal",
+   "taal": "झपताल",
+   "title": "Theka",
+   "sub": "10 matra",
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धि ना | धि धि ना | ति ना | धि धि ना"
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "tl_दीपचंदी",
+   "group": "Taal",
+   "taal": "दीपचंदी",
+   "title": "Theka",
+   "sub": "14 matra",
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धा धिं — धा | धा तिं — ता | तिं — धा धा | धिं —"
+    }
+   ],
+   "media": []
+  },
+  {
    "id": "tl_दादरा",
    "group": "Taal",
    "taal": "दादरा",
