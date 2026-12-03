@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=8.51.0">
+<link rel="stylesheet" href="assets/style.css?v=8.52.0">
 </head>
 <body>
 <header class="sk-head">
@@ -39,8 +39,11 @@
       </button>
     </div>
   </div>
-  <nav class="sk-tabs" id="tabs"></nav>
 </header>
+
+<!-- THE TABS LIVE OUTSIDE THE BANNER so they can stick to the top of the window.
+     Inside the header they were bounded by it and scrolled away with the picture. -->
+<nav class="sk-tabs" id="tabs"></nav>
 
 <div class="sk-banner" id="skSettings"><div class="sk-banner-in" id="skSettingsBox"></div></div>
 <div class="sk-banner help" id="skHelp"><div class="sk-banner-in" id="skHelpBox"></div></div>
@@ -66,7 +69,7 @@
 <script src="assets/prompt.js?v=12"></script>
 <script src="assets/tools.js?v=9"></script>
 <script src="assets/clipcut.js?v=1"></script>
-<script src="assets/app.js?v=8.51.0"></script>
+<script src="assets/app.js?v=8.52.0"></script>
   <script>
   /* Offline practice: store the app's own files on this device so the swars open with no
      internet. Recordings and videos still stream when there is a connection. */

@@ -129,8 +129,8 @@ html[data-theme="sage"]{
 html[data-theme="gwalior"] .sk-head,
 html[data-theme="sage"] .sk-head{
   position:relative;
-  /* 190 of picture + 72 of tabs; the strip lives inside the head */
-  min-height:262px;
+  /* the picture only - the tab strip is a sibling now, so it can stick */
+  min-height:190px;
   display:flex; flex-direction:column; justify-content:space-between;
   padding:16px 0 0;
   /* ONE PICTURE, FLOATING IN ITS OWN CREAM. The scene sits inset from the left at the band's
@@ -255,7 +255,9 @@ html[data-theme="sage"] #btnEdit{
 /* ---------- THE TAB STRIP ---------- */
 html[data-theme="gwalior"] .sk-tabs,
 html[data-theme="sage"] .sk-tabs{
-  flex:0 0 auto; order:9; align-self:stretch; margin:0; width:auto;
+  /* FROZEN. The banner scrolls away, the tabs do not. */
+  position:sticky; top:0; z-index:30;
+  flex:0 0 auto; align-self:stretch; margin:0; width:auto;
   display:flex; gap:0; background:#FFFDFA;
   border-top:1px solid rgba(0,0,0,.06); border-radius:0; overflow:hidden;
 }
@@ -308,7 +310,7 @@ html[data-theme="sage"] .sk-lesson{ border-color:var(--line2) }
 /* on a phone the band is shorter, so the notation still starts above the fold */
 @media(max-width:900px){
   html[data-theme="gwalior"] .sk-head,
-  html[data-theme="sage"] .sk-head{ min-height:212px; padding:12px 0 0 }
+  html[data-theme="sage"] .sk-head{ min-height:150px; padding:12px 0 0 }
   html[data-theme="gwalior"] .sk-right,
   html[data-theme="sage"] .sk-right{
     margin:0 16px 0 auto; flex-direction:column; align-items:flex-end; gap:8px;
@@ -345,7 +347,10 @@ html,body{margin:0;padding:0;background:var(--bg)}
 body{
   font-family:"Noto Sans Devanagari","Baloo 2",system-ui,-apple-system,sans-serif;
   background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
-  overflow-x:hidden; min-height:100vh; min-height:100dvh;
+  /* CLIP, not HIDDEN: overflow-x:hidden makes the body a scroll container, and a sticky child
+     then sticks to that instead of the window - which is why the left rail scrolled away while
+     the tab strip did not. clip trims the same overflow without creating one. */
+  overflow-x:clip; min-height:100vh; min-height:100dvh;
   -webkit-tap-highlight-color:rgba(232,166,62,.25);
 }
 
@@ -589,6 +594,7 @@ body{
      list is long - both halves of what was asked for. --head-h is measured from the real
      header, which wraps on a narrow screen. */
   position:sticky; top:calc(var(--head-h, 92px) + 10px);
+  align-self:flex-start; height:fit-content;
   transition:flex-basis .38s ease, width .38s ease, opacity .3s ease,
              padding .38s ease, border-width .38s ease}
 @media(max-width:780px){
@@ -1631,7 +1637,9 @@ body{
 @keyframes ryFadeUp{ from{opacity:0; transform:translateY(7px)} to{opacity:1; transform:none} }
 @keyframes ryFadeIn{ from{opacity:0} to{opacity:1} }
 body.boot .sk-head{animation:ryFadeIn .34s ease both}
-body.boot .sk-list{animation:ryFadeUp .40s ease both; animation-delay:.04s}
+/* THE RAIL FADES, IT DOES NOT RISE. A transform left on the element - which animation-fill
+     both keeps - stops it sticking, and the rail must stick while the page scrolls. */
+body.boot .sk-list{animation:ryFadeIn .40s ease both; animation-delay:.04s}
 body.boot .sk-stage{animation:ryFadeUp .46s ease both; animation-delay:.10s}
 body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 

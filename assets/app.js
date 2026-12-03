@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.51.0";   // the rail carries a count under every name
+  var APP_VERSION = "8.52.0";   // the tab strip freezes at the top
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -9097,8 +9097,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      rows on a narrow screen. A guessed number put it under the header on a phone. */
   function syncHeadHeight() {
     try {
-      var h = document.querySelector(".sk-head");
-      if (h) document.documentElement.style.setProperty("--head-h", h.offsetHeight + "px");
+      /* THE TABS ARE FROZEN NOW, so the rail must clear THEM, not the banner. The banner scrolls
+         away; what stays at the top is the strip, so its height is what the rail sits under. */
+      var t = document.querySelector(".sk-tabs");
+      if (t) document.documentElement.style.setProperty("--head-h", t.offsetHeight + "px");
     } catch (e) {}
   }
   try {

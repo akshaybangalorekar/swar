@@ -112,7 +112,9 @@ out(lib.run(BODY, group="Alankar", lesson="alkomal", sect="", edit=False, marks=
 CSS = io.open(os.path.join(ROOT, "assets", "style.css"), encoding="utf-8").read()
 chk("the picture is in the app", os.path.exists(os.path.join(ROOT, "assets", "banner.jpg")),
     "assets/banner.jpg is missing")
+# the picture is 190 on a laptop, 150 on a phone; the tab strip is a sibling now, so the head
+# no longer adds its 72px
 chk("the band is 190 on a laptop and shorter on a phone",
-    'min-height:262px' in CSS and 'min-height:212px' in CSS, "the band heights are not set")
+    'min-height:190px' in CSS and 'min-height:150px' in CSS, "the band heights are not set")
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
