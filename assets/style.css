@@ -293,7 +293,9 @@ html[data-theme="sage"] .sk-tab.on:before{
 /* the rest of the page follows the picture's palette */
 html[data-theme="gwalior"] .sk-foot,
 html[data-theme="sage"] .sk-foot{
-  background:var(--maroon2); color:#FFF8F4; border-top:3px solid var(--gold);
+  /* no rule above the footer: teal was the last cool colour in the shell, and the bar reads
+     cleaner meeting the page edge to edge */
+  background:var(--maroon2); color:#FFF8F4; border-top:0;
 }
 html[data-theme="gwalior"] .sk-foot *,
 html[data-theme="sage"] .sk-foot *{ color:inherit }
