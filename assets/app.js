@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.57.0";   // the kan has room inside a card again
+  var APP_VERSION = "8.58.0";   // the extra room is added only where a kan needs it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5018,6 +5018,10 @@ var UPLOAD_SEQ = 0;
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
       card.appendChild(row);
+      /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
+         line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
+      /* every swar carries the kan-host class, with or without a mark - so look for the mark */
+      try { if (row.querySelector(".sk-sw .kan")) card.classList.add("has-kan"); } catch (e) {}
     });
   }
 

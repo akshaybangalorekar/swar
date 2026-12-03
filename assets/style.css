@@ -2558,9 +2558,10 @@ body::before, body::after { background: none !important; }
 .lc-b svg{ width:15px; height:15px }
 .lc-b.lc-play{ background:#EE9A4D; border-color:#EE9A4D; color:#fff }
 .lc-b.lc-play svg{ width:13px; height:13px }
-/* A SWAR CARRYING A KAN STANDS 36px TALLER THAN ITS TEXT, and that extra height rises above
-   the line. The row needs the room, or the kan lands on the card's header. */
-.lc-card .sk-line{ border-bottom:none; padding:40px 12px 10px }
+.lc-card .sk-line{ border-bottom:none; padding:10px 12px 10px }
+/* A SWAR CARRYING A KAN STANDS 36px TALLER THAN ITS TEXT, and that height rises above the line.
+   Only those rows need the room - a plain line sits compact, tight under its header. */
+.lc-card.has-kan .sk-line{ padding-top:40px }
 /* the header already names the line; the row's own label would say it twice */
 .lc-card .sk-line .sk-lbl{ display:none }
 /* the transport lives in the header now */
