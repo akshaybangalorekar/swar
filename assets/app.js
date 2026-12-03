@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.50.0";   // one card per line, on every page
+  var APP_VERSION = "8.51.0";   // the rail carries a count under every name
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2814,9 +2814,20 @@ var UPLOAD_SEQ = 0;
           "</span></div>" +
           (open ? raagSections(l).map(function (x) {
             var on = (l.id === state.lessonId && state.raagSect === x.k) ? " on" : "";
+            /* THE COUNT, UNDER THE NAME - the alankar rail's shape. A section says how many
+               lines it holds, so the rail tells you the size of a page before you open it. */
+            var cnt = "";
+            if (!x.sub) {
+              try {
+                var pp = raagSectParts(l, x.k);
+                var n = (pp.lines || []).length;
+                if (x.k === "bandish") n = bandishNames(l).length;
+                if (n) cnt = '<span class="sk-sub">' + n + "</span>";
+              } catch (e) {}
+            }
             return '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") + '"><button class="sk-item' + on +
               (x.sub ? " sub" : "") + '" data-id="' + l.id + '" data-s="' + x.k + '">' +
-              esc(x.t) + "</button></div>";
+              esc(x.t) + cnt + "</button></div>";
           }).join("") : "") + "</div>";
       }).join("");
       if (editingNow()) {                        // adding a raag is an editing job

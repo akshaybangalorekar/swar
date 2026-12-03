@@ -2547,3 +2547,13 @@ body::before, body::after { background: none !important; }
   .lc-title{ font-size:13px }
   .lc-b{ width:28px; height:28px }
 }
+
+/* ---------- THE RAIL, ONE SHAPE EVERYWHERE ----------
+   The alankar rail is the reference: the name, and under it the count, right-aligned, with the
+   accent bar on the left of the one you are in. */
+.sk-item .sk-sub{
+  display:block; text-align:inherit; font-size:13px; font-weight:700;
+  color:var(--dim); margin-top:2px;
+}
+.sk-item.on .sk-sub{ color:var(--accent) }
+.sk-item{ text-align:right }
