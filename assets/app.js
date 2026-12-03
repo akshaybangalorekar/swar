@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.53.0";   // the swars wrap in a card; the alankar tab opens at the top
+  var APP_VERSION = "8.54.0";   // the footer sits at the base and is thinner; an ochre rule under the banner
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

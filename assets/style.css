@@ -97,6 +97,7 @@ html[data-theme="gwalior"]{
   --banner-ink:#7A2A12;
   --banner-ink2:#8C3B20;
   --banner-sw:#EE9A4D;
+  --banner-rule:#B5762E;   /* the hairline under the picture */
 }
 /* ---------- SERENE SAGE & TERRACOTTA ----------
    The same picture and the same shape, in the other palette the owner chose: terracotta and
@@ -125,6 +126,7 @@ html[data-theme="sage"]{
   --banner-ink:#5A2A18;
   --banner-ink2:#7A3B1E;
   --banner-sw:#EE9A4D;
+  --banner-rule:#B5762E;
 }
 html[data-theme="gwalior"] .sk-head,
 html[data-theme="sage"] .sk-head{
@@ -142,7 +144,7 @@ html[data-theme="sage"] .sk-head{
   /* flush to the left edge: the picture starts where the band starts, with no margin */
   background-position:0 center;
   background-size:auto 100%;
-  border-bottom:3px solid var(--gold);
+  border-bottom:2px solid var(--banner-rule);
   box-shadow:0 8px 24px rgba(120,60,40,.16);
   color:var(--banner-ink);
 }
@@ -351,6 +353,7 @@ body{
      then sticks to that instead of the window - which is why the left rail scrolled away while
      the tab strip did not. clip trims the same overflow without creating one. */
   overflow-x:clip; min-height:100vh; min-height:100dvh;
+  display:flex; flex-direction:column;
   -webkit-tap-highlight-color:rgba(232,166,62,.25);
 }
 
@@ -690,10 +693,17 @@ body{
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .sk-savedbar:empty{display:none}
 /* keep the page clear of the pinned strip */
-body{padding-bottom:calc(32px + var(--safe-b))}
+/* the footer closes the page now, so the body needs no padding under it */
+body{padding-bottom:0}
+/* THE FOOTER SITS AT THE BASE OF THE WINDOW. A short page used to leave a band of cream under
+   it, so the bar floated in the middle of the screen. The body is a column at least a screen
+   tall, and the footer takes the slack - so it is always at the bottom, and a long page pushes
+   it down as before. It is thinner too: 9px instead of 14. */
 .sk-foot{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  padding:14px calc(16px + var(--safe-r)) calc(14px + var(--safe-b)) calc(16px + var(--safe-l));
-  border-top:1px solid var(--line); font-size:13px; color:var(--dim); background:var(--bg2)}
+  margin-top:auto;
+  padding:9px calc(16px + var(--safe-r)) calc(9px + var(--safe-b)) calc(16px + var(--safe-l));
+  font-size:12px;
+  border-top:1px solid var(--line); color:var(--dim); background:var(--bg2)}
 
 /* dark UA bits */
 ::selection{background:var(--saffron); color:var(--on-accent)}
