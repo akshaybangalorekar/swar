@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.61.0";   // grace notes no longer touch
+  var APP_VERSION = "8.62.0";   // every swar in one ink; the teal is gone
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

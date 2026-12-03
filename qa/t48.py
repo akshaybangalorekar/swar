@@ -31,22 +31,21 @@ BODY = """
     var b = document.querySelectorAll('.sk-sw.grpB').length;
     return (a > 0 && b > 0) ? true : (a + ' of group A, ' + b + ' of group B'); });
 
-  chk('and they are drawn in two different colours', function () {
+  /* ONE COLOUR NOW. The alternating teal was never in the owner's notation and was the last
+     cool colour on the page, so every swar is written in the same ink. The groups still exist
+     for the matra counting; only the second colour is gone. */
+  chk('and every swar is written in one colour', function () {
     var a = document.querySelector('.sk-sw.grpA');
     var b = document.querySelector('.sk-sw.grpB');
     if (!a || !b) return 'a group is missing';
     var ca = getComputedStyle(a).color, cb = getComputedStyle(b).color;
-    return ca !== cb ? true : ('both are ' + ca); });
+    return ca === cb ? true : ('the groups still differ: ' + ca + ' vs ' + cb); });
 
-  /* different is not enough: two browns are different and still unreadable apart */
-  chk('and the two colours are clearly apart, not two browns', function () {
-    function rgb(c){ var m = /rgb\\((\\d+), (\\d+), (\\d+)\\)/.exec(c); return m ? [+m[1], +m[2], +m[3]] : null; }
-    var a = document.querySelector('.sk-sw.grpA'), b = document.querySelector('.sk-sw.grpB');
-    if (!a || !b) return 'a group is missing';
-    var x = rgb(getComputedStyle(a).color), y = rgb(getComputedStyle(b).color);
-    if (!x || !y) return 'no colour';
-    var d = Math.abs(x[0]-y[0]) + Math.abs(x[1]-y[1]) + Math.abs(x[2]-y[2]);
-    return d >= 120 ? true : ('they are only ' + d + ' apart'); });
+  chk('and no swar is drawn in the old teal', function () {
+    var b = document.querySelector('.sk-sw.grpB');
+    if (!b) return 'no group B';
+    var c = getComputedStyle(b).color;
+    return c !== 'rgb(23, 114, 122)' ? true : 'group B is still teal'; });
 
   chk('neither colour is empty or transparent', function () {
     var b = document.querySelector('.sk-sw.grpB');

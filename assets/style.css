@@ -899,7 +899,11 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 /* ---------- alternating group colours (alankar cells) ---------- */
 :root{--alt:#8fc9bd}
 .sk-sw.grpA{color:var(--ink)}
-.sk-sw.grpB{color:var(--alt)}
+/* ONE COLOUR. The swars used to alternate in groups of four - dark, then teal - as a counting
+   aid. The teal was never in the owner's notation, and it was the last cool colour on the page,
+   so every swar is now written in the same ink. The groups still exist in the markup for the
+   matra counting; only the second colour is gone. */
+.sk-sw.grpB{color:inherit}
 .sk-sw.gstart{margin-left:5px}
 
 /* keep a video lesson on one screen: cap the player by viewport height */
