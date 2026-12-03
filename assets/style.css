@@ -97,7 +97,9 @@ html[data-theme="gwalior"]{
   --banner-ink:#7A2A12;
   --banner-ink2:#8C3B20;
   --banner-sw:#EE9A4D;
-  --banner-rule:#B5762E;   /* the hairline under the picture */
+  /* the hairline under the picture: the same maroon as the name, so the banner reads as one
+     piece with a base line rather than a border in a third colour */
+  --banner-rule:#7A2A12;
 }
 /* ---------- SERENE SAGE & TERRACOTTA ----------
    The same picture and the same shape, in the other palette the owner chose: terracotta and
@@ -126,7 +128,7 @@ html[data-theme="sage"]{
   --banner-ink:#5A2A18;
   --banner-ink2:#7A3B1E;
   --banner-sw:#EE9A4D;
-  --banner-rule:#B5762E;
+  --banner-rule:#7A2A12;
 }
 html[data-theme="gwalior"] .sk-head,
 html[data-theme="sage"] .sk-head{
