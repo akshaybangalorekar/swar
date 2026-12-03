@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.52.0";   // the tab strip freezes at the top
+  var APP_VERSION = "8.53.0";   // the swars wrap in a card; the alankar tab opens at the top
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2226,6 +2226,7 @@ var UPLOAD_SEQ = 0;
         ico(TAB_ICON[gi] || "music") + '<span class="sk-tab-lb">' + groupLabel(g) + "</span></button>";
     }).join("");
     try { renderWhere(); } catch (e) {}
+    try { syncHeadHeight(); } catch (e) {}   /* the strip is drawn now, so its height is real */
     Array.prototype.forEach.call(el.children, function (b) {
       b.onclick = function () {
         state.group = b.dataset.g;
@@ -4991,8 +4992,13 @@ var UPLOAD_SEQ = 0;
       head.appendChild(n);
       var t = document.createElement("span");
       t.className = "lc-title";
-      var lb = displayLabel(line.label || "");
-      t.textContent = CARD_LABEL[lb] || lb || ("Line " + (idx + 1));
+      /* THE CARD NEEDS A NAME, NOT A NUMBER. displayLabel shortens "Mukt Aalap 3" to "3." for
+         the row, which left every card titled "3." - the header must say what the line is. */
+      var raw = String(line.label || "");
+      var short = displayLabel(raw);
+      var name = CARD_LABEL[short] || short;
+      if (!name || /^[0-9\u0966-\u096f.\u0964\s-]+$/.test(name)) name = raw || ("Line " + (idx + 1));
+      t.textContent = name;
       head.appendChild(t);
 
       /* the time, in edit mode only, once the line has one */
@@ -5358,13 +5364,13 @@ var UPLOAD_SEQ = 0;
     });
     box.appendChild(frag);
 
-    /* reopen the alankar the owner last had open */
+    /* THE LAST ALANKAR IS REMEMBERED, BUT THE PAGE IS NOT SCROLLED TO IT. Scrolling on render
+       meant the अलंकार tab always opened part-way down the page - the tab looked broken before
+       you had touched it. The card is marked instead, so you can see where you left off. */
     var last = lastAlankarGet();
     if (last) {
       var want = groups.filter(function (g) { return g.src === last; })[0];
-      if (want && want.card && want.card.scrollIntoView) {
-        try { want.card.scrollIntoView({ block: "start" }); } catch (e) {}
-      }
+      if (want && want.card) want.card.classList.add("al-last");
     }
     /* THE TWO LINES ARE NAMED IN DEVANAGARI, as the rest of the notation is. The data keeps
        its own English labels; only what the card shows changes. */

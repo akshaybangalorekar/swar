@@ -593,7 +593,7 @@ body{
   /* The rail stays where it is while the page scrolls, and scrolls inside itself when the
      list is long - both halves of what was asked for. --head-h is measured from the real
      header, which wraps on a narrow screen. */
-  position:sticky; top:calc(var(--head-h, 92px) + 10px);
+  position:sticky; top:calc(var(--head-h, 72px) + 10px);
   align-self:flex-start; height:fit-content;
   transition:flex-basis .38s ease, width .38s ease, opacity .3s ease,
              padding .38s ease, border-width .38s ease}
@@ -2565,3 +2565,23 @@ body::before, body::after { background: none !important; }
 }
 .sk-item.on .sk-sub{ color:var(--accent) }
 .sk-item{ text-align:right }
+
+/* THE LAST ALANKAR YOU WERE IN IS MARKED, not scrolled to - scrolling on open made the tab
+   look broken before it had been touched. */
+.al-card.al-last{ box-shadow:inset 3px 0 0 var(--gold) }
+
+/* ---------- THE SWARS WRAP INSIDE A CARD ----------
+   The lane scrolls sideways on the page, which is right for a long tana. Inside a card it is
+   wrong: you cannot see the whole line, and the kan and murki marks run off the edge. A card
+   holds its line, so the line wraps. */
+.lc-card .sk-run,
+.al-card .sk-run{
+  white-space:normal; overflow-x:visible; overflow-y:visible;
+  display:flex; flex-wrap:wrap; align-items:flex-end;
+  row-gap:10px; column-gap:2px;
+  touch-action:auto; overscroll-behavior-x:auto;
+  max-width:100%;
+}
+/* a wrapped swar keeps its kan above and murki below */
+.lc-card .sk-run > *,
+.al-card .sk-run > *{ flex:0 0 auto }

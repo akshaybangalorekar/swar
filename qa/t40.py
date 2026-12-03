@@ -39,15 +39,17 @@ BODY = """
     return r.right <= window.innerWidth + 1 ? true : ('the last tab ends at ' + Math.round(r.right)); });
 
   var run = document.querySelector('.sk-run');
-  chk('the notation lane scrolls sideways', function () {
+  /* THE LANE WRAPS NOW. It used to scroll sideways, which left half a line hidden and ran the
+     kan and murki marks off the edge. Inside a card the line wraps instead, so nothing is
+     hidden and nothing is thrown away. */
+  chk('the notation lane wraps instead of scrolling away', function () {
     if (!run) return 'no notation lane';
     var cs = getComputedStyle(run);
-    var scrolls = cs.overflowX === 'auto' || cs.overflowX === 'scroll';
-    return scrolls ? true : ('the lane clips (' + cs.overflowX + ')'); });
+    return cs.whiteSpace === 'normal' ? true : ('the lane is still ' + cs.whiteSpace); });
 
-  chk('and it holds more than it shows, so nothing was thrown away', function () {
+  chk('and it shows everything it holds', function () {
     if (!run) return 'no lane';
-    return run.scrollWidth > run.clientWidth
+    return run.scrollWidth <= run.clientWidth + 1
       ? true : ('the lane holds ' + run.scrollWidth + ' in ' + run.clientWidth); });
 
   chk('and it says so with a fade at the edge', function () {
