@@ -2507,3 +2507,43 @@ body::before, body::after { background: none !important; }
   .tt-wheel{ display:flex; justify-content:center }
   .tt-chip .tt-b{ font-size:8px }
 }
+
+/* ---------- ONE CARD PER LINE, ON EVERY PAGE ----------
+   The alankar shape, generalised: a tinted header carrying the number, the name and the
+   transport, and the line itself in the body. The row's own play and −5/+5 are hidden because
+   the transport has moved to the header; its clock stays beside the line, where it times it. */
+.lc-card{
+  background:var(--panel); border:1px solid var(--line2); border-radius:12px;
+  margin:0 0 10px; overflow:hidden; box-shadow:0 1px 3px rgba(90,50,30,.06);
+}
+.lc-head{
+  display:flex; align-items:center; gap:9px; padding:7px 12px;
+  background:var(--accent-soft); border-bottom:1px solid var(--line2);
+}
+.lc-num{
+  width:24px; height:24px; flex:none; border-radius:50%;
+  background:var(--accent); color:var(--on-accent);
+  font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;
+}
+.lc-title{ font-size:14.5px; font-weight:800; color:var(--accent) }
+.lc-time{ font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums; margin-left:6px }
+.lc-tr{ margin-left:auto; display:flex; align-items:center; gap:5px }
+.lc-b{
+  width:30px; height:30px; padding:0; border-radius:9px; cursor:pointer;
+  border:1px solid var(--line2); background:var(--panel); color:var(--accent);
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.lc-b svg{ width:15px; height:15px }
+.lc-b.lc-play{ background:#EE9A4D; border-color:#EE9A4D; color:#fff }
+.lc-b.lc-play svg{ width:13px; height:13px }
+.lc-card .sk-line{ border-bottom:none; padding:8px 12px 10px }
+/* the header already names the line; the row's own label would say it twice */
+.lc-card .sk-line .sk-lbl{ display:none }
+/* the transport lives in the header now */
+.lc-card .ln-btn.sk5,
+.lc-card .ln-btn.playb{ display:none !important }
+@media(max-width:900px){
+  .lc-head{ padding:6px 10px; gap:7px }
+  .lc-title{ font-size:13px }
+  .lc-b{ width:28px; height:28px }
+}

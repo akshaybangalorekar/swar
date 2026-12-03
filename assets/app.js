@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.49.0";   // the taal trainer: wheel, band, metronome, tap-sam
+  var APP_VERSION = "8.50.0";   // one card per line, on every page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4925,6 +4925,85 @@ var UPLOAD_SEQ = 0;
     return wrap;
   }
 
+  /* ==========================================================================
+     ONE CARD PER LINE, ON EVERY PAGE
+     The alankar pages proved the shape: a tinted header with the number, the name and the
+     transport, and the line itself in the body. This does the same for every other page, driven
+     by the lines the page already has - so a page added tomorrow comes out identical without
+     anyone drawing it again.
+
+     The rows are wrapped IN PLACE, so the स्थाई / अंतरा headings stay above their own cards.
+     ========================================================================== */
+  var CARD_TR = null;
+  function cardTransport(li) {
+    var wrap = document.createElement("span");
+    wrap.className = "lc-tr";
+    function b(icon, title, fn, cls) {
+      var x = document.createElement("button");
+      x.type = "button"; x.className = "lc-b" + (cls ? " " + cls : "");
+      x.innerHTML = ico(icon); x.title = title; x.onclick = fn;
+      wrap.appendChild(x); return x;
+    }
+    b("rew", "Back 5 seconds", function () { skipLine(-5); });
+    var pb = b("play", "Play or pause this line", function () { transportToggle(li); }, "lc-play");
+    b("ffw", "Forward 5 seconds", function () { skipLine(5); });
+    state.lineBtns[li] = pb;
+    return wrap;
+  }
+  var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921" };
+  function lineCards(l, box) {
+    if (alankarCatOf(l.id)) return;                 // the alankar pages have their own grouping
+    var rows = [].slice.call(box.querySelectorAll(".sk-line"));
+    if (!rows.length) return;
+    var secKey = (l.group === "Raag" && state.raagSect) ? state.raagSect : null;
+    var curIsVideo = (l.media[state.mediaIdx] || {}).kind === "video";
+    var seq = [];
+    orderedLines(l, secKey).forEach(function (x) {
+      var line = x.line;
+      if (line.onlyVideo && !curIsVideo) return;
+      if (secKey && lineSection(l, line.label) !== secKey) return;
+      seq.push({ li: x.li, line: line });
+    });
+    if (seq.length !== rows.length) return;         // shapes disagree: leave the page alone
+
+    rows.forEach(function (row, idx) {
+      var it = seq[idx], line = it.line, li = it.li;
+      var card = document.createElement("div");
+      card.className = "lc-card";
+      if (curIsVideo) card.classList.add("lc-novideo");
+
+      var head = document.createElement("div");
+      head.className = "lc-head";
+      var n = document.createElement("span");
+      n.className = "lc-num";
+      n.textContent = String(idx + 1);
+      head.appendChild(n);
+      var t = document.createElement("span");
+      t.className = "lc-title";
+      var lb = displayLabel(line.label || "");
+      t.textContent = CARD_LABEL[lb] || lb || ("Line " + (idx + 1));
+      head.appendChild(t);
+
+      /* the time, in edit mode only, once the line has one */
+      if (state.canEdit) {
+        try {
+          var off = offsetForLine(l, li);
+          if (off && off.t != null) {
+            var tm = document.createElement("span");
+            tm.className = "lc-time";
+            tm.textContent = offsetTimeText(off);
+            head.appendChild(tm);
+          }
+        } catch (e) {}
+      }
+      /* a video page gets no transport: Drive cannot be seeked from here */
+      if (!curIsVideo) head.appendChild(cardTransport(li));
+      card.appendChild(head);
+      row.parentNode.insertBefore(card, row);
+      card.appendChild(row);
+    });
+  }
+
   function renderNotation(l) {
     var box = $("#notation");
     if (!box) return;
@@ -5171,7 +5250,7 @@ var UPLOAD_SEQ = 0;
        inside it and ONE set of rewind / play / forward on the card. The rows are the ones just
        drawn, moved into cards - so playback, timing and editing keep working exactly as they
        did, and only the shape of the page changes. */
-    try { if (alankarCatOf(l.id)) groupAlankarCards(l, box); } catch (e) {}
+    try { if (alankarCatOf(l.id)) groupAlankarCards(l, box); else lineCards(l, box); } catch (e) {}
     var fb = filesBox(l);
     if (fb) box.appendChild(fb);
   }
