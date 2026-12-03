@@ -139,9 +139,8 @@ html[data-theme="sage"] .sk-head{
   background-color:#F7EBDD;
   background-image:url("banner.jpg");
   background-repeat:no-repeat;
-  /* the picture sits INSET from the left edge, not flush against it - flush read as though the
-     artwork had been cropped there. Same size, only moved right. */
-  background-position:26px center;
+  /* flush to the left edge: the picture starts where the band starts, with no margin */
+  background-position:0 center;
   background-size:auto 100%;
   border-bottom:3px solid var(--gold);
   box-shadow:0 8px 24px rgba(120,60,40,.16);
@@ -151,13 +150,13 @@ html[data-theme="sage"] .sk-head{
 html[data-theme="gwalior"] .sk-right,
 html[data-theme="sage"] .sk-right{
   /* THE NAME SITS BETWEEN THE PICTURE AND THE BUTTONS. The left margin is the space the
-     picture occupies - its 26px inset plus its 398px width at a 190px band - so the name is
-     centred in what is actually free, not in the whole band. */
+     picture occupies - 398px at a 190px band, flush to the edge - so the name is centred in
+     what is actually free, not in the whole band. */
   display:flex; flex-direction:row; align-items:center; gap:26px;
   /* the head centres its children, so this must stretch or the name is centred inside its own
      content box instead of in the space the picture leaves */
   align-self:stretch;
-  margin:0 22px 0 424px; flex:1 1 auto; min-width:0;
+  margin:0 22px 0 398px; flex:1 1 auto; min-width:0;
 }
 html[data-theme="gwalior"] .sk-lockup,
 html[data-theme="sage"] .sk-lockup{
@@ -324,7 +323,7 @@ html[data-theme="sage"] .sk-lesson{ border-color:var(--line2) }
   html[data-theme="gwalior"] .sk-ctrls,
   html[data-theme="sage"] .sk-ctrls{ margin-top:auto }
   html[data-theme="gwalior"] .sk-head,
-  html[data-theme="sage"] .sk-head{ background-position:14px center }
+  html[data-theme="sage"] .sk-head{ background-position:0 center }
   html[data-theme="gwalior"] .sk-tab,
   html[data-theme="sage"] .sk-tab{ min-height:62px; padding:9px 3px 8px;
     flex-direction:column; gap:5px }

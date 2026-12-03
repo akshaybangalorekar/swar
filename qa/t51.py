@@ -51,7 +51,7 @@ BODY = """
     chk('the name sits between the picture and the buttons', function () {
       var lock = q('.sk-lockup').getBoundingClientRect();
       var ctl = q('.sk-ctrls').getBoundingClientRect();
-      var picEnd = 26 + 398;
+      var picEnd = 398;   // the picture is flush to the edge now
       var freeCentre = (picEnd + ctl.left) / 2;
       var lockCentre = (lock.left + lock.right) / 2;
       var off = Math.abs(lockCentre - freeCentre);
