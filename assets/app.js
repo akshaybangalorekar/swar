@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.45.0";   // the alankar tab comes back to the category you were in
+  var APP_VERSION = "8.46.0";   // the video-only theka stays off the audio pages
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2500,11 +2500,19 @@ var UPLOAD_SEQ = 0;
         .forEach(function (l) {
           (l.lines || []).forEach(function (ln, si) {
             if (isNoteLine(ln.label)) return;
-            lines.push({
+            /* THE LINE'S OWN FLAGS COME WITH IT. "3 taal theka" is marked onlyVideo - it is
+               the theka for the video take, and it belongs on the page only while a video is
+               playing. Copying the text and dropping the flag made it appear on every alankar
+               from 5 to 21, in audio view, where it means nothing. */
+            var copy = {
               label: "Alankar " + alNumber(l) + " (" + cat.h + ") " + (ln.label || ""),
               text: ln.text || "",
               srcLesson: l.id, srcLine: si
-            });
+            };
+            if (ln.onlyVideo) copy.onlyVideo = true;
+            if (typeof ln.unit === "number") copy.unit = ln.unit;
+            if (ln.bandish) copy.bandish = ln.bandish;
+            lines.push(copy);
           });
         });
       var cur = D.lessons.filter(function (x) { return x.id === cat.id; })[0];

@@ -72,6 +72,14 @@ BODY = """
       var inCards = document.querySelectorAll('.al-card .sk-line').length;
       return rows === inCards ? true : (rows + ' rows, ' + inCards + ' in cards'); });
 
+    /* "3 taal theka" is marked onlyVideo in the data: it belongs on the page only while a video
+       take is playing. The fold copied the text and dropped the flag, so it appeared on every
+       alankar from 5 to 21 in audio view. */
+    chk('the video-only theka is not on an audio page', function () {
+      var l = all('.al-card .sk-lbl').map(function (x) { return x.textContent.trim(); });
+      var bad = l.filter(function (x) { return /theka/i.test(x); });
+      return bad.length === 0 ? true : (bad.length + ' theka lines are showing'); });
+
     chk('no JS errors', function () {
       return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
@@ -79,4 +87,14 @@ BODY = """
 
 print("=== 81. THE ALANKAR CARDS ===")
 out(lib.run(BODY, group="Alankar", lesson="alkomal", sect="", edit=False, marks={}, width=1200, height=900))
+
+# the flag must survive the fold, or the theka comes back
+import io as _io, os as _os
+_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_APP = _io.open(_os.path.join(_ROOT, "assets", "app.js"), encoding="utf-8").read()
+if "if (ln.onlyVideo) copy.onlyVideo = true;" in _APP:
+    print("  PASS  the page copy keeps a line's onlyVideo flag"); P += 1
+else:
+    print("  FAIL  the page copy keeps a line's onlyVideo flag  -> ensureAlankarPages drops it again"); F += 1
+
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
