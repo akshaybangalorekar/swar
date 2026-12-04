@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.70.0";   // the alankars keep their two colours; the raag lines do not
+  var APP_VERSION = "8.71.0";   // the card run is worked out when you press play
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5574,6 +5574,19 @@ var UPLOAD_SEQ = 0;
   function cardSeqStop() {
     CARD_SEQ.on = false; CARD_SEQ.lis = []; CARD_SEQ.i = 0;
   }
+  /* WHICH LINES CAN BE HEARD. The order is worked out when you press play, not when the page
+     was drawn - so a recording added later joins the run without anything being rebuilt. A line
+     with no recording is skipped rather than stopping the run. */
+  function lineHasAudio(li) {
+    try {
+      var l = lesson(state.lessonId);
+      var ln = l && l.lines && l.lines[li];
+      if (!ln) return false;
+      var o = ln.srcLesson ? lesson(ln.srcLesson) : l;
+      if (!o) return false;
+      return (o.media || []).some(function (m) { return m && !m.hidden; });
+    } catch (e) { return false; }
+  }
   function cardSeqPlay(lis) {
     cardSeqStop();
     if (!lis || !lis.length) return;
@@ -5660,7 +5673,7 @@ var UPLOAD_SEQ = 0;
         if (firstLi == null) return;
         lastAlankarSet(g.src);
         if (CARD_SEQ.on) { cardSeqStop(); try { transportToggle(firstLi); } catch (e) {} return; }
-        cardSeqPlay(g.items.map(function (x) { return x.li; }));
+        cardSeqPlay(g.items.map(function (x) { return x.li; }).filter(lineHasAudio));
       }, "al-play");
       tbtn("+5", "Forward 5 seconds", function () { skipLine(5); });
       if (firstLi != null) state.lineBtns[firstLi] = pb;
