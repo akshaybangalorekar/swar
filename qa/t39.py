@@ -60,12 +60,13 @@ BODY = """
     chk('and it is a different colour from the first', function () {
       return (alt && ink && alt.toLowerCase() !== ink.toLowerCase()) ? true : ('--alt ' + alt + ' / --ink ' + ink); });
 
-    /* ONE COLOUR NOW: the alternating teal was never in the owner's notation. */
+    /* THE ALANKARS KEEP THEIR TWO COLOURS. Their notation carries unit:3 - the colour changes
+       every three swars - and that is part of how the alankar is read. */
     var swA = document.querySelector('.sk-sw.grpA'), swB = document.querySelector('.sk-sw.grpB');
     if (swA && swB) {
       var cA = getComputedStyle(swA).color, cB = getComputedStyle(swB).color;
-      chk('the two swar groups are drawn in the same colour', function () {
-        return cA === cB ? true : ('they differ: ' + cA + ' / ' + cB); });
+      chk('the alankar swars alternate two colours', function () {
+        return cA !== cB ? true : ('both are ' + cA); });
     }
   })();
 """

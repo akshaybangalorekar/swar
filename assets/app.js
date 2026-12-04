@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.69.0";   // a thinner, sharper tab strip
+  var APP_VERSION = "8.70.0";   // the alankars keep their two colours; the raag lines do not
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

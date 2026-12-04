@@ -910,6 +910,11 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
    so every swar is now written in the same ink. The groups still exist in the markup for the
    matra counting; only the second colour is gone. */
 .sk-sw.grpB{color:inherit}
+
+/* THE ALANKARS KEEP THEIR TWO COLOURS. Their notation carries unit:3 - the colour changes every
+   three swars - and that grouping is part of how the alankar is read. A राग line has no unit,
+   so it fell back to four and the colour meant nothing there; that is what was removed. */
+.al-card .sk-sw.grpB{color:var(--alt)}
 .sk-sw.gstart{margin-left:5px}
 
 /* keep a video lesson on one screen: cap the player by viewport height */

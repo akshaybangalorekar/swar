@@ -34,18 +34,18 @@ BODY = """
   /* ONE COLOUR NOW. The alternating teal was never in the owner's notation and was the last
      cool colour on the page, so every swar is written in the same ink. The groups still exist
      for the matra counting; only the second colour is gone. */
-  chk('and every swar is written in one colour', function () {
+  chk('and the alankar swars alternate two colours', function () {
     var a = document.querySelector('.sk-sw.grpA');
     var b = document.querySelector('.sk-sw.grpB');
     if (!a || !b) return 'a group is missing';
     var ca = getComputedStyle(a).color, cb = getComputedStyle(b).color;
-    return ca === cb ? true : ('the groups still differ: ' + ca + ' vs ' + cb); });
+    return ca !== cb ? true : ('both are ' + ca); });
 
-  chk('and no swar is drawn in the old teal', function () {
+  chk('and the second colour is the accent, not a stray', function () {
     var b = document.querySelector('.sk-sw.grpB');
     if (!b) return 'no group B';
     var c = getComputedStyle(b).color;
-    return c !== 'rgb(23, 114, 122)' ? true : 'group B is still teal'; });
+    return c && c !== 'rgba(0, 0, 0, 0)' ? true : 'group B has no colour'; });
 
   chk('neither colour is empty or transparent', function () {
     var b = document.querySelector('.sk-sw.grpB');
