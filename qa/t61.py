@@ -29,14 +29,23 @@ BODY = r"""
       var n = document.querySelectorAll('.lc-card .sk-sw .kan').length;
       return n > 0 ? true : 'no kan on the page'; });
 
-    chk('no two grace notes touch, within a card', function () {
+    /* ONLY MARKS ON THE SAME LINE CAN TOUCH. A folded line puts its marks on another row, and
+       their x-ranges may overlap quite legitimately - comparing across rows reported collisions
+       that were not there. */
+    chk('no two grace notes touch, on the same line', function () {
       var bad = [];
       [].slice.call(document.querySelectorAll('.lc-card')).forEach(function (card) {
-        var boxes = [].slice.call(card.querySelectorAll('.sk-sw .kan'))
-          .map(function (k) { var r = k.getBoundingClientRect(); return { l: r.left, r: r.right, t: k.textContent }; })
-          .sort(function (a, b) { return a.l - b.l; });
-        for (var i = 1; i < boxes.length; i++)
-          if (boxes[i].l < boxes[i - 1].r - 1) bad.push(boxes[i - 1].t + '/' + boxes[i].t);
+        var all = [].slice.call(card.querySelectorAll('.sk-sw .kan')).map(function (k) {
+          var r = k.getBoundingClientRect();
+          return { l: r.left, r: r.right, y: Math.round(r.top / 6), t: k.textContent };
+        });
+        var rows = {};
+        all.forEach(function (b) { (rows[b.y] = rows[b.y] || []).push(b); });
+        Object.keys(rows).forEach(function (y) {
+          var boxes = rows[y].sort(function (a, b) { return a.l - b.l; });
+          for (var i = 1; i < boxes.length; i++)
+            if (boxes[i].l < boxes[i - 1].r - 1) bad.push(boxes[i - 1].t + '/' + boxes[i].t);
+        });
       });
       return bad.length === 0 ? true : (bad.length + ' pairs: ' + bad.slice(0, 4).join(', ')); });
 

@@ -39,18 +39,17 @@ BODY = """
     return r.right <= window.innerWidth + 1 ? true : ('the last tab ends at ' + Math.round(r.right)); });
 
   var run = document.querySelector('.sk-run');
-  /* THE LANE SCROLLS SIDEWAYS, NOT WRAPS. Wrapping was tried and reverted: a swar carrying a
-     kan stands 36px taller than its text, and that height is what holds the kan above it, so a
-     wrapped line rides up over the card's header. The row inside a card now carries the 40px of
-     room the kan needs, and the line scrolls as it always did. */
-  chk('the notation lane scrolls sideways', function () {
+  /* THE LANE FOLDS. It used to scroll sideways, hiding half a line; now a long line wraps
+     inside its card. This works because the grace note no longer reserves 36px of height in
+     the swar's box - it hangs above it - so a folded line cannot ride up over the card. */
+  chk('the notation lane folds instead of scrolling', function () {
     if (!run) return 'no notation lane';
     var cs = getComputedStyle(run);
-    return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') ? true : ('the lane is ' + cs.overflowX); });
+    return cs.whiteSpace === 'normal' ? true : ('the lane is ' + cs.whiteSpace); });
 
-  chk('and it holds more than it shows, so nothing was thrown away', function () {
+  chk('and it shows everything it holds', function () {
     if (!run) return 'no lane';
-    return run.scrollWidth > run.clientWidth
+    return run.scrollWidth <= run.clientWidth + 1
       ? true : ('the lane holds ' + run.scrollWidth + ' in ' + run.clientWidth); });
 
   chk('and it says so with a fade at the edge', function () {

@@ -2619,10 +2619,27 @@ body::before, body::after { background: none !important; }
    holds its line, so the line wraps. */
 .lc-card .sk-run,
 .al-card .sk-run{
-  /* NOT WRAPPED. A swar that carries a kan is 36px taller than its text, and that padding is
-     what holds the kan above it - so a wrapped line rides up over the card's header. Wrapping
-     needs the kan drawn without affecting the box, which is a different job. The line scrolls
-     sideways instead, as it does everywhere else. */
-  white-space:nowrap; overflow-x:auto; overflow-y:hidden;
+  /* FOLDED, NOT SCROLLED. A long line wraps inside its card, so nothing is hidden and nothing
+     needs a sideways drag. This works only because the grace note no longer takes up room in
+     the box - see .kan-host below - so a wrapped line cannot ride up over the card above it. */
+  white-space:normal; overflow:visible;
+  display:block;
+  line-height:3.15;
+  padding-top:10px;
   max-width:100%;
+  word-break:normal; overflow-wrap:anywhere;
 }
+
+
+/* THE GRACE NOTE HANGS, IT DOES NOT PUSH.
+   A kan used to be held by 36px of padding on its swar, and that height is what stopped a line
+   from wrapping: the box rose above the line and landed on the card above. Inside a card the
+   padding goes and the kan hangs above its swar; the line's own line-height leaves it room, so
+   a folded line keeps every mark with its own swar and touches nothing. */
+.lc-card .sk-sw.kan-host,
+.al-card .sk-sw.kan-host{ padding-top:0; padding-left:19px; padding-right:19px }
+.lc-card .sk-sw .kan,
+.al-card .sk-sw .kan{ top:-19px; padding-bottom:0 }
+/* the hanging kan needs its 19px, and the row is where it comes from */
+.lc-card.has-kan .sk-line,
+.al-card.has-kan .sk-line{ padding-top:42px }
