@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.63.0";   // one way to make a page: new ताल and अलंकार from the rail
+  var APP_VERSION = "8.64.0";   // add and remove an alankar on the page itself
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1111,6 +1111,45 @@
   function myAlCatSet(nm) {
     try { localStorage.setItem("sk_myAlCat", nm); } catch (e) {}
     try { syncMyAlCat(); } catch (e) {}
+  }
+  /* ---------- ADDING AND REMOVING AN ALANKAR ON THE PAGE ITSELF ----------
+     The rail's + Add makes a new group. These two work on the page you are looking at: the card
+     joins this page, and leaving it takes it off this page only. */
+  function alankarAddTo(l) {
+    var cat = alankarCatOf(l.id);
+    if (!cat) return;
+    var next = 1;
+    lessonsOf("Alankar").forEach(function (x) { var n = alNumber(x); if (n >= next) next = n + 1; });
+    var id = "al_" + Date.now().toString(36);
+    var made = {
+      id: id, group: "Alankar", title: "Alankar " + next,
+      takes: [cat.k], mine: true,
+      lines: [
+        { label: "Aaroh", text: "", unit: 3 },
+        { label: "Avroh", text: "", unit: 3 }
+      ]
+    };
+    D.lessons.push(made);
+    try { saveAllLocal(); } catch (e) {}
+    try { ensureAlankarPages(); } catch (e) {}
+    try { open(l.id); } catch (e) {}
+    try { renderList(); } catch (e) {}
+    try { mkMsg("Added " + made.title + " to " + cat.h + ". Write its \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939."); } catch (e) {}
+  }
+  function alankarDropFrom(l, alId) {
+    var cat = alankarCatOf(l.id);
+    var al = lesson(alId);
+    if (!cat || !al || !al.mine) return;
+    askConfirm("Remove \u201c" + (al.title || "this \u0905\u0932\u0902\u0915\u093e\u0930") + "\u201d from " + cat.h + "? It stays on any other page it is on.", function () {
+      al.takes = (al.takes || []).filter(function (k) { return k !== cat.k; });
+      /* nothing left anywhere: the alankar itself goes */
+      if (!al.takes.length) D.lessons = D.lessons.filter(function (x) { return x.id !== alId; });
+      try { saveAllLocal(); } catch (e) {}
+      try { ensureAlankarPages(); } catch (e) {}
+      try { open(l.id); } catch (e) {}
+      try { renderList(); } catch (e) {}
+      try { mkMsg("Removed from " + cat.h + "."); } catch (e) {}
+    });
   }
   function askNewAlankar() {
     wizardOpen(
@@ -2645,7 +2684,7 @@ var UPLOAD_SEQ = 0;
         .filter(function (l) {
           if (l.id === cat.id) return false;
           /* a new alankar has no number in the 1-22 range, so it is let in by its take */
-          var mine = (l.takes || []).indexOf("mine") >= 0;
+          var mine = (l.takes || []).indexOf("mine") >= 0 || l.mine === true;
           return (mine || alankarInScope(l)) && alankarHasTake(l, cat.k);
         })
         .sort(function (a, b) { return alNumber(a) - alNumber(b); })
@@ -2883,7 +2922,7 @@ var UPLOAD_SEQ = 0;
       secs.forEach(function (sec) {
         var items = lessonsOf("Alankar")
           .filter(function (l) {
-            var mine = (l.takes || []).indexOf("mine") >= 0;
+            var mine = (l.takes || []).indexOf("mine") >= 0 || l.mine === true;
             if (!mine && !alankarInScope(l)) return false;
             if (sec.k === "all") return (l.lines || []).length > 0;   // the content itself
             return hasTake(l, sec.k);
@@ -5464,6 +5503,16 @@ var UPLOAD_SEQ = 0;
        drawn, moved into cards - so playback, timing and editing keep working exactly as they
        did, and only the shape of the page changes. */
     try { if (alankarCatOf(l.id)) groupAlankarCards(l, box); else lineCards(l, box); } catch (e) {}
+    /* + ADD, AT THE END OF THE PAGE - a card that joins THIS page, not a new group */
+    try {
+      if (alankarCatOf(l.id) && state.canEdit) {
+        var alAdd = document.createElement("button");
+        alAdd.type = "button"; alAdd.className = "ed-addbtn al-add";
+        alAdd.textContent = "+ Add \u0905\u0932\u0902\u0915\u093e\u0930 to this page";
+        alAdd.onclick = function () { alankarAddTo(l); };
+        box.appendChild(alAdd);
+      }
+    } catch (e) {}
     var fb = filesBox(l);
     if (fb) box.appendChild(fb);
   }
@@ -5520,6 +5569,16 @@ var UPLOAD_SEQ = 0;
       tt.className = "al-title";
       tt.textContent = (owner && owner.title) || ("Alankar " + n);
       head.appendChild(tt);
+      /* A SMALL x ON A CARD THE OWNER ADDED. The 19, 22 and 21 are his notation and are never
+         offered; a card he added can leave this page, and stays on the pages it is still on. */
+      if (state.canEdit && owner && owner.mine) {
+        var x = document.createElement("button");
+        x.type = "button"; x.className = "al-x";
+        x.title = "Remove this \u0905\u0932\u0902\u0915\u093e\u0930 from this page";
+        x.innerHTML = ico("close");
+        x.onclick = function (e) { if (e) e.stopPropagation(); alankarDropFrom(l, owner.id); };
+        head.appendChild(x);
+      }
 
       /* ONE TRANSPORT FOR THE WHOLE CARD, as the owner asked */
       var firstLi = g.items.length ? g.items[0].li : null;
