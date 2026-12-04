@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.71.0";   // the card run is worked out when you press play
+  var APP_VERSION = "8.72.0";   // the heading no longer repeats the tab and the rail
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4104,22 +4104,26 @@ var UPLOAD_SEQ = 0;
         fname = fname.replace(pre, "");
       });
     }
-    var head = l.title, meta = [];
-    if (l.group === "Taal" && l.taal) {          // taal name big, matras + file name small
-      head = l.taal;
+    /* THE HEADING NO LONGER REPEATS THE PAGE'S OWN NAME.
+       The tab already says which group you are in and the rail already says which page of it, so
+       "\u0905\u0932\u0902\u0915\u093e\u0930 \u2014 Komal" said it a third time and pushed the notation down. What is left is only
+       what neither of them says: the section, the matras, the file, the bandish. */
+    var head = "", meta = [];
+    if (l.group === "Taal" && l.taal) {
       if (l.sub) meta.push(l.sub);
       if (fname && state.canEdit) meta.push(fname);   /* editing only */
     } else if (l.group === "Alankar" || l.group === "Raag") {
       var bnm = (l.group === "Raag") ? bandishNameOfKey(l, state.raagSect) : "";
-      if (bnm) head = l.title + ": " + bnm;        // Raag दुर्गा: 1
-      if (l.group === "Raag" && state.raagSect) { var sl = raagSectLabel(state.raagSect); if (sl) meta.push(sl); }
+      if (bnm) head = bnm;                          // the bandish name is not in the rail
+      if (l.group === "Raag" && state.raagSect) { var sl = raagSectLabel(l, state.raagSect); if (sl) meta.push(sl); }
       if (fname && state.canEdit) meta.push(fname);   /* editing only */
     }
-    var html = '<div class="sk-h1">' + esc(head) +
+    var html = (head || meta.length || (state.canEdit && mcur.id)) ?
+      '<div class="sk-h1">' + esc(head) +
       (meta.length ? ' <span class="sk-file">' + esc(meta.join(" \u00b7 ")) + "</span>" : "") +
       (state.canEdit && mcur.id ? ' <a class="sk-drive" href="https://drive.google.com/file/d/' + mcur.id +
         '/view" target="_blank" rel="noopener" title="Open this file in Google Drive">\u2197 Drive</a>' : "") +
-      "</div>";
+      "</div>" : "";
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
     try { html += syncStaleBanner(); } catch (e) {}
     /* The red "Audio file needs to be uploaded / Upload audio" strip is gone. The recordings

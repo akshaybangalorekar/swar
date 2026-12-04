@@ -50,8 +50,9 @@ BODY = lib.MOCKGIT + """
       return /Bhoopali/i.test(t) ? true : 'the name is nowhere on the page'; });
 
     chk('it opened on its own page', function () {
-      var h = (q('.sk-h1') || {}).textContent || '';
-      return /Bhoopali/i.test(h) ? true : ('the page says: ' + h); });
+      /* the heading no longer repeats the page name; the rail names it */
+      var rail = (q('#list') || {}).textContent || '';
+      return /Bhoopali/i.test(rail) ? true : ('the rail reads: ' + rail.slice(0, 60)); });
 
     chk('it has its five pages, all empty and ready', function () {
       var items = [].slice.call(document.querySelectorAll('.sk-item')).map(function (b) { return b.textContent.trim(); });

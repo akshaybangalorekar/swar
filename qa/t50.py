@@ -27,8 +27,9 @@ def out(rows):
 
 BODY = """
   chk('a remembered single alankar lands on its category page', function () {
-    var h = (document.querySelector('.sk-h1') || {}).textContent || '';
-    return /Komal/.test(h) ? true : ('the stage shows: ' + h.trim()); });
+    /* the heading is gone; the rail marks the page in front */
+    var on = (document.querySelector('#list .sk-item.on') || {}).textContent || '';
+    return /Komal/.test(on) ? true : ('the rail marks: ' + on.trim()); });
 
   chk('and the page holds the whole category', function () {
     var n = document.querySelectorAll('.sk-line').length;

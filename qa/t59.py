@@ -32,7 +32,8 @@ BODY = r"""
 
     chk('the tab opens a category, not a single alankar', function () {
       var h = (document.querySelector('.sk-h1') || {}).textContent || '';
-      return /Komal|Shuddha|Taal/.test(h) ? true : ('the heading says ' + h); });
+      var on = (document.querySelector('#list .sk-item.on')||{}).textContent || '';
+      return /Komal|Shuddha|Taal/.test(on) ? true : ('the rail marks ' + on); });
 
     chk('and the page is made of cards', function () {
       var n = document.querySelectorAll('.al-card').length;
@@ -49,7 +50,8 @@ BODY = r"""
       await wait(800);
       var afterSh = (document.querySelector('.sk-h1') || {}).textContent || '';
       chk('choosing Shuddha opens Shuddha', function () {
-        return /Shuddha/.test(afterSh) ? true : ('the heading says ' + afterSh); });
+        var on = (document.querySelector('#list .sk-item.on')||{}).textContent || '';
+        return /Shuddha/.test(on) ? true : ('the rail marks ' + on); });
 
       all('.sk-tab').filter(function (b) { return b.dataset.g === 'Taal'; })[0].click();
       await wait(600);
@@ -57,7 +59,8 @@ BODY = r"""
       await wait(900);
       var back = (document.querySelector('.sk-h1') || {}).textContent || '';
       chk('coming back lands on Shuddha again, not on Komal', function () {
-        return /Shuddha/.test(back) ? true : ('it came back to ' + back); });
+        var on = (document.querySelector('#list .sk-item.on')||{}).textContent || '';
+        return /Shuddha/.test(on) ? true : ('it came back to ' + on); });
     } else {
       chk('the rail lists the categories', function () { return 'no Shuddha in the rail'; });
     }

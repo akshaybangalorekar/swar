@@ -34,7 +34,8 @@ a,b = report("2. TAB SWITCHING", L); P+=a; F+=b
 
 # ---------- 3. alankar page ----------
 L = run(r"""
-chk('alankar page has a heading', function(){ return txt('.sk-h1').length>0 || 'no heading'; });
+/* the heading that repeated the tab and the rail is gone; the rail is where the page is named */
+chk('alankar page is named in the rail', function(){ return txt('#list').indexOf('Komal')>=0 || 'the rail does not name it'; });
 chk('alankar notation renders swar', function(){ var c=n('.sk-sw'); return c>0 || 'no swar drawn'; });
 chk('alankar offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink') || 'no add controls'; });
 chk('alankar has a link field', function(){ return has('.mm-in[type=url]') || 'no link field'; });

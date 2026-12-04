@@ -5,7 +5,8 @@ P=F=0
 
 # ---------- 5. raag pages ----------
 L = run(r"""
-chk('aaroh page heading names the raag', function(){ return /भैरवी/.test(txt('.sk-h1')) || txt('.sk-h1'); });
+/* the heading no longer repeats the page name - the rail does that */
+chk('aaroh page is named in the rail', function(){ return /भैरवी/.test(txt('#list')) || 'the rail does not name it'; });
 chk('aaroh draws swar', function(){ return n('.sk-sw')>0 || 'none'; });
 chk('aaroh offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink'); });
 chk('aaroh shows the taal bar? (no - sung lines, not a grid)', function(){ return !has('.sk-taalbar'); });
@@ -54,7 +55,7 @@ a,b=report("8. BANDISH INDEX", L); P+=a; F+=b
 
 # ---------- 9. bandish sub page ----------
 L = run(r"""
-chk('sub page heading names raag and bandish', function(){ var h=txt('.sk-h1'); return /भैरवी/.test(h) && /:/.test(h) || h; });
+chk('sub page heading keeps the bandish, which the rail does not show', function(){ var h=txt('.sk-h1'); return /महादेव|Mahadev/.test(h) || h; });
 chk('sub page has a taal bar', function(){ return has('.sk-taalbar'); });
 chk('sub page offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink'); });
 chk('sub page has two grids (sthai + antara)', function(){ expandAll(); return n('.bnd')===2 || 'grids='+n('.bnd'); });

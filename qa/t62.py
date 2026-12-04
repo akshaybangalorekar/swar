@@ -86,9 +86,9 @@ ALANKAR = r"""
     await new Promise(function (r) { setTimeout(r, 900); });
     chk('the new page appears in the rail, empty', function () {
       return document.querySelector('#list').textContent.indexOf('मेरे अलंकार') >= 0 ? true : 'not in the rail'; });
-    chk('and opens as its own page', function () {
-      var h = (document.querySelector('.sk-h1') || {}).textContent || '';
-      return h.indexOf('मेरे अलंकार') >= 0 ? true : ('the heading reads ' + h); });
+    chk('and is the page in front, named in the rail', function () {
+      var on = (document.querySelector('#list .sk-item.on') || {}).textContent || '';
+      return on.indexOf('मेरे अलंकार') >= 0 ? true : ('the rail marks ' + on); });
     chk('no JS errors', function () {
       return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();

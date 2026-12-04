@@ -33,8 +33,8 @@ BODY = lib.MOCKGIT + """
     await wait(600);
 
     chk('a song was created and opened', function () {
-      var h = (q('.sk-h1') || {}).textContent || '';
-      return /New song/i.test(h) ? true : ('the page says: ' + h); });
+      var on = (q('#list .sk-item.on') || {}).textContent || '';
+      return /New song/i.test(on) ? true : ('the rail marks: ' + on); });
 
     chk('it has a स्थाई and an अंतरा part', function () {
       var heads = [].slice.call(document.querySelectorAll('.grp-h')).map(function (h) { return h.textContent.trim(); });

@@ -22,9 +22,12 @@ BODY = """
   var INDEX = %(index)s;
   try { expandAll(); } catch (e) {}
 
-  chk('the page has a heading', function () {
+  /* THE HEADING IS GONE WHERE THE RAIL ALREADY NAMES THE PAGE. A bandish index has nothing
+     else to say, so it carries no heading at all - the rail names it. */
+  chk('the page is named, by its heading or by the rail', function () {
     var h = (q('.sk-h1') || {}).textContent || '';
-    return h.trim().length > 0 ? true : 'no heading'; });
+    var on = (q('#list .sk-item.on') || {}).textContent || '';
+    return (h.trim().length || on.trim().length) ? true : 'neither a heading nor a marked rail item'; });
 
   chk('the notation is drawn', function () {
     if (INDEX) return true;                       // an index has no notation of its own

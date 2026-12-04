@@ -62,10 +62,11 @@ BODY = """
       first.click();
       await wait(600);
       chk('and the stage opens THAT raag, not the one before', function () {
-        var h = (q('.sk-h1') || {}).textContent || '';
+        /* the heading is gone; the rail names the page in front */
         var title = (window.SANGEET.lessons.filter(function (l) { return l.id === id; })[0] || {}).title || '';
         var word = title.replace(/^Raag\\s*/i, '');
-        return h.indexOf(word) >= 0 ? true : ('the stage shows "' + h.trim() + '" after choosing ' + id); });
+        var rail = (q('#list') || {}).textContent || '';
+        return rail.indexOf(word) >= 0 ? true : ('the rail shows "' + rail.slice(0, 50) + '" after choosing ' + id); });
     }
 
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });

@@ -115,8 +115,9 @@ a,b=report("22. THEME", L); P+=a; F+=b
 # A raag saved as the last page must not open underneath the अलंकार tab.
 L = run(r"""
 chk('अलंकार tab shows an alankar, not the saved raag', function(){
-  var h=txt('.sk-h1');
-  return /Alankar|\u0905\u0932\u0902\u0915\u093e\u0930/.test(h) || ('heading was: '+h); });
+  /* the heading is gone; the rail is where a page is named now */
+  var on=(document.querySelector('#list .sk-item.on')||{}).textContent||'';
+  return /Komal|Shuddha|Taal/.test(on) || ('the rail marks: '+on); });
 chk('it draws notation', function(){ return n('.sk-sw')>0 || 'none'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, group="Alankar", lesson="rg_bhairavi", sect="aaroh")
