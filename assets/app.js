@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.62.0";   // every swar in one ink; the teal is gone
+  var APP_VERSION = "8.63.0";   // one way to make a page: new ताल and अलंकार from the rail
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1031,6 +1031,133 @@
   }
 
   /* ---------- Add a raag ---------- */
+  /* ==========================================================================
+     ONE WAY TO MAKE A PAGE
+     Every creator ends here: the record is pushed once, opened once, and the rail is redrawn
+     once. A page made tomorrow goes through this same door, so whatever a page must have is
+     decided here and nowhere else.
+     ========================================================================== */
+  function createPage(l, msg) {
+    D.lessons.push(l);
+    try { saveAllLocal(); } catch (e) {}
+    try { open(l.id); } catch (e) {}
+    try { renderList(); } catch (e) {}
+    if (msg) { try { mkMsg(msg); } catch (e) {} }
+    return l;
+  }
+
+  /* ---------- A NEW ताल ----------
+     It arrives with its theka line to fill in, and with the structure the trainer needs, so the
+     cycle, the beat band and the tap game work from the first minute. */
+  function askNewTaal() {
+    wizardOpen(
+      '<div class="set-h">Add a \u0924\u093e\u0932</div>' +
+      '<div class="set-lab">Name it and give it its cycle. The theka line and the trainer are made for you.</div>' +
+      '<label class="wiz-l">\u0924\u093e\u0932 name</label>' +
+      '<input id="wizTaalName" class="set-input" type="text" placeholder="e.g. \u091d\u0942\u092e\u0930\u093e" autocomplete="off">' +
+      '<div class="wiz-row">' +
+        '<div><label class="wiz-l">Matras</label><input id="wizTaalM" class="set-input" type="number" min="2" max="64" value="16"></div>' +
+        '<div><label class="wiz-l">Vibhag</label><input id="wizTaalV" class="set-input" type="text" value="4+4+4+4"></div>' +
+      '</div>' +
+      '<div class="wiz-row">' +
+        '<div><label class="wiz-l">Tali (claps)</label><input id="wizTaalT" class="set-input" type="text" placeholder="1,5,13"></div>' +
+        '<div><label class="wiz-l">Khali (wave)</label><input id="wizTaalK" class="set-input" type="text" placeholder="9"></div>' +
+      '</div>' +
+      '<div class="wiz-what">You get: the page, one \u0925\u0947\u0915\u093e line to write, and a trainer with its cycle, band, metronome and tap game.</div>' +
+      '<div class="set-actions">' +
+        '<button class="sk-btn wiz-go" id="wizTaalGo">Create the \u0924\u093e\u0932</button>' +
+        '<button class="sk-btn" id="wizCancel">Cancel</button>' +
+      '</div><div class="set-msg" id="wizMsg"></div>'
+    );
+    var go = $("#wizTaalGo");
+    if (go) go.onclick = function () {
+      var nm = ($("#wizTaalName") || {}).value || "";
+      nm = nm.trim();
+      if (!nm) { mkMsg("Give the \u0924\u093e\u0932 a name."); return; }
+      if (lessonsOf("Taal").some(function (l) { return (l.taal || "") === nm; })) {
+        mkMsg("There is already a \u0924\u093e\u0932 called \u201c" + nm + "\u201d."); return;
+      }
+      var m = Math.max(2, Math.min(64, parseInt(($("#wizTaalM") || {}).value, 10) || 16));
+      var vib = String(($("#wizTaalV") || {}).value || "").split(/[+, ]+/)
+        .map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; });
+      var sum = vib.reduce(function (a, b) { return a + b; }, 0);
+      if (sum !== m) { mkMsg("The vibhag adds up to " + sum + ", not " + m + ". Fix one of them."); return; }
+      function nums(v) {
+        return String(v || "").split(/[,\s]+/).map(function (x) { return parseInt(x, 10); })
+          .filter(function (x) { return x >= 1 && x <= m; });
+      }
+      var tali = nums(($("#wizTaalT") || {}).value);
+      var khali = nums(($("#wizTaalK") || {}).value);
+      if (!tali.length) tali = [1];
+      var id = "tl_" + nm;
+      if (D.lessons.some(function (l) { return l.id === id; })) id = "tl_" + nm + "_" + Date.now().toString(36);
+      var l = {
+        id: id, group: "Taal", taal: nm, title: "Theka", sub: m + " matra",
+        taalMeta: { matras: m, vib: vib, tali: tali, khali: khali },
+        lines: [{ label: "Common theka", text: "" }],
+        media: []
+      };
+      wizardClose();
+      createPage(l, "Added \u0924\u093e\u0932 \u201c" + nm + "\u201d. Write its \u0925\u0947\u0915\u093e, and the trainer is ready.");
+    };
+  }
+
+  /* ---------- A NEW अलंकार ----------
+     It joins the fourth category, which is named the first time something is put in it, and it
+     starts with the two lines every alankar has. */
+  function myAlCatName() {
+    try { return localStorage.getItem("sk_myAlCat") || ""; } catch (e) { return ""; }
+  }
+  function myAlCatSet(nm) {
+    try { localStorage.setItem("sk_myAlCat", nm); } catch (e) {}
+    try { syncMyAlCat(); } catch (e) {}
+  }
+  function askNewAlankar() {
+    wizardOpen(
+      '<div class="set-h">Add an \u0905\u0932\u0902\u0915\u093e\u0930</div>' +
+      '<div class="set-lab">It starts with \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939 to fill in.</div>' +
+      '<label class="wiz-l">\u0905\u0932\u0902\u0915\u093e\u0930 name</label>' +
+      '<input id="wizAlName" class="set-input" type="text" placeholder="e.g. \u0905\u0932\u0902\u0915\u093e\u0930 23" autocomplete="off">' +
+      (myAlCatName() ? "" :
+        '<label class="wiz-l">Name the group it joins</label>' +
+        '<input id="wizAlCat" class="set-input" type="text" placeholder="e.g. \u092e\u0947\u0930\u0947 \u0905\u0932\u0902\u0915\u093e\u0930" autocomplete="off">') +
+      '<div class="wiz-what">It appears in its own group in the rail, not among the 19, 22 and 21.</div>' +
+      '<div class="set-actions">' +
+        '<button class="sk-btn wiz-go" id="wizAlGo">Create the \u0905\u0932\u0902\u0915\u093e\u0930</button>' +
+        '<button class="sk-btn" id="wizCancel">Cancel</button>' +
+      '</div><div class="set-msg" id="wizMsg"></div>'
+    );
+    var go = $("#wizAlGo");
+    if (go) go.onclick = function () {
+      var nm = (($("#wizAlName") || {}).value || "").trim();
+      if (!nm) { mkMsg("Give the \u0905\u0932\u0902\u0915\u093e\u0930 a name."); return; }
+      if (!myAlCatName()) {
+        var cn = (($("#wizAlCat") || {}).value || "").trim();
+        if (!cn) { mkMsg("Name the group it joins."); return; }
+        myAlCatSet(cn);
+      }
+      var id = "al_" + Date.now().toString(36);
+      var l = {
+        id: id, group: "Alankar", title: nm,
+        takes: ["mine"],
+        lines: [
+          { label: "Aaroh", text: "", unit: 3 },
+          { label: "Avroh", text: "", unit: 3 }
+        ]
+      };
+      wizardClose();
+      D.lessons.push(l);
+      try { saveAllLocal(); } catch (e) {}
+      /* AN ALANKAR IS A CARD ON A CATEGORY PAGE, NOT A PAGE ITSELF. The group's page is built
+         from the alankars that belong to it, so it is built now and opened - not the card. */
+      try { ensureAlankarPages(); } catch (e) {}
+      var pg = myAlCat();
+      try { if (pg) open(pg.id); } catch (e) {}
+      try { renderList(); } catch (e) {}
+      try { mkMsg("Added \u0905\u0932\u0902\u0915\u093e\u0930 \u201c" + nm + "\u201d. Write its \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939."); } catch (e) {}
+    };
+  }
+
   function askNewRaag() {
     var t = TAALS[0];
     wizardOpen(
@@ -2476,6 +2603,25 @@ var UPLOAD_SEQ = 0;
     { k: "shuddha", h: "Shuddha",        id: "alshuddha" },
     { k: "video",   h: "Alankar + Taal", id: "alvideo" }
   ];
+  /* THE FOURTH GROUP IS YOURS. Its name is chosen the first time an alankar is put in it, and
+     the three settled pages - 19, 22 and 21 - are never touched by it. */
+  function myAlCat() {
+    var nm = "";
+    try { nm = localStorage.getItem("sk_myAlCat") || ""; } catch (e) {}
+    if (!nm) return null;
+    return { k: "mine", h: nm, id: "almine" };
+  }
+  function alCatsAll() { return ALANKAR_CATS.slice(); }
+  /* THE FOURTH GROUP IS PUT INTO THE ONE ARRAY every reader already walks, so the rail, the
+     stage, the tab's memory and the delete list all see it without being taught about it. */
+  function syncMyAlCat() {
+    var m = myAlCat();
+    if (!m) return;
+    var hit = ALANKAR_CATS.filter(function (c) { return c.id === "almine"; })[0];
+    if (hit) hit.h = m.h;
+    else ALANKAR_CATS.push(m);
+  }
+  try { syncMyAlCat(); } catch (e) {}
   function alankarCatById(id) {
     return ALANKAR_CATS.filter(function (c) { return c.id === id; })[0] || null;
   }
@@ -2496,7 +2642,12 @@ var UPLOAD_SEQ = 0;
     ALANKAR_CATS.forEach(function (cat) {
       var lines = [];
       lessonsOf("Alankar")
-        .filter(function (l) { return l.id !== cat.id && alankarInScope(l) && alankarHasTake(l, cat.k); })
+        .filter(function (l) {
+          if (l.id === cat.id) return false;
+          /* a new alankar has no number in the 1-22 range, so it is let in by its take */
+          var mine = (l.takes || []).indexOf("mine") >= 0;
+          return (mine || alankarInScope(l)) && alankarHasTake(l, cat.k);
+        })
         .sort(function (a, b) { return alNumber(a) - alNumber(b); })
         .forEach(function (l) {
           (l.lines || []).forEach(function (ln, si) {
@@ -2709,7 +2860,9 @@ var UPLOAD_SEQ = 0;
     }
     if (state.group === "Alankar") {
       el.classList.add("sections");
-      var secs = [{ k: "komal", h: "Komal" }, { k: "shuddha", h: "Shuddha" }, { k: "video", h: "Alankar + Taal" }];
+      /* THE RAIL WALKS THE LIVE CATEGORIES, so the fourth group - named by the owner - appears
+         the moment it exists, and a category added later needs no change here. */
+      var secs = ALANKAR_CATS.map(function (c) { return { k: c.k, h: c.h }; });
       /* THE NOTATION DOES NOT NEED A RECORDING. Those three headings are the takes a lesson
          has RECORDINGS for. With no recordings at all - which is the state of the app now -
          every heading filtered out and the whole अलंकार tab went blank. When there is
@@ -2730,7 +2883,8 @@ var UPLOAD_SEQ = 0;
       secs.forEach(function (sec) {
         var items = lessonsOf("Alankar")
           .filter(function (l) {
-            if (!alankarInScope(l)) return false;
+            var mine = (l.takes || []).indexOf("mine") >= 0;
+            if (!mine && !alankarInScope(l)) return false;
             if (sec.k === "all") return (l.lines || []).length > 0;   // the content itself
             return hasTake(l, sec.k);
           })
@@ -2749,7 +2903,13 @@ var UPLOAD_SEQ = 0;
           (sec.k === _curCat ? " on" : "") + '" data-cat="' + sec.k + '">' +
           sec.h + ' <span class="sk-sub">' + items.length + "</span></button></div></div>";
       });
+      /* + ADD अलंकार, in the rail, in edit mode */
+      if (editingNow()) {
+        html += '<div class="sk-sec"><button class="sk-btn sk-addraag" id="btnAddAl" type="button">+ Add \u0905\u0932\u0902\u0915\u093e\u0930</button></div>';
+      }
       el.innerHTML = html;
+      var aal = el.querySelector("#btnAddAl");
+      if (aal) aal.onclick = function () { askNewAlankar(); };
       Array.prototype.forEach.call(el.querySelectorAll(".al-cat"), function (b) {
         b.onclick = function () {
           var c = alankarCatLabel(b.dataset.cat);
@@ -2773,10 +2933,16 @@ var UPLOAD_SEQ = 0;
         var g = groups[k];
         if (g.length === 1) {                       // single file: name – matras on one row
           var l = g[0];
-          return '<div class="sk-sec"><button class="sk-item' + (l.id === state.lessonId ? " on" : "") + '" data-id="' + l.id + '">' +
+          /* a \u0924\u093e\u0932 the owner made can be removed from here, in edit mode - the same
+             small x the \u0930\u093e\u0917 rows carry. The five that came with the app are not offered,
+             because they are his notation, not something the app invented. */
+          var mineTaal = !!l.taalMeta;
+          return '<div class="sk-sec"><div class="sk-row"><button class="sk-item' + (l.id === state.lessonId ? " on" : "") + '" data-id="' + l.id + '">' +
             '<span class="sk-big">' + esc(k) + '</span>' +
             (l.sub ? '<span class="sk-dash">\u2013</span><span class="sk-small">' + esc(l.sub) + "</span>" : "") +
-            "</button></div>";
+            "</button>" +
+            ((editingNow() || state.canEdit) && mineTaal ? '<button class="bndx-x taal-x" data-id="' + l.id + '" title="Remove this \u0924\u093e\u0932">' + ico("close") + "</button>" : "") +
+            "</div></div>";
         }
         var sc2 = { kind: "taal", key: k };
         return '<div class="sk-sec"><div class="sk-sec-h"><span>' + esc(k) + "</span>" +
@@ -2786,6 +2952,28 @@ var UPLOAD_SEQ = 0;
               esc(l.title) + (l.sub ? '<span class="sk-sub">' + esc(l.sub) + "</span>" : "") + "</button>";
           }).join("") + "</div>";
       }).join("");
+      /* + ADD ताल, in the rail, in edit mode - the same place राग and कंठस्थ keep theirs */
+      if (editingNow()) {
+        el.innerHTML += '<div class="sk-sec"><button class="sk-btn sk-addraag" id="btnAddTaal" type="button">+ Add \u0924\u093e\u0932</button></div>';
+        var at = el.querySelector("#btnAddTaal");
+        if (at) at.onclick = function () { askNewTaal(); };
+      }
+      Array.prototype.forEach.call(el.querySelectorAll(".taal-x"), function (b) {
+        b.onclick = function (e) {
+          if (e) e.stopPropagation();
+          var l = lesson(b.dataset.id);
+          askConfirm("Remove \u201c" + ((l && l.taal) || "this \u0924\u093e\u0932") + "\u201d? Its page and any timing on it go with it.", function () {
+            D.lessons = D.lessons.filter(function (x) { return x.id !== b.dataset.id; });
+            try { saveAllLocal(); } catch (er) {}
+            if (state.lessonId === b.dataset.id) {
+              var nxt = lessonsOf("Taal")[0];
+              if (nxt) open(nxt.id); else renderStage();
+            }
+            renderList();
+            try { mkMsg("Removed."); } catch (er) {}
+          });
+        };
+      });
       Array.prototype.forEach.call(el.querySelectorAll(".sk-item"), function (b) {
         b.onclick = function () { open(b.dataset.id); };
       });
@@ -4788,10 +4976,14 @@ var UPLOAD_SEQ = 0;
     return "";
   }
   function taalTrainer(l) {
-    var meta = TAAL_META[l.taal];
+    var meta = l.taalMeta || TAAL_META[l.taal];
     if (!meta) return null;                                     // चौ ताल has no structure yet
     var bols = taalBols(l);
-    if (bols.length !== meta.matras) return null;               // do not invent what is missing
+    /* A TАAL YOU HAVE JUST MADE HAS AN EMPTY THEKA, and it must still get its trainer - the
+       cycle, the band and the metronome are what you practise against while you write the bols.
+       A line that is half-written is a different matter: that is refused, not padded. */
+    if (bols.length && bols.length !== meta.matras) return null;
+    while (bols.length < meta.matras) bols.push("");
 
     var wrap = document.createElement("div");
     wrap.className = "tt-wrap";

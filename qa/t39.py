@@ -60,16 +60,17 @@ BODY = """
     chk('and it is a different colour from the first', function () {
       return (alt && ink && alt.toLowerCase() !== ink.toLowerCase()) ? true : ('--alt ' + alt + ' / --ink ' + ink); });
 
+    /* ONE COLOUR NOW: the alternating teal was never in the owner's notation. */
     var swA = document.querySelector('.sk-sw.grpA'), swB = document.querySelector('.sk-sw.grpB');
     if (swA && swB) {
       var cA = getComputedStyle(swA).color, cB = getComputedStyle(swB).color;
-      chk('the two swar groups are drawn in different colours', function () {
-        return cA !== cB ? true : ('both are ' + cA); });
+      chk('the two swar groups are drawn in the same colour', function () {
+        return cA === cB ? true : ('they differ: ' + cA + ' / ' + cB); });
     }
   })();
 """
 
-print("=== 62. THE ALANKAR PAGES HOLD 19 / 22 / 21, AND THE SWARS ARE TWO COLOURS ===")
+print("=== 62. THE ALANKAR PAGES HOLD 19 / 22 / 21 ===")
 out(lib.run(BODY, group="Alankar", lesson="alkomal", sect="", edit=False, marks={}))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
