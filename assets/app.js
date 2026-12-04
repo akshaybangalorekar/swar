@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.68.0";   // every line carries its own play; the card plays them in order
+  var APP_VERSION = "8.69.0";   // a thinner, sharper tab strip
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
