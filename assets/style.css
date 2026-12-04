@@ -276,17 +276,23 @@ html[data-theme="gwalior"] .sk-tab,
 html[data-theme="sage"] .sk-tab{
   flex:1 1 0; min-width:0; border:none; border-right:1px solid #EAE1D3;
   background:#FFFDFA; color:#9A8378; border-radius:0;
-  /* the icon sits BESIDE the name, and the name is large enough to read at a glance */
-  display:flex; flex-direction:row; align-items:center; justify-content:center; gap:9px;
-  padding:14px 8px; min-height:72px; position:relative;
+  /* ICON FLUSH LEFT, A HAIRLINE, THEN THE NAME CENTRED IN WHAT IS LEFT. The icon is as large
+     as it can be while the longest name - नित्य साधना - still fits, and the hairline turns the
+     two into one typographic unit rather than a chip with a picture. */
+  display:flex; flex-direction:row; align-items:center; justify-content:flex-start;
+  padding:0 14px; min-height:94px; position:relative;
 }
 html[data-theme="gwalior"] .sk-tab:last-child,
 html[data-theme="sage"] .sk-tab:last-child{ border-right:none }
 html[data-theme="gwalior"] .sk-tab .ico,
-html[data-theme="sage"] .sk-tab .ico{ font-size:24px; width:24px; height:24px; flex:0 0 auto }
+html[data-theme="sage"] .sk-tab .ico{ font-size:34px; width:34px; height:34px; flex:0 0 auto }
 html[data-theme="gwalior"] .sk-tab-lb,
 html[data-theme="sage"] .sk-tab-lb{
-  font-size:15px; font-weight:700; letter-spacing:.02em; text-transform:none;
+  /* the name takes every pixel the icon left, and is centred in it */
+  flex:1 1 auto; min-width:0; text-align:center;
+  margin-left:12px; padding-left:12px;
+  border-left:1px solid #E4D6C6;
+  font-size:20px; font-weight:700; letter-spacing:.01em; text-transform:none;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
 }
 html[data-theme="gwalior"] .sk-tab.on,
