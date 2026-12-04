@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.66.0";   // the notation folds inside its card; no sideways scroll
+  var APP_VERSION = "8.67.0";   // two adds for alankar: a page in the rail, a card on the page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1105,13 +1105,6 @@
   /* ---------- A NEW अलंकार ----------
      It joins the fourth category, which is named the first time something is put in it, and it
      starts with the two lines every alankar has. */
-  function myAlCatName() {
-    try { return localStorage.getItem("sk_myAlCat") || ""; } catch (e) { return ""; }
-  }
-  function myAlCatSet(nm) {
-    try { localStorage.setItem("sk_myAlCat", nm); } catch (e) {}
-    try { syncMyAlCat(); } catch (e) {}
-  }
   /* ---------- ADDING AND REMOVING AN ALANKAR ON THE PAGE ITSELF ----------
      The rail's + Add makes a new group. These two work on the page you are looking at: the card
      joins this page, and leaving it takes it off this page only. */
@@ -1151,49 +1144,50 @@
       try { mkMsg("Removed from " + cat.h + "."); } catch (e) {}
     });
   }
-  function askNewAlankar() {
+  /* ---------- THE RAIL ADDS A PAGE ----------
+     Two adds, in two places, doing two different things:
+       the rail      makes a new PAGE - another group in the rail, with its own cards
+       the page      adds a CARD to the page you are looking at
+     This is the first. */
+  function askNewAlCat() {
     wizardOpen(
-      '<div class="set-h">Add an \u0905\u0932\u0902\u0915\u093e\u0930</div>' +
-      '<div class="set-lab">It starts with \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939 to fill in.</div>' +
-      '<label class="wiz-l">\u0905\u0932\u0902\u0915\u093e\u0930 name</label>' +
-      '<input id="wizAlName" class="set-input" type="text" placeholder="e.g. \u0905\u0932\u0902\u0915\u093e\u0930 23" autocomplete="off">' +
-      (myAlCatName() ? "" :
-        '<label class="wiz-l">Name the group it joins</label>' +
-        '<input id="wizAlCat" class="set-input" type="text" placeholder="e.g. \u092e\u0947\u0930\u0947 \u0905\u0932\u0902\u0915\u093e\u0930" autocomplete="off">') +
-      '<div class="wiz-what">It appears in its own group in the rail, not among the 19, 22 and 21.</div>' +
+      '<div class="set-h">Add an \u0905\u0932\u0902\u0915\u093e\u0930 page</div>' +
+      '<div class="set-lab">A new group in the rail, of its own. You add the \u0905\u0932\u0902\u0915\u093e\u0930s to it from the page.</div>' +
+      '<label class="wiz-l">Page name</label>' +
+      '<input id="wizCatName" class="set-input" type="text" placeholder="e.g. \u092e\u0947\u0930\u0947 \u0905\u0932\u0902\u0915\u093e\u0930" autocomplete="off">' +
+      '<div class="wiz-what">The 19, 22 and 21 are untouched. This is a page of your own, and it can be deleted from the rail in Edit mode.</div>' +
       '<div class="set-actions">' +
-        '<button class="sk-btn wiz-go" id="wizAlGo">Create the \u0905\u0932\u0902\u0915\u093e\u0930</button>' +
+        '<button class="sk-btn wiz-go" id="wizCatGo">Create the page</button>' +
         '<button class="sk-btn" id="wizCancel">Cancel</button>' +
       '</div><div class="set-msg" id="wizMsg"></div>'
     );
-    var go = $("#wizAlGo");
+    var go = $("#wizCatGo");
     if (go) go.onclick = function () {
-      var nm = (($("#wizAlName") || {}).value || "").trim();
-      if (!nm) { mkMsg("Give the \u0905\u0932\u0902\u0915\u093e\u0930 a name."); return; }
-      if (!myAlCatName()) {
-        var cn = (($("#wizAlCat") || {}).value || "").trim();
-        if (!cn) { mkMsg("Name the group it joins."); return; }
-        myAlCatSet(cn);
+      var nm = (($("#wizCatName") || {}).value || "").trim();
+      if (!nm) { mkMsg("Give the page a name."); return; }
+      var list = myAlCats();
+      if (list.some(function (c) { return c.h === nm; }) ||
+          ALANKAR_CATS.some(function (c) { return !c.own && c.h === nm; })) {
+        mkMsg("There is already a page called \u201c" + nm + "\u201d."); return;
       }
-      var id = "al_" + Date.now().toString(36);
-      var l = {
-        id: id, group: "Alankar", title: nm,
-        takes: ["mine"],
-        lines: [
-          { label: "Aaroh", text: "", unit: 3 },
-          { label: "Avroh", text: "", unit: 3 }
-        ]
-      };
+      var n = 1;
+      list.forEach(function (c) { var m = /^m(\d+)$/.exec(c.k); if (m && +m[1] >= n) n = +m[1] + 1; });
+      list.push({ k: "m" + n, h: nm, id: "alm" + n });
+      myAlCatsSave(list);
       wizardClose();
-      D.lessons.push(l);
-      try { saveAllLocal(); } catch (e) {}
-      /* AN ALANKAR IS A CARD ON A CATEGORY PAGE, NOT A PAGE ITSELF. The group's page is built
-         from the alankars that belong to it, so it is built now and opened - not the card. */
-      try { ensureAlankarPages(); } catch (e) {}
-      var pg = myAlCat();
-      try { if (pg) open(pg.id); } catch (e) {}
-      try { renderList(); } catch (e) {}
-      try { mkMsg("Added \u0905\u0932\u0902\u0915\u093e\u0930 \u201c" + nm + "\u201d. Write its \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939."); } catch (e) {}
+      /* the new page is built, then opened on the next tick so the rail and the stage are
+         drawn from the same state */
+      setTimeout(function () {
+        try { syncMyAlCat(); } catch (e) {}
+        try { ensureAlankarPages(); } catch (e) {}
+        try { renderList(); } catch (e) {}
+        try { open("alm" + n); } catch (e) {}
+        /* EDITING STAYS ON FOR THE PAGE YOU JUST MADE - you made it to write in it */
+        try { setEditPage("alm" + n + "|"); } catch (e) {}
+        try { renderStage(); } catch (e) {}
+        try { renderList(); } catch (e) {}
+      }, 0);
+      try { mkMsg("Added the page \u201c" + nm + "\u201d. Add \u0905\u0932\u0902\u0915\u093e\u0930s to it from the page."); } catch (e) {}
     };
   }
 
@@ -2644,21 +2638,38 @@ var UPLOAD_SEQ = 0;
   ];
   /* THE FOURTH GROUP IS YOURS. Its name is chosen the first time an alankar is put in it, and
      the three settled pages - 19, 22 and 21 - are never touched by it. */
-  function myAlCat() {
-    var nm = "";
-    try { nm = localStorage.getItem("sk_myAlCat") || ""; } catch (e) {}
-    if (!nm) return null;
-    return { k: "mine", h: nm, id: "almine" };
+  /* THE PAGES THE OWNER MADE. There used to be room for one - a single name in storage - so the
+     rail could only ever add cards to the same fourth page. A list lets him make a page, and
+     another, and another. The old single name is read as the first of them. */
+  function myAlCats() {
+    var raw = "";
+    try { raw = localStorage.getItem("sk_myAlCats") || ""; } catch (e) {}
+    var list = [];
+    try { list = raw ? JSON.parse(raw) : []; } catch (e) { list = []; }
+    if (!list.length) {
+      var one = "";
+      try { one = localStorage.getItem("sk_myAlCat") || ""; } catch (e) {}
+      if (one) list = [{ k: "m1", h: one, id: "alm1" }];
+    }
+    return list.filter(function (c) { return c && c.h; });
   }
+  function myAlCatsSave(list) {
+    try { localStorage.setItem("sk_myAlCats", JSON.stringify(list)); } catch (e) {}
+    try { localStorage.removeItem("sk_myAlCat"); } catch (e) {}
+    try { syncMyAlCat(); } catch (e) {}
+  }
+  function myAlCat() { var l = myAlCats(); return l.length ? l[0] : null; }
   function alCatsAll() { return ALANKAR_CATS.slice(); }
   /* THE FOURTH GROUP IS PUT INTO THE ONE ARRAY every reader already walks, so the rail, the
      stage, the tab's memory and the delete list all see it without being taught about it. */
   function syncMyAlCat() {
-    var m = myAlCat();
-    if (!m) return;
-    var hit = ALANKAR_CATS.filter(function (c) { return c.id === "almine"; })[0];
-    if (hit) hit.h = m.h;
-    else ALANKAR_CATS.push(m);
+    /* every page he made goes into the one array every reader already walks */
+    for (var i = ALANKAR_CATS.length - 1; i >= 0; i--) {
+      if (ALANKAR_CATS[i].own) ALANKAR_CATS.splice(i, 1);
+    }
+    myAlCats().forEach(function (c) {
+      ALANKAR_CATS.push({ k: c.k, h: c.h, id: c.id, own: true });
+    });
   }
   try { syncMyAlCat(); } catch (e) {}
   function alankarCatById(id) {
@@ -2901,7 +2912,7 @@ var UPLOAD_SEQ = 0;
       el.classList.add("sections");
       /* THE RAIL WALKS THE LIVE CATEGORIES, so the fourth group - named by the owner - appears
          the moment it exists, and a category added later needs no change here. */
-      var secs = ALANKAR_CATS.map(function (c) { return { k: c.k, h: c.h }; });
+      var secs = ALANKAR_CATS.map(function (c) { return { k: c.k, h: c.h, own: !!c.own }; });
       /* THE NOTATION DOES NOT NEED A RECORDING. Those three headings are the takes a lesson
          has RECORDINGS for. With no recordings at all - which is the state of the app now -
          every heading filtered out and the whole अलंकार tab went blank. When there is
@@ -2928,7 +2939,9 @@ var UPLOAD_SEQ = 0;
             return hasTake(l, sec.k);
           })
           .sort(function (a, b) { return alNumber(a) - alNumber(b); });
-        if (!items.length) return;
+        /* A PAGE YOU MADE STAYS IN THE RAIL EVEN WHEN IT IS EMPTY. Skipping empty categories
+           hid a brand-new page, so there was no way to open it and add its first card. */
+        if (!items.length && !sec.own) return;
         var sc = { kind: "alankarSec", key: sec.k };
         /* ROWS, NOT A GRID OF NUMBERS. The raag rail is the reference: one line per thing,
            under a heading you can fold. The heading already says which category it is, so
@@ -2944,11 +2957,11 @@ var UPLOAD_SEQ = 0;
       });
       /* + ADD अलंकार, in the rail, in edit mode */
       if (editingNow()) {
-        html += '<div class="sk-sec"><button class="sk-btn sk-addraag" id="btnAddAl" type="button">+ Add \u0905\u0932\u0902\u0915\u093e\u0930</button></div>';
+        html += '<div class="sk-sec"><button class="sk-btn sk-addraag" id="btnAddAl" type="button">+ Add \u0905\u0932\u0902\u0915\u093e\u0930 page</button></div>';
       }
       el.innerHTML = html;
       var aal = el.querySelector("#btnAddAl");
-      if (aal) aal.onclick = function () { askNewAlankar(); };
+      if (aal) aal.onclick = function () { askNewAlCat(); };
       Array.prototype.forEach.call(el.querySelectorAll(".al-cat"), function (b) {
         b.onclick = function () {
           var c = alankarCatLabel(b.dataset.cat);

@@ -67,23 +67,28 @@ TAAL = r"""
 ALANKAR = r"""
   return (async function () {
     await new Promise(function (r) { setTimeout(r, 800); });
-    chk('the अलंकार rail offers + Add अलंकार', function () {
+    chk('the rail offers + Add अलंकार page', function () {
       return document.querySelector('#btnAddAl') ? true : 'no button'; });
+    chk('and the page offers + Add अलंकार to this page', function () {
+      return document.querySelector('.al-add') ? true : 'no page button'; });
+    chk('the two are different controls', function () {
+      var a = (document.querySelector('#btnAddAl') || {}).textContent || '';
+      var b = (document.querySelector('.al-add') || {}).textContent || '';
+      return (a && b && a !== b) ? true : ('both read ' + a); });
+
+    /* THE RAIL MAKES A PAGE */
     document.querySelector('#btnAddAl').click();
     await new Promise(function (r) { setTimeout(r, 250); });
-    chk('the wizard asks for a name, and for the group the first time', function () {
-      return (document.querySelector('#wizAlName') && document.querySelector('#wizAlCat')) ? true : 'a field is missing'; });
-    document.querySelector('#wizAlName').value = 'अलंकार 23';
-    document.querySelector('#wizAlCat').value = 'मेरे अलंकार';
-    document.querySelector('#wizAlGo').click();
-    await new Promise(function (r) { setTimeout(r, 800); });
-    chk('the fourth group appears in the rail', function () {
-      return document.querySelector('#list').textContent.indexOf('मेरे अलंकार') >= 0 ? true : 'no fourth group'; });
+    chk('the rail asks for a page name', function () {
+      return document.querySelector('#wizCatName') ? true : 'no name field'; });
+    document.querySelector('#wizCatName').value = 'मेरे अलंकार';
+    document.querySelector('#wizCatGo').click();
+    await new Promise(function (r) { setTimeout(r, 900); });
+    chk('the new page appears in the rail, empty', function () {
+      return document.querySelector('#list').textContent.indexOf('मेरे अलंकार') >= 0 ? true : 'not in the rail'; });
     chk('and opens as its own page', function () {
       var h = (document.querySelector('.sk-h1') || {}).textContent || '';
       return h.indexOf('मेरे अलंकार') >= 0 ? true : ('the heading reads ' + h); });
-    chk('the new अलंकार is on it', function () {
-      return document.querySelector('#notation').textContent.indexOf('अलंकार 23') >= 0 ? true : 'not on the page'; });
     chk('no JS errors', function () {
       return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
