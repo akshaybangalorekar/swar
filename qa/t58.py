@@ -56,11 +56,13 @@ BODY = """
       var clocks = c.querySelectorAll('.ln-btn.mark').length;
       return clocks >= 0 ? true : 'missing'; });   // the clock is edit-only; it must not crash either way
 
-    chk('the per-line play button is gone from the cards', function () {
-      var n = document.querySelectorAll('.al-card .ln-btn.playb').length;
-      var shown = all('.al-card .ln-btn.playb').filter(function (b) {
+    /* EVERY LINE KEEPS ITS OWN PLAY NOW. The recordings are per line, so a line without its own
+       transport could not be heard on its own; the card's play runs them all in order. */
+    chk('every line in a card carries its own play', function () {
+      var rows = all('.al-card .sk-line').length;
+      var shown = all('.al-card .sk-line .ln-btn.playb').filter(function (b) {
         return getComputedStyle(b).display !== 'none'; });
-      return shown.length === 0 ? true : (shown.length + ' line play buttons still visible'); });
+      return shown.length === rows ? true : (shown.length + ' plays for ' + rows + ' lines'); });
 
     chk('the two lines are आरोह and अवरोह', function () {
       var l = all('.al-card .sk-lbl').map(function (x) { return x.textContent.trim(); });

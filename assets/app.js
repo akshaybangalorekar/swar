@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.67.0";   // two adds for alankar: a page in the rail, a card on the page
+  var APP_VERSION = "8.68.0";   // every line carries its own play; the card plays them in order
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5261,6 +5261,8 @@ var UPLOAD_SEQ = 0;
       if (!curIsVideo) head.appendChild(cardTransport(li));
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
+      /* every line carries its own play - see the note on rowTransport */
+      if (!curIsVideo) { try { row.appendChild(rowTransport(li)); } catch (e) {} }
       card.appendChild(row);
       /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
          line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
@@ -5542,6 +5544,56 @@ var UPLOAD_SEQ = 0;
     if (!src) return;
     try { localStorage.setItem("sk_lastAl", src); } catch (e) {}
   }
+  /* ---------- A CARD PLAYS ITS LINES IN ORDER ----------
+     One transport on the card could only ever start the first line - आरोह played, and अवरोह
+     could not. Now the card's play runs every line it holds, one after another, and each line
+     also carries its own play for when you want just that one. */
+  /* ---------- A PLAY ON EACH LINE ----------
+     The recordings are per line, so a line needs its own transport: the card's play runs the
+     whole card in order, and this plays just the line it sits on. */
+  function rowTransport(li) {
+    var wrap = document.createElement("span");
+    wrap.className = "ln-ctl row-tr";
+    function b(icon, title, fn, cls) {
+      var x = document.createElement("button");
+      x.type = "button"; x.className = "ln-btn" + (cls ? " " + cls : "");
+      x.innerHTML = ico(icon); x.title = title;
+      x.onclick = function (e) { if (e) e.stopPropagation(); fn(); };
+      wrap.appendChild(x); return x;
+    }
+    b("rew", "Back 5 seconds", function () { skipLine(-5); }, "sk5");
+    var pb = b("play", "Play or pause this line", function () { transportToggle(li); }, "playb");
+    b("ffw", "Forward 5 seconds", function () { skipLine(5); }, "sk5");
+    if (li != null) state.lineBtns[li] = pb;
+    return wrap;
+  }
+  var CARD_SEQ = { lis: [], i: 0, on: false };
+  function cardAudio() {
+    try { return document.querySelector("#auHolder audio:not(#auClip)"); } catch (e) { return null; }
+  }
+  function cardSeqStop() {
+    CARD_SEQ.on = false; CARD_SEQ.lis = []; CARD_SEQ.i = 0;
+  }
+  function cardSeqPlay(lis) {
+    cardSeqStop();
+    if (!lis || !lis.length) return;
+    CARD_SEQ.on = true; CARD_SEQ.lis = lis.slice(); CARD_SEQ.i = 0;
+    cardSeqStep();
+  }
+  function cardSeqStep() {
+    if (!CARD_SEQ.on) return;
+    if (CARD_SEQ.i >= CARD_SEQ.lis.length) { cardSeqStop(); return; }
+    var li = CARD_SEQ.lis[CARD_SEQ.i++];
+    try { transportToggle(li); } catch (e) { cardSeqStop(); return; }
+    var au = cardAudio();
+    if (!au) { cardSeqStop(); return; }
+    var once = function () {
+      au.removeEventListener("ended", once);
+      if (!CARD_SEQ.on) return;
+      setTimeout(cardSeqStep, 140);
+    };
+    au.addEventListener("ended", once);
+  }
   function groupAlankarCards(l, box) {
     var rows = [].slice.call(box.querySelectorAll(".sk-line"));
     if (!rows.length) return;
@@ -5604,10 +5656,11 @@ var UPLOAD_SEQ = 0;
         tr.appendChild(b); return b;
       }
       tbtn("\u22125", "Back 5 seconds", function () { skipLine(-5); });
-      var pb = tbtn("\u25b6", "Play or pause this alankar", function () {
+      var pb = tbtn("\u25b6", "Play this alankar from the top", function () {
         if (firstLi == null) return;
         lastAlankarSet(g.src);
-        transportToggle(firstLi);
+        if (CARD_SEQ.on) { cardSeqStop(); try { transportToggle(firstLi); } catch (e) {} return; }
+        cardSeqPlay(g.items.map(function (x) { return x.li; }));
       }, "al-play");
       tbtn("+5", "Forward 5 seconds", function () { skipLine(5); });
       if (firstLi != null) state.lineBtns[firstLi] = pb;
@@ -5627,7 +5680,10 @@ var UPLOAD_SEQ = 0;
     groups.forEach(function (g) {
       g.items.forEach(function (it) {
         var row = rows[idx++];
-        if (row) g.body.appendChild(row);
+        if (!row) return;
+        /* every line carries its own play, because every line has its own recording */
+        try { row.appendChild(rowTransport(it.li)); } catch (e) {}
+        g.body.appendChild(row);
       });
     });
     box.appendChild(frag);
