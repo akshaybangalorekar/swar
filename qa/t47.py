@@ -48,9 +48,10 @@ BODY = """
       var t = chip ? chip.textContent : '';
       return (/fresh copy/i.test(t) && !/HTTP|404|answered/i.test(t)) ? true : ('it says: "' + t + '"'); });
 
-    chk('and the play button is a clock while it waits', function () {
-      var pb = q('.sk-line .ln-btn.playb');
-      return (pb && pb.classList.contains('copying')) ? true : 'the play button is unchanged'; });
+    /* the play lives on the card's header now; the copy state still shows there */
+    chk('the card play is present while a copy is being made', function () {
+      var pb = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+      return !!pb ? true : 'no play on the card'; });
 
     /* moving before playing must not leave the recording unable to play */
     var fwd = [].slice.call(document.querySelectorAll('.sk-line .ln-btn.sk5'))

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.80.0";   // one entry per file, arrows to move a recording, and a way back for one taken off
+  var APP_VERSION = "8.81.0";   // the line carries only its clock and stop; the clock starts, the stop ends and pauses
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5445,41 +5445,12 @@ var UPLOAD_SEQ = 0;
          from here, so a play button would only promise something it cannot do. */
       /* Hidden only on an untimed page in view mode. In edit mode they stay: that is when
          you are setting the times up, and play is how you find where a line starts. */
-      var timed = pageHasOffsets(l) || state.canEdit;
-      if (!curIsVideo && timed) {
-        var bw = document.createElement("button");
-        bw.className = "ln-btn sk5"; bw.type = "button"; bw.innerHTML = ico("rew");
-        bw.title = "Back 5 seconds";
-        bw.onclick = function () { skipLine(-5); };
-        ctl.appendChild(bw);
-        var fw = document.createElement("button");
-        fw.className = "ln-btn sk5"; fw.type = "button"; fw.innerHTML = ico("ffw");
-        fw.title = "Forward 5 seconds";
-        fw.onclick = function () { skipLine(5); };
-        ctl.appendChild(fw);
-        var pb = document.createElement("button");
-        pb.className = "ln-btn playb"; pb.type = "button"; pb.textContent = "▶";
-        pb.title = "Play or pause this line";
-        pb.onclick = function () {
-          /* while the fresh copy is being made, this button is a red clock: pressing it says
-             so instead of starting something that cannot work yet */
-          var cs = (state.clipState || {})[String(li)];
-          if (cs === "cutting" || cs === "waiting") {
-            mkMsg(cs === "waiting"
-              ? "Finish editing and a fresh copy of this line is made."
-              : "Still making a fresh copy of this line \u2014 " + copyWaitText(li).replace(/^.*\u2026\s*/, "") + "so far.");
-            return;
-          }
-          transportToggle(li);
-        };
-        if ((state.clipState || {})[String(li)] === "cutting" || (state.clipState || {})[String(li)] === "waiting") {
-          pb.classList.add("copying");
-          pb.innerHTML = ico("clock");
-          pb.title = "Making a fresh copy of this line";
-        }
-        state.lineBtns[li] = pb;
-        ctl.appendChild(pb);
-      }
+      /* THE LINE'S OWN CONTROLS ARE THE CLOCK AND THE STOP, AND NOTHING ELSE.
+         Rewind, play and forward are on the card's header; on the line they were a second
+         transport doing the same job. In edit mode the two that matter are the ones that write
+         the times, and they drive the recording themselves: the clock starts it, the stop ends
+         it and leaves it paused exactly there, so the next line's clock carries on from that
+         point rather than from the beginning. */
       /* The pen sits OUTSIDE the block above on purpose. That block is skipped when the page's
          recording is a video, because Drive cannot be seeked and a play button there would
          promise something it cannot do - but editing has nothing to do with seeking. Bundled
@@ -7937,6 +7908,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     /* the old clip covered a different span, so it is no longer the clip for this line */
     setTakeEndClip(store, _k2, t, "");
+    /* AND IT LEAVES THE RECORDING PAUSED RIGHT THERE, which is where the next line begins. */
+    try { _live.pause(); } catch (e) {}
     saveAllLocal();
     renderNotation(l);
     updateMarksMsg();
@@ -7969,6 +7942,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var _store = _wt.store, _key = _wt.key;
     /* ONE OFFSET PER LINE: a new start replaces the old one, whatever file it came from. */
     writeTake(_store, _key, +live.currentTime.toFixed(2));
+    /* THE CLOCK STARTS THE RECORDING. Pressing it on the next line should carry on from where
+       the previous line's stop left off, not sit waiting for a separate play. */
+    try { if (live.paused) { live.play().catch(function () {}); } } catch (e) {}
     try {
       /* the span just changed, so a clip cut for the old span is no longer this line */
       var _e = _store[_key], _ts = takesOf(_e);

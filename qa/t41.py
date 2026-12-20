@@ -42,8 +42,8 @@ EDIT_PLAYS = """
   function q(s){ return document.querySelector(s); }
   return (async function () {
     var a = q('#auHolder audio:not(#auClip)');
-    var b = q('.sk-line .ln-btn.playb');
-    chk('the line has a play button', function () { return !!b ? true : 'none'; });
+    var b = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+    chk('the card has a play button', function () { return !!b ? true : 'none'; });
     if (b) b.click();
     await new Promise(function (r) { setTimeout(r, 700); });
     chk('editing plays the RECORDING at the line\\u2019s start', function () {

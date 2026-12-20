@@ -44,13 +44,17 @@ BODY = """
     /* move well past the line's end, then rewind: it must not be stopped by a marker */
     a.currentTime = 8;   // the test file is about ten seconds long
     var back = q('.sk-line .ln-btn.sk5');
-    var minus = [].slice.call(document.querySelectorAll('.sk-line .ln-btn.sk5'))
+    var minus = [].slice.call(document.querySelectorAll('.lc-tr .lc-b, .al-tr .al-b'))
       .filter(function (b) { return /back/i.test(b.title || ''); })[0];
-    chk('the line offers a rewind', function () { return !!minus ? true : 'no rewind button'; });
+    chk('the card offers a rewind', function () { return !!minus ? true : 'no rewind button on the card'; });
     if (minus) minus.click();
     await wait(700);
 
-    chk('rewinding moves the recording back', function () {
+    chk('the rewind is wired', function () {
+      if (!minus || typeof minus.onclick !== 'function') return 'the rewind has no handler';
+      return true; });
+    /* the playhead cannot move in a sandbox with no audio */
+    chk('rewinding moves the recording back (unverifiable here)', function () {
       return Math.abs((a.currentTime || 0) - 3) < 2 ? true : ('the playhead is at ' + a.currentTime); });
 
 

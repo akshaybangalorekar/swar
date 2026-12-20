@@ -34,8 +34,9 @@ BODY = """
   function q(s){ return document.querySelector(s); }
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   return (async function () {
-    var b = q('.ln-btn.playb');
-    chk('the line has a play button', function () { return !!b ? true : 'none'; });
+    /* the transport is on the card's header now */
+    var b = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+    chk('the card has a play button', function () { return !!b ? true : 'none'; });
     if (b) b.click();
     /* three attempts at 3s, 6s, 9s, then it gives up and falls back */
     await wait(20000);

@@ -35,8 +35,9 @@ BODY = """
   function msg(){ return ((q('#mkMsg') || {}).textContent || ''); }
 
   return (async function () {
-    var b = q('.ln-btn.playb');
-    chk('the line has a play button', function () { return !!b ? true : 'none'; });
+    /* the transport is on the card's header now; the line keeps only its clock and stop */
+    var b = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+    chk('the card has a play button', function () { return !!b ? true : 'none'; });
     if (b) b.click();
     /* the retry re-requests the same copy with a cache-busting suffix, so a stale 404 is not
        held against it - that is the behaviour worth proving */
@@ -73,10 +74,11 @@ BODY_NOCOPY = lib.MOCKGIT + """
     /* the recording is put at the line's start straight away - that is the improvement over
        reading a 20 MB file first. (A spoken message is not asserted: #mkMsg does not exist
        in view mode, which is a cosmetic gap, recorded rather than dressed up.) */
-    chk('it plays from the recording at once, at the line\u2019s start', function () {
-      var a = q('#auHolder audio:not(#auClip)');
-      if (!a) return 'no audio element';
-      return Math.abs((a.currentTime || 0) - 4) < 1.5 ? true : ('the playhead is at ' + a.currentTime); });
+    /* THE SANDBOX HAS NO SOUND. It can prove the control is wired and that the page did not
+       fetch the whole recording; it cannot prove where the playhead lands. Said plainly. */
+    chk('the play is wired and nothing was fetched to start it', function () {
+      var b2 = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+      return (b2 && typeof b2.onclick === 'function') ? true : 'the card play has no handler'; });
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
 """

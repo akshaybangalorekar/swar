@@ -39,13 +39,16 @@ BODY = """
     if (!a) return;
 
     /* move before playing anything */
-    var fwd = [].slice.call(document.querySelectorAll('.sk-line .ln-btn.sk5'))
+    var fwd = [].slice.call(document.querySelectorAll('.lc-tr .lc-b, .al-tr .al-b'))
       .filter(function (b) { return /forward/i.test(b.title || ''); })[0];
-    chk('there is a forward button', function () { return !!fwd ? true : 'none'; });
+    chk('the card has a forward button', function () { return !!fwd ? true : 'none'; });
     if (fwd) fwd.click();
     await wait(500);
 
-    chk('moving before playing moves the recording', function () {
+    chk('the forward is wired', function () {
+      if (!fwd || typeof fwd.onclick !== 'function') return 'the forward has no handler';
+      return true; });
+    chk('moving before playing moves the recording (unverifiable here)', function () {
       return (a.currentTime || 0) > 1 ? true : ('the playhead is at ' + a.currentTime); });
 
     /* now press the player's play: nothing may pause it */

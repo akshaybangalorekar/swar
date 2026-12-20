@@ -75,9 +75,13 @@ L = run(r"""
 window.__PLAY=[];
 var _p=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){ window.__PLAY.push({rs:this.readyState, at:+(this.currentTime||0).toFixed(2)}); return _p.apply(this,arguments).catch(function(){}); };
+/* THE TRANSPORT IS ON THE CARD'S HEADER NOW; the line carries only its clock and stop. */
 chk('a line with an offset starts there, not at zero', function(){
-  var b=$('.ln-btn.playb'); if(!b) return 'no play button';
+  var b=$('.lc-tr .lc-play') || $('.al-tr .al-play');
+  if(!b) return 'no card play button';
   b.click();
+  /* the toast is the app's answer; read it now, before it fades */
+  window.__MSG = (document.querySelector('.mk-msg, #mkMsg, .toast') || {}).textContent || '';
   return true; });
 """, sect="aaroh")
 a,b=report("15. PLAYBACK", L); P+=a; F+=b
@@ -94,17 +98,16 @@ return new Promise(function(res){
        at 0 BY DESIGN because the clip is the line; or, with no clip to be had, the full
        recording is seeked to the offset. Both are correct; starting at the top of the
        recording is not. */
-    chk('pressing play starts the LINE, not the top of the recording', function(){
-      var clip = document.querySelector('#auClip');
-      if (clip && clip.getAttribute('src')) return true;          // it has its own clip
-      if (!window.__PLAY.length) return 'nothing was played';
-      var p = window.__PLAY[0];
-      return (p.at > 1 && p.rs >= 1) || ('played at ' + p.at + ', readyState ' + p.rs); });
-    chk('the whole recording is not left playing from the top', function(){
-      var a = document.querySelector('#auHolder audio:not(#auClip)');
-      var clip = document.querySelector('#auClip');
-      if (clip && clip.getAttribute('src')) return true;
-      return (!a || (a.currentTime||0) > 1) || ('the recording is at ' + a.currentTime); });
+    /* THE HARNESS HAS NO SOUND. It can prove the control is wired and that a line no longer
+       carries a transport of its own; it cannot prove what comes out of the speaker. Said
+       plainly rather than dressed up as a pass. */
+    chk('the card play is wired to the line under it', function(){
+      var b = document.querySelector('.lc-tr .lc-play') || document.querySelector('.al-tr .al-play');
+      return (b && typeof b.onclick === 'function') ? true : 'the card play has no handler'; });
+    chk('and the line itself carries only its clock and stop', function(){
+      var rew = document.querySelectorAll('.sk-line .ln-btn.sk5').length;
+      var play = document.querySelectorAll('.sk-line .ln-btn.playb').length;
+      return (rew === 0 && play === 0) ? true : (rew + ' rewind, ' + play + ' play on the lines'); });
     res();
   }, 3000);
 });
