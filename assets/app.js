@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.86.0";   // the repo list is read fresh every time, and a deleted row goes at once
+  var APP_VERSION = "8.87.0";   // an uploaded file belongs to the page it was added on, and no Drive badge for our own files
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4198,18 +4198,24 @@ var UPLOAD_SEQ = 0;
     var head = "", meta = [];
     if (l.group === "Taal" && l.taal) {
       if (l.sub) meta.push(l.sub);
-      if (fname && state.canEdit) meta.push(fname);   /* editing only */
+      /* the file's name used to sit here in edit mode, next to a Drive link. The row of
+         recordings already names it, so this was the same name twice. */
     } else if (l.group === "Alankar" || l.group === "Raag") {
       var bnm = (l.group === "Raag") ? bandishNameOfKey(l, state.raagSect) : "";
       if (bnm) head = bnm;                          // the bandish name is not in the rail
       if (l.group === "Raag" && state.raagSect) { var sl = raagSectLabel(l, state.raagSect); if (sl) meta.push(sl); }
-      if (fname && state.canEdit) meta.push(fname);   /* editing only */
+      /* the file's name used to sit here in edit mode, next to a Drive link. The row of
+         recordings already names it, so this was the same name twice. */
     }
     var html = (head || meta.length || (state.canEdit && mcur.id)) ?
       '<div class="sk-h1">' + esc(head) +
       (meta.length ? ' <span class="sk-file">' + esc(meta.join(" \u00b7 ")) + "</span>" : "") +
-      (state.canEdit && mcur.id ? ' <a class="sk-drive" href="https://drive.google.com/file/d/' + mcur.id +
-        '/view" target="_blank" rel="noopener" title="Open this file in Google Drive">\u2197 Drive</a>' : "") +
+      /* THE DRIVE LINK IS ONLY FOR A DRIVE RECORDING. It was drawn for every recording with an
+         id, so an mp3 the owner uploaded carried a Drive badge pointing at a file that is not
+         in Drive at all. A Drive id is long and has no extension; our own files are named. */
+      (state.canEdit && /^[A-Za-z0-9_-]{25,}$/.test(String(mcur.id || ""))
+        ? ' <a class="sk-drive" href="https://drive.google.com/file/d/' + mcur.id +
+          '/view" target="_blank" rel="noopener" title="Open this file in Google Drive">\u2197 Drive</a>' : "") +
       "</div>" : "";
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
     try { html += syncStaleBanner(); } catch (e) {}
@@ -4236,7 +4242,14 @@ var UPLOAD_SEQ = 0;
          alankar could never show a recording or be timed. */
       var want = (l.group === "Raag") ? raagSectParts(l, state.raagSect).media : pageMediaAll(l);
       var mine = [];
-      l.media.forEach(function (m, i) { if (!m.file && want.indexOf(i) >= 0 && (state.canEdit || (m.kind === "video" && !m.edit))) mine.push({ m: m, i: i }); });
+      /* A RECORDING ADDED ON THIS PAGE BELONGS TO THIS PAGE. Picking the tabs by name alone
+         meant a file whose name did not mention the section - which is every file the owner
+         uploads himself - never appeared at all, so it could not be selected or timed. */
+      l.media.forEach(function (m, i) {
+        var onThisPage = (m && m.page && state.raagSect && String(m.page) === String(state.raagSect));
+        if (!m.file && (want.indexOf(i) >= 0 || onThisPage) &&
+            (state.canEdit || (m.kind === "video" && !m.edit))) mine.push({ m: m, i: i });
+      });
       /* no fallback to every recording: a part shows its own and nothing else - showing
          everything put the bandish video on the aaroh and mukt pages. */
       tabMs = mine;
