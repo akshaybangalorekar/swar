@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.93.0";   // the text in a card sits down from the header, with room above and below
+  var APP_VERSION = "8.95.0";   // back to the previous look while the kan is sorted out
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
