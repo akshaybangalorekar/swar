@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.88.0";   // recordings reorder by dragging the chip itself; no arrows
+  var APP_VERSION = "8.89.0";   // deleting a file takes its recordings off the pages too
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4247,7 +4247,7 @@ var UPLOAD_SEQ = 0;
          uploads himself - never appeared at all, so it could not be selected or timed. */
       l.media.forEach(function (m, i) {
         var onThisPage = (m && m.page && state.raagSect && String(m.page) === String(state.raagSect));
-        if (!m.file && (want.indexOf(i) >= 0 || onThisPage) &&
+        if (!m.file && !m.hidden && (want.indexOf(i) >= 0 || onThisPage) &&
             (state.canEdit || (m.kind === "video" && !m.edit))) mine.push({ m: m, i: i });
       });
       /* no fallback to every recording: a part shows its own and nothing else - showing
@@ -8896,6 +8896,40 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       });
     });
   }
+  /* ---------- A FILE AND THE PAGES THAT POINT AT IT ----------
+     Deleting an mp3 from the repository left every recording that pointed at it still sitting on
+     its page - the file was gone, the chip stayed, and the page offered something that could not
+     play. The two are one thing: when the file goes, the recordings that used it go with it. */
+  function hideRecordingsForFile(fileId, cb) {
+    var touched = 0;
+    D.lessons.forEach(function (l) {
+      if (!l || !l.media || !l.media.length) return;
+      var hits = [];
+      l.media.forEach(function (m) {
+        if (!m) return;
+        if (String(m.id) === String(fileId) || String(m.aid) === "f_" + fileId) hits.push(m);
+      });
+      if (!hits.length) return;
+      var e = mediaEditFor(l.id);
+      hits.forEach(function (m) {
+        var key = aidOf(m) || m.id;
+        if (e.hidden.indexOf(key) < 0) e.hidden.push(key);
+        if (e.hidden.indexOf(m.id) < 0) e.hidden.push(m.id);
+      });
+      /* an uploaded one is ours to remove outright */
+      e.added = (e.added || []).filter(function (x) {
+        return String(x.id) !== String(fileId) && String(x.aid) !== "f_" + fileId;
+      });
+      touched++;
+    });
+    if (!touched) { if (cb) cb(0); return; }
+    try { applyAdds(); } catch (e1) {}
+    D.lessons.forEach(function (l) { try { applyMediaEdits(l); } catch (e2) {} });
+    try { mediaEditSaveAndPush(); } catch (e3) {}
+    try { renderList(); renderStage(lesson(state.lessonId)); } catch (e4) {}
+    if (cb) cb(touched);
+  }
+
   function renderRepoFiles() {
     var host = document.getElementById("repoFiles");
     if (!host) return;
@@ -8945,7 +8979,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
                 if (!ok) return;
                 /* the row disappears at once, then the list is read again to be sure */
                 try { var row = b.parentElement; if (row && row.parentElement) row.parentElement.removeChild(row); } catch (e) {}
-                try { mkMsg("Deleted " + id + " from the repo."); } catch (e) {}
+                /* the pages that pointed at this file stop offering it, in the same breath */
+                hideRecordingsForFile(id, function (n) {
+                  try {
+                    mkMsg("Deleted " + id + " from the repo" +
+                      (n ? ", and took it off " + n + " page" + (n === 1 ? "" : "s") + "." : "."));
+                  } catch (e) {}
+                });
                 setTimeout(function () { try { renderRepoFiles(); } catch (e) {} }, 400);
               });
             });
