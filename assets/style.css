@@ -2676,14 +2676,6 @@ body::before, body::after { background: none !important; }
 .sk-mtabwrap[draggable="true"]{ cursor:grab }
 .sk-mtabwrap.dragging{ opacity:.45 }
 .sk-mtabwrap.drophere{ outline:2px dashed var(--accent); outline-offset:2px; border-radius:10px }
-.mtab-hidden{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px }
-.mtab-hidden-l{ font-size:11px; color:var(--faint); text-transform:uppercase; letter-spacing:.08em }
-.mtab-restore{
-  font:inherit; font-size:12px; border:1px dashed var(--line2); background:transparent;
-  color:var(--dim); padding:5px 9px; border-radius:8px; cursor:pointer; max-width:280px;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-.mtab-restore:hover{ color:var(--accent); border-color:var(--accent) }
 
 /* ---------- WHAT IS ACTUALLY IN THE REPO ---------- */
 .repo-files{ margin-top:8px }
