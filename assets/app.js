@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.78.0";   // the kan box is taller than its glyph, so the top bar survives
+  var APP_VERSION = "8.79.0";   // the grace note is smaller than its swar again
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
