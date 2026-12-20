@@ -15,7 +15,7 @@ classical music — swar, taal, raag. The files you see are the files that run.
 
 WHERE IT RUNS
 Cloudflare Worker, static assets only, behind Cloudflare Access (an email login, about once a
-month per device). Repository akshaybangalorekar/swar, branch main, PRIVATE.
+month per device). Repository akshaybangalorekar/riyaz, branch main, PRIVATE.
 Live: riyaz.akshay-bangalorekar.workers.dev
 
 Audio is 68 self-hosted mp3s in audio/. Google Drive CANNOT serve audio — it sends
