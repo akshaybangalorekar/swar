@@ -2601,9 +2601,11 @@ body::before, body::after { background: none !important; }
 .lc-b.lc-play{ background:#EE9A4D; border-color:#EE9A4D; color:#fff }
 .lc-b.lc-play svg{ width:13px; height:13px }
 .lc-card .sk-line{ border-bottom:none; padding:10px 12px 10px }
-/* A SWAR CARRYING A KAN STANDS 36px TALLER THAN ITS TEXT, and that height rises above the line.
-   Only those rows need the room - a plain line sits compact, tight under its header. */
-.lc-card.has-kan .sk-line{ padding-top:40px }
+/* THE TEXT IN A CARD SITS DOWN FROM THE HEADER, with room above for a kan and room below for
+   the mandra dots. Doing this only when a kan was detected left the rows that missed the class
+   clipped at the top, and nothing ever allowed for the dots under the line. */
+.lc-card .sk-line,
+.al-card .sk-line{ padding-top:58px; padding-bottom:24px }
 /* the header already names the line; the row's own label would say it twice */
 .lc-card .sk-line .sk-lbl{ display:none }
 /* EVERY LINE KEEPS ITS OWN PLAY - see the note above the alankar rule */
@@ -2659,10 +2661,7 @@ body::before, body::after { background: none !important; }
    away at the box edge. The box is now taller than the glyph. */
 .lc-card .sk-sw .kan,
 .al-card .sk-sw .kan{ top:-24px; padding-bottom:0; line-height:1.4 }
-/* THE HANGING KAN NEEDS AIR ABOVE IT, not just room. At 42px it cleared the header by four
-   pixels and read as though its top had been sliced off. */
-.lc-card.has-kan .sk-line,
-.al-card.has-kan .sk-line{ padding-top:58px }
+/* the kan needs air above it and the dots need air below; both are allowed for above */
 
 /* ---------- A GRACE NOTE IS SMALLER THAN ITS SWAR ----------
    The kan was drawn at font-size:1em - the SAME size as the swar under it - because a later rule
