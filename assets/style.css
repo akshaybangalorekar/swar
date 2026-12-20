@@ -2686,3 +2686,18 @@ body::before, body::after { background: none !important; }
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .mtab-restore:hover{ color:var(--accent); border-color:var(--accent) }
+
+/* ---------- WHAT IS ACTUALLY IN THE REPO ---------- */
+.repo-files{ margin-top:8px }
+.repo-sum{ font-size:12px; color:var(--dim); margin-bottom:8px }
+.repo-row{
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; gap:8px; align-items:center;
+  padding:6px 8px; border-radius:8px; border:1px solid var(--line); margin-bottom:5px;
+  background:var(--panel); font-size:12px;
+}
+.repo-row.orphan{ border-color:#E4B98F; background:#FFF6EC }
+.repo-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink) }
+.repo-kb{ color:var(--faint); font-variant-numeric:tabular-nums }
+.repo-use{ color:var(--dim); font-size:11.5px }
+.repo-row.orphan .repo-use{ color:#A9622B; font-weight:700 }
+.repo-del{ padding:4px 9px; font-size:11.5px }

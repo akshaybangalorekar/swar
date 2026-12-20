@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.81.0";   // the line carries only its clock and stop; the clock starts, the stop ends and pauses
+  var APP_VERSION = "8.82.0";   // Settings shows what is actually in the repo, and which page each file belongs to
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8806,6 +8806,115 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       '<label class="sk-btn set-restore">Put a copy back<input type="file" id="setRestoreMarks" accept=".json,application/json" hidden></label>' +
       '<div class="set-msg" id="setReloadMsg"></div>' +
       '</div>';
+
+  }
+
+  /* ==========================================================================
+     WHAT IS ACTUALLY IN THE REPO
+     A recording taken off a page leaves the page but NOT the repository: the mp3 stays in
+     audio/ until it is deleted there. That is why a file the owner had "removed" still
+     answered "that name is already in the repo" when he uploaded it again. This lists what the
+     repo holds and says, for each file, whether any page still points at it.
+     ========================================================================== */
+  var REPO_TREE = null;
+  function repoApiUrl(path) {
+    return "https://api.github.com/repos/akshaybangalorekar/swar/" + path;
+  }
+  function repoHeaders() {
+    var h = { "Accept": "application/vnd.github+json" };
+    var t = getToken();
+    if (t) h.Authorization = "Bearer " + t;
+    return h;
+  }
+  function idsUsedAnywhere() {
+    var used = {};
+    D.lessons.forEach(function (l) {
+      (l.media || []).forEach(function (m) { if (m && m.id) used[m.id] = l.title || l.id; });
+    });
+    Object.keys(state.mediaEdit || {}).forEach(function (lid) {
+      var e = state.mediaEdit[lid] || {};
+      (e.added || []).forEach(function (m) { if (m && m.id) used[m.id] = (lesson(lid) || {}).title || lid; });
+    });
+    return used;
+  }
+  /* Listed through /contents, folder by folder: that is the call the app already makes
+     everywhere else, so it works with the same token and the same permissions. */
+  function repoListDir(path, cb) {
+    fetch(repoApiUrl("contents/" + encodeURI(path)), { headers: repoHeaders() })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { cb(Array.isArray(j) ? j : null); })
+      .catch(function () { cb(null); });
+  }
+  function repoAudioList(cb) {
+    repoListDir("audio", function (top) {
+      if (!top) { cb(null); return; }
+      var files = top.filter(function (x) { return x.type === "file" && /\.mp3$/i.test(x.name); });
+      var dirs = top.filter(function (x) { return x.type === "dir"; });
+      if (!dirs.length) { cb(files); return; }
+      var left = dirs.length, all = files.slice();
+      dirs.forEach(function (d) {
+        repoListDir("audio/" + d.name, function (sub) {
+          if (sub) {
+            sub.filter(function (x) { return x.type === "file" && /\.mp3$/i.test(x.name); })
+               .forEach(function (x) { all.push(x); });
+          }
+          if (--left === 0) cb(all);
+        });
+      });
+    });
+  }
+  function repoDeleteFile(path, cb) {
+    fetch(repoApiUrl("contents/" + encodeURI(path)), { headers: repoHeaders() })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !j.sha) { cb(false); return; }
+        return fetch(repoApiUrl("contents/" + encodeURI(path)), {
+          method: "DELETE", headers: repoHeaders(),
+          body: JSON.stringify({ message: "Remove " + path, sha: j.sha })
+        }).then(function (r2) { cb(r2.ok); });
+      })
+      .catch(function () { cb(false); });
+  }
+  function renderRepoFiles() {
+    var host = document.getElementById("repoFiles");
+    if (!host) return;
+    host.innerHTML = '<div class="set-msg">Reading the repository\u2026</div>';
+    repoAudioList(function (list) {
+      if (!list) {
+        host.innerHTML = '<div class="set-msg bad">Could not read the repository. Add a GitHub token above.</div>';
+        return;
+      }
+      var used = idsUsedAnywhere();
+      var rows = list.map(function (f) {
+        var id = f.path.replace(/^audio\//, "").replace(/\.mp3$/i, "");
+        var owner = used[id] || null;
+        var kb = Math.max(1, Math.round((f.size || 0) / 1024));
+        return '<div class="repo-row' + (owner ? "" : " orphan") + '">' +
+          '<span class="repo-name" title="' + esc(f.path) + '">' + esc(f.path.replace(/^audio\//, "")) + "</span>" +
+          '<span class="repo-kb">' + kb + " KB</span>" +
+          '<span class="repo-use">' + (owner ? "used by " + esc(String(owner)) : "not used by any page") + "</span>" +
+          (owner ? "" : '<button class="sk-btn repo-del" data-path="' + esc(f.path) + '" type="button">Delete</button>') +
+          "</div>";
+      }).join("");
+      var orphans = list.filter(function (f) {
+        var id = f.path.replace(/^audio\//, "").replace(/\.mp3$/i, "");
+        return !used[id];
+      }).length;
+      host.innerHTML = '<div class="repo-sum">' + list.length + " files in the repo \u00b7 " +
+        orphans + " not used by any page</div>" + rows;
+      Array.prototype.forEach.call(host.querySelectorAll(".repo-del"), function (b) {
+        b.onclick = function () {
+          askConfirm("Delete this file from the repository?\n\n" + b.dataset.path +
+            "\n\nIt is not used by any page. This cannot be undone from the app.",
+            function () {
+              repoDeleteFile(b.dataset.path, function (ok) {
+                mkMsg(ok ? "Deleted from the repo." : "The repository refused the delete.");
+                if (ok) renderRepoFiles();
+              });
+            });
+        };
+      });
+    });
   }
 
   function buildSettings() {
@@ -8823,6 +8932,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       /* Getting started: always available, never in the way. This is the card that used to
          sit on top of the page until it was dismissed. */
       /* the guru\u2019s name lives here now, not on the banner */
+      '<details class="set-sec" id="setRepo"><summary>Repo files \u2014 what is actually stored</summary>' +
+        '<p class="set-note">A recording taken off a page stays in the repository until it is deleted there. This is the whole list, and which page each file belongs to.</p>' +
+        '<div id="repoFiles" class="repo-files"></div>' +
+      '</details>' +
+
       '<details class="set-sec" open><summary>Guru</summary>' +
         '<p class="set-note"><b>Guru: Viraj Salvi</b> \u00b7 Gwalior Gharana</p>' +
         '<p class="set-note">स्वरसाधना is a personal practice book: the notation, the recordings and the timings are kept here, and sync to your own repository.</p>' +
@@ -9000,6 +9114,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (hb0 && hs0) hs0.innerHTML = hb0.innerHTML;
     } catch (e) {}
     updateMarksMsg();
+  
+    /* the repo list is read when the section is opened, not on every visit to Settings */
+    try {
+      var _repoSec = box.querySelector("#setRepo");
+      if (_repoSec) _repoSec.addEventListener("toggle", function () {
+        if (_repoSec.open) { try { renderRepoFiles(); } catch (e) {} }
+      });
+    } catch (e) {}
   }
 
   /* ---------- the project prompt ----------
