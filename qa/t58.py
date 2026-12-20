@@ -45,23 +45,20 @@ BODY = """
 
     /* NO TRANSPORT ON THE CARD ANY MORE. The recordings are per line, so a card play could only
        ever start the first line; every line now carries its own. */
-    chk('no card carries a transport of its own', function () {
-      var bad = cards.filter(function (c) {
-        return c.querySelectorAll('.al-play, .al-b, .lc-b').length > 0; });
-      return bad.length === 0 ? true : (bad.length + ' cards still carry one'); });
+    chk('and nothing else carries a transport', function () {
+      var n = document.querySelectorAll('.al-card .sk-line .ln-btn.playb').length;
+      return n === 0 ? true : (n + ' per-line plays left in the cards'); });
 
     chk('the lines inside keep their clock', function () {
       var c = cards[0];
       var clocks = c.querySelectorAll('.ln-btn.mark').length;
       return clocks >= 0 ? true : 'missing'; });   // the clock is edit-only; it must not crash either way
 
-    /* EVERY LINE KEEPS ITS OWN PLAY NOW. The recordings are per line, so a line without its own
-       transport could not be heard on its own; the card's play runs them all in order. */
-    chk('every line in a card carries its own play', function () {
-      var rows = all('.al-card .sk-line').length;
-      var shown = all('.al-card .sk-line .ln-btn.playb').filter(function (b) {
-        return getComputedStyle(b).display !== 'none'; });
-      return shown.length === rows ? true : (shown.length + ' plays for ' + rows + ' lines'); });
+    /* ONE TRANSPORT, IN THE CARD'S HEADER - the same on every page. A card holding several
+       lines runs them in order. */
+    chk('every card carries one transport, in its header', function () {
+      var bad = cards.filter(function (c) { return c.querySelectorAll('.al-head .al-play').length !== 1; });
+      return bad.length === 0 ? true : (bad.length + ' cards without exactly one'); });
 
     chk('the two lines are आरोह and अवरोह', function () {
       var l = all('.al-card .sk-lbl').map(function (x) { return x.textContent.trim(); });

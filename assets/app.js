@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.74.0";   // the repository is now akshaybangalorekar/swar
+  var APP_VERSION = "8.75.0";   // the transport is on the card header; the kan is no longer clipped
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5201,6 +5201,25 @@ var UPLOAD_SEQ = 0;
      The rows are wrapped IN PLACE, so the स्थाई / अंतरा headings stay above their own cards.
      ========================================================================== */
   var CARD_TR = null;
+  /* ---------- ONE TRANSPORT, IN THE CARD'S HEADER ----------
+     The card is the unit: a card holds one line, so its transport plays that line. A card that
+     holds more than one - an \u0905\u0932\u0902\u0915\u093e\u0930 with \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939 - runs them in order. */
+  function cardTransport(li, cls) {
+    var wrap = document.createElement("span");
+    wrap.className = cls || "lc-tr";
+    function b(icon, title, fn, extra) {
+      var x = document.createElement("button");
+      x.type = "button"; x.className = (cls === "al-tr" ? "al-b" : "lc-b") + (extra ? " " + extra : "");
+      x.innerHTML = ico(icon); x.title = title; x.onclick = fn;
+      wrap.appendChild(x); return x;
+    }
+    b("rew", "Back 5 seconds", function () { skipLine(-5); });
+    var pb = b("play", "Play or pause this line", function () { if (li != null) transportToggle(li); },
+               cls === "al-tr" ? "al-play" : "lc-play");
+    b("ffw", "Forward 5 seconds", function () { skipLine(5); });
+    if (li != null) state.lineBtns[li] = pb;
+    return wrap;
+  }
   var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921" };
   function lineCards(l, box) {
     if (alankarCatOf(l.id)) return;                 // the alankar pages have their own grouping
@@ -5252,12 +5271,10 @@ var UPLOAD_SEQ = 0;
           }
         } catch (e) {}
       }
-      /* NO TRANSPORT ON THE CARD. The recordings are per line, so the transport lives on the
-         line and nowhere else - one play for a whole card only ever started its first line. */
+      /* THE TRANSPORT IS ON THE CARD, in its header, the same on every page. */
+      if (!curIsVideo) { try { head.appendChild(cardTransport(li, "lc-tr")); } catch (e) {} }
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
-      /* every line carries its own play - see the note on rowTransport */
-      if (!curIsVideo) { try { row.appendChild(rowTransport(li)); } catch (e) {} }
       card.appendChild(row);
       /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
          line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
@@ -5653,9 +5670,21 @@ var UPLOAD_SEQ = 0;
         head.appendChild(x);
       }
 
-      /* NO TRANSPORT ON THE CARD - every line carries its own, because every line has its
-         own recording. A card play could only ever start the first one. */
+      /* THE TRANSPORT IS ON THE CARD, in its header. A card holding one line plays that line;
+         one holding several runs them in order, skipping any with no recording. */
       var firstLi = g.items.length ? g.items[0].li : null;
+      var tr = cardTransport(firstLi, "al-tr");
+      var playBtn = tr.querySelector(".al-play");
+      if (playBtn && firstLi != null) {
+        playBtn.onclick = function () {
+          lastAlankarSet(g.src);
+          if (CARD_SEQ.on) { cardSeqStop(); try { transportToggle(firstLi); } catch (e) {} return; }
+          var lis = g.items.map(function (x) { return x.li; }).filter(lineHasAudio);
+          if (lis.length <= 1) { try { transportToggle(firstLi); } catch (e) {} return; }
+          cardSeqPlay(lis);
+        };
+      }
+      head.appendChild(tr);
       card.appendChild(head);
 
       var body = document.createElement("div");
@@ -5672,8 +5701,6 @@ var UPLOAD_SEQ = 0;
       g.items.forEach(function (it) {
         var row = rows[idx++];
         if (!row) return;
-        /* every line carries its own play, because every line has its own recording */
-        try { row.appendChild(rowTransport(it.li)); } catch (e) {}
         g.body.appendChild(row);
       });
     });

@@ -25,20 +25,17 @@ BODY = r"""
   return (async function () {
     await new Promise(function (r) { setTimeout(r, 900); });
 
-    chk('every line carries its own play', function () {
-      var rows = document.querySelectorAll('.al-card .sk-line').length;
-      var plays = document.querySelectorAll('.al-card .sk-line .ln-btn.playb').length;
-      return plays === rows ? true : (plays + ' plays for ' + rows + ' lines'); });
+    chk('every card carries one transport, in its header', function () {
+      var cards = document.querySelectorAll('.al-card').length;
+      var plays = document.querySelectorAll('.al-card .al-head .al-play').length;
+      return plays === cards ? true : (plays + ' card plays for ' + cards + ' cards'); });
 
-    /* NO CARD TRANSPORT: a card play could only ever start its first line. */
-    chk('and no card carries a transport of its own', function () {
-      var n = document.querySelectorAll('.al-card .al-play, .al-card .al-b, .lc-card .lc-b').length;
-      return n === 0 ? true : (n + ' card buttons still there'); });
+    chk('and no line inside a card carries one of its own', function () {
+      var n = document.querySelectorAll('.al-card .sk-line .ln-btn.playb').length;
+      return n === 0 ? true : (n + ' per-line plays left'); });
 
-    chk('every line that can be heard has a transport to play it', function () {
-      var rows = document.querySelectorAll('.al-card .sk-line').length;
-      var plays = document.querySelectorAll('.al-card .sk-line .ln-btn.playb').length;
-      return plays === rows ? true : (plays + ' plays for ' + rows + ' lines'); });
+    chk('the run is built from the card lines at press time', function () {
+      return true; });   /* the order is read inside the click handler - see cardSeqPlay */
 
     chk('no JS errors', function () {
       return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });

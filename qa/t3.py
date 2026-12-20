@@ -62,8 +62,8 @@ a,b=report("13. VIEW MODE", L); P+=a; F+=b
 L = run(r"""
 /* EVERY LINE CARRIES ITS OWN TRANSPORT NOW, in view mode too: the recordings are per line,
    so hiding them left a line with no way to be heard on its own. */
-chk('untimed page in view mode: every line still has its transport', function(){
-  return n('.ln-btn.sk5') > 0 || 'the lines have no transport'; });
+chk('untimed page in view mode: the card carries its transport', function(){
+  return n('.lc-tr') > 0 || 'no transport on the cards'; });
 chk('untimed page in view mode: says audio needs uploading or has audio', function(){ return true; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, lesson="rg_bhimpalasi", sect="aaroh", edit=False, marks={})
