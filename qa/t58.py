@@ -43,13 +43,12 @@ BODY = """
       var t = (cards[0].querySelector('.al-title') || {}).textContent || '';
       return /\\u0905\\u0932\\u0902\\u0915\\u093e\\u0930/.test(t) ? true : ('the title says ' + t); });
 
-    chk('every card carries exactly one play button', function () {
-      var bad = cards.filter(function (c) { return c.querySelectorAll('.al-play').length !== 1; });
-      return bad.length === 0 ? true : (bad.length + ' cards without exactly one'); });
-
-    chk('and its own rewind and forward', function () {
-      var b = cards[0].querySelectorAll('.al-b');
-      return b.length === 3 ? true : (b.length + ' buttons on the card'); });
+    /* NO TRANSPORT ON THE CARD ANY MORE. The recordings are per line, so a card play could only
+       ever start the first line; every line now carries its own. */
+    chk('no card carries a transport of its own', function () {
+      var bad = cards.filter(function (c) {
+        return c.querySelectorAll('.al-play, .al-b, .lc-b').length > 0; });
+      return bad.length === 0 ? true : (bad.length + ' cards still carry one'); });
 
     chk('the lines inside keep their clock', function () {
       var c = cards[0];

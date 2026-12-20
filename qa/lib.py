@@ -47,7 +47,13 @@ function has(s){ return !!$(s); }
 function n(s){ return $$(s).length; }
 function tabs(){ return $$('.sk-tab').map(function(b){return b.textContent.trim();}); }
 function tabTo(name){ var b=$$('.sk-tab').filter(function(x){return x.textContent.trim()===name;})[0]; if(b) b.click(); return !!b; }
-function expandAll(){ $$('summary,.grp-h').forEach(function(h){ try{h.click();}catch(e){} }); }
+/* OPEN every group that is shut, and leave open ones alone. It used to click every heading,
+   which TOGGLES - so once the app began opening \u0932\u092f\u0915\u093e\u0930\u0940 by default, expandAll() closed it and
+   the rows it was meant to reveal disappeared. The app marks an open heading with .open. */
+function expandAll(){
+  $$('.grp-h').forEach(function(h){ if(!h.classList.contains('open')){ try{h.click();}catch(e){} } });
+  $$('summary').forEach(function(h){ try{ if(h.parentElement && h.parentElement.tagName==='DETAILS' && !h.parentElement.open) h.click(); }catch(e){} });
+}
 function done(){ document.body.setAttribute('data-qa', JSON.stringify(window.__R)); }
 </script>
 """

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.72.0";   // the heading no longer repeats the tab and the rail
+  var APP_VERSION = "8.73.0";   // no card transports; every line plays alone
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5201,21 +5201,6 @@ var UPLOAD_SEQ = 0;
      The rows are wrapped IN PLACE, so the स्थाई / अंतरा headings stay above their own cards.
      ========================================================================== */
   var CARD_TR = null;
-  function cardTransport(li) {
-    var wrap = document.createElement("span");
-    wrap.className = "lc-tr";
-    function b(icon, title, fn, cls) {
-      var x = document.createElement("button");
-      x.type = "button"; x.className = "lc-b" + (cls ? " " + cls : "");
-      x.innerHTML = ico(icon); x.title = title; x.onclick = fn;
-      wrap.appendChild(x); return x;
-    }
-    b("rew", "Back 5 seconds", function () { skipLine(-5); });
-    var pb = b("play", "Play or pause this line", function () { transportToggle(li); }, "lc-play");
-    b("ffw", "Forward 5 seconds", function () { skipLine(5); });
-    state.lineBtns[li] = pb;
-    return wrap;
-  }
   var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921" };
   function lineCards(l, box) {
     if (alankarCatOf(l.id)) return;                 // the alankar pages have their own grouping
