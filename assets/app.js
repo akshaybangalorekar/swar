@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.82.0";   // Settings shows what is actually in the repo, and which page each file belongs to
+  var APP_VERSION = "8.83.0";   // one transport, one clock, one stop, one upload - on every page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5380,8 +5380,18 @@ var UPLOAD_SEQ = 0;
           }
         } catch (e) {}
       }
-      /* THE TRANSPORT IS ON THE CARD, in its header, the same on every page. */
-      if (!curIsVideo) { try { head.appendChild(cardTransport(li, "lc-tr")); } catch (e) {} }
+      /* THE TRANSPORT IS ON THE CARD, in its header, the same on every page. A page whose
+         recording is a Drive video cannot be seeked from here, so it carries a plain note
+         instead of nothing - a card that silently loses its controls looks broken. */
+      if (!curIsVideo) {
+        try { head.appendChild(cardTransport(li, "lc-tr")); } catch (e) {}
+      } else {
+        var vnote = document.createElement("span");
+        vnote.className = "lc-vid";
+        vnote.textContent = "video \u2014 cannot be timed from here";
+        vnote.title = "This page plays a Drive video. Drive's player cannot be seeked from the app, so this page has no transport and no clock.";
+        head.appendChild(vnote);
+      }
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
       card.appendChild(row);
@@ -5544,7 +5554,12 @@ var UPLOAD_SEQ = 0;
         row.appendChild(taalView(l, li, line));
         /* A taal page returned here before the clock was ever added, so the theka could not
            be timed at all - there was no way to set where it starts or ends. */
-        if (state.canEdit && !curIsVideo) {
+        /* ONE CLOCK AND ONE STOP PER LINE. A theka drawn as a grid already carries a clock
+           and a stop on each of its rows, so adding the line's own pair as well put two of
+           each on the same line - the ताल page was the one page where the transport did not
+           look like the rest of the app. */
+        var taalHasOwn = row.querySelectorAll(".ln-btn.mark").length > 0;
+        if (state.canEdit && !curIsVideo && !taalHasOwn) {
           var tctl = document.createElement("div"); tctl.className = "ln-ctl";
           var tclk = document.createElement("button");
           tclk.className = "ln-btn mark"; tclk.type = "button"; tclk.innerHTML = ico("clock");

@@ -2701,3 +2701,6 @@ body::before, body::after { background: none !important; }
 .repo-use{ color:var(--dim); font-size:11.5px }
 .repo-row.orphan .repo-use{ color:#A9622B; font-weight:700 }
 .repo-del{ padding:4px 9px; font-size:11.5px }
+
+/* a page that plays a video says so, instead of showing no controls at all */
+.lc-vid{ font-size:11px; color:var(--faint); letter-spacing:.02em; white-space:nowrap }
