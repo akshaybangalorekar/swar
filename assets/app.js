@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.93.0";   // the text in a card sits down from the header, with room above and below
+  var APP_VERSION = "8.94.0";   // the grace note sits in the flow inside a card, so no edge can clip it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

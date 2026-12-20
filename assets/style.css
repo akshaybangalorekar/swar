@@ -2696,3 +2696,23 @@ body::before, body::after { background: none !important; }
 
 .repo-sum{ display:flex; align-items:center; gap:10px; flex-wrap:wrap }
 .repo-refresh{ margin-left:auto; padding:4px 10px; font-size:11.5px }
+
+/* ---------- THE GRACE NOTE IS PART OF THE LINE, NOT FLOATING OVER IT ----------
+   The kan was absolutely positioned above its swar, and every attempt to give it room was a
+   guess about a box edge it might be crossing - which is why it kept coming back clipped, at the
+   top in one round and at the bottom in the next. Inside a card it now sits in the flow, above
+   its swar: the swar keeps its place on the baseline and the mark is laid out above it, so there
+   is no edge to cross and nothing to clip. */
+.lc-card .sk-sw.kan-host,
+.al-card .sk-sw.kan-host{
+  display:inline-flex; flex-direction:column-reverse; align-items:center;
+  vertical-align:baseline; padding-top:0;
+}
+.lc-card .sk-sw.kan-host .kan,
+.al-card .sk-sw.kan-host .kan{
+  position:static; transform:none; left:auto; top:auto;
+  line-height:1.15; padding:0 0 1px; font-size:.62em;
+}
+/* with the mark in the flow, the row needs ordinary padding again, not a 58px guess */
+.lc-card .sk-line,
+.al-card .sk-line{ padding-top:14px; padding-bottom:24px }
