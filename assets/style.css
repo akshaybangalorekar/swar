@@ -2670,3 +2670,19 @@ body::before, body::after { background: none !important; }
    and why its top bar was being cut. At .68em it reads as the grace note it is, and it sits
    inside its box without the box having to be stretched. */
 .sk-sw .kan{ font-size:.68em; line-height:1.4 }
+
+/* ---------- MOVING A RECORDING, AND PUTTING ONE BACK ---------- */
+.mtab-mv{
+  border:1px solid var(--line); background:var(--panel); color:var(--dim);
+  font:inherit; font-size:11px; line-height:1; padding:4px 5px; border-radius:6px;
+  cursor:pointer; margin-left:2px;
+}
+.mtab-mv:hover{ color:var(--accent); border-color:var(--accent) }
+.mtab-hidden{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px }
+.mtab-hidden-l{ font-size:11px; color:var(--faint); text-transform:uppercase; letter-spacing:.08em }
+.mtab-restore{
+  font:inherit; font-size:12px; border:1px dashed var(--line2); background:transparent;
+  color:var(--dim); padding:5px 9px; border-radius:8px; cursor:pointer; max-width:280px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.mtab-restore:hover{ color:var(--accent); border-color:var(--accent) }

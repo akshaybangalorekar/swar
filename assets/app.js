@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.79.0";   // the grace note is smaller than its swar again
+  var APP_VERSION = "8.80.0";   // one entry per file, arrows to move a recording, and a way back for one taken off
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1685,7 +1685,15 @@
        provider any more. */
     if (bnd) entry.bnd = bnd;
     pushHistory("added a " + kind + " recording");
-    e.added.push(entry);
+    /* ONE RECORDING PER FILE. The key is derived from the file's own name, so uploading the
+       same file twice used to leave two entries sharing one key - two chips that played the
+       same audio and fought over the same timings. The second upload now replaces the first. */
+    var sameKey = function (x) { return x && x.aid === entry.aid; };
+    if (e.added.some(sameKey)) {
+      e.added = e.added.map(function (x) { return sameKey(x) ? entry : x; });
+    } else {
+      e.added.push(entry);
+    }
     mediaEditSaveAndPush();
     applyMediaEdits(l);
     /* A page that had no recording had nothing selected, so the one just added played
@@ -1994,6 +2002,20 @@ var UPLOAD_SEQ = 0;
      parallel batch also makes the progress message meaningless. Files are APPENDED to the page's
      recordings, never inserted, because saved timings are keyed by media position - inserting in
      the middle would shift every later recording and play each line against the wrong file. */
+  /* ---------- A RECORDING TAKEN OFF THE PAGE CAN BE PUT BACK ---------- */
+  function hiddenChips(l) {
+    var e = mediaEditFor(l.id);
+    var hid = (e.hidden || []).map(function (id) {
+      return (l.media || []).filter(function (m) { return m && m.id === id; })[0];
+    }).filter(Boolean);
+    if (!hid.length) return "";
+    return '<div class="mtab-hidden"><span class="mtab-hidden-l">taken off:</span>' +
+      hid.map(function (m) {
+        return '<button class="mtab-restore" data-id="' + esc(m.id) + '" type="button" title="Put this recording back on the page">' +
+          '\u21a9 ' + esc(m.name || m.id) + "</button>";
+      }).join("") + "</div>";
+  }
+
   function uploadRecordings(l, files, statusEl, onAllDone) {
     var list = Array.prototype.slice.call(files || []);
     if (!list.length) return;
@@ -4242,8 +4264,16 @@ var UPLOAD_SEQ = 0;
                  '<button class="sk-mtab' + (m.missing ? " miss" : "") + (i === state.mediaIdx ? " on" : "") +
                  '" data-i="' + i + '" type="button">' + body + "</button>" +
                  (state.canEdit ? '<button class="mtab-x" data-i="' + i + '" type="button" title="Take this recording off the page">\u2715</button>' : "") +
+                 /* MOVING A RECORDING HAD ONLY A DRAG, which nothing on screen mentioned.
+                    Two small arrows say it out loud, and the drag still works. */
+                 (state.canEdit ? '<button class="mtab-mv" data-i="' + i + '" data-d="-1" type="button" title="Move this recording left">\u2190</button>' +
+                                  '<button class="mtab-mv" data-i="' + i + '" data-d="1" type="button" title="Move this recording right">\u2192</button>' : "") +
                "</span>";
-      }).join("") + "</div>";
+      }).join("") +
+      /* ANYTHING TAKEN OFF BY MISTAKE CAN COME BACK. A hidden recording vanished with no way
+         to find it again, so a file that was removed by accident was simply lost. */
+      (state.canEdit ? hiddenChips(l) : "") +
+      "</div>";
     }
     /* adding a recording lives here, with the tabs, in edit mode only */
     if (state.canEdit && state.raagSect !== "bandish") html += mediaAddRow(l);
@@ -4344,6 +4374,22 @@ var UPLOAD_SEQ = 0;
         var to = +w.dataset.i;
         if (dragFrom >= 0 && to >= 0 && dragFrom !== to) moveMediaTo(l, dragFrom, to);
         dragFrom = -1;
+      };
+    });
+
+    /* the arrows move a recording one place */
+    Array.prototype.forEach.call(s.querySelectorAll(".mtab-mv"), function (b) {
+      b.onclick = function (ev) { ev.stopPropagation(); moveMedia(l, +b.dataset.i, +b.dataset.d); };
+    });
+    /* and a recording taken off by mistake comes back */
+    Array.prototype.forEach.call(s.querySelectorAll(".mtab-restore"), function (b) {
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        var e2 = mediaEditFor(l.id);
+        e2.hidden = (e2.hidden || []).filter(function (x) { return x !== b.dataset.id; });
+        mediaEditSaveAndPush();
+        applyMediaEdits(l); renderList(); renderStage(l);
+        mkMsg("Put that recording back.");
       };
     });
 
