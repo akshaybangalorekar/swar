@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.76.0";   // air above the kan, so it stops reading as cut off
+  var APP_VERSION = "8.77.0";   // the three known bugs: a taal you made can be removed, a new page keeps editing, the manch add is in the rail
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -723,14 +723,8 @@
         '</div></div>';
     }
 
-    if (state.canEdit) {
-      html += '<div class="mn-add">' +
-        '<input class="sk-file-in mn-in" id="mnLink" type="url" placeholder="paste a YouTube link">' +
-        '<input class="sk-file-in mn-in mn-sm" id="mnDate" type="text" placeholder="date (optional)">' +
-        '<input class="sk-file-in mn-in mn-sm" id="mnPlace" type="text" placeholder="place (optional)">' +
-        '<button class="sk-btn" id="mnGo">Add</button></div>' +
-        '<div class="mn-hint">The year, the place and the name are read from the video title when you paste a link.</div>';
-    }
+    /* THE ADD FORM IS IN THE RAIL NOW, with every other + Add in the app. A form sitting on the
+       page was the only one that worked that way. */
 
     /* the shelf: a card per performance, grouped by year when showing everything */
     var groups = [];
@@ -804,12 +798,58 @@
     };
   }
 
+  /* ---------- + ADD A PERFORMANCE, FROM THE RAIL ---------- */
+  function askNewManch() {
+    wizardOpen(
+      '<div class="set-h">Add a performance</div>' +
+      '<div class="set-lab">Paste the YouTube link. The name, the year and the place are read from the video title.</div>' +
+      '<label class="wiz-l">YouTube link</label>' +
+      '<input id="wizMnLink" class="set-input" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">' +
+      '<div class="wiz-row">' +
+        '<div><label class="wiz-l">Date (optional)</label><input id="wizMnDate" class="set-input" type="text" placeholder="e.g. 2024"></div>' +
+        '<div><label class="wiz-l">Place (optional)</label><input id="wizMnPlace" class="set-input" type="text" placeholder="e.g. Gwalior"></div>' +
+      '</div>' +
+      '<div class="set-actions">' +
+        '<button class="sk-btn wiz-go" id="wizMnGo">Add it</button>' +
+        '<button class="sk-btn" id="wizCancel">Cancel</button>' +
+      '</div><div class="set-msg" id="wizMsg"></div>'
+    );
+    var go = $("#wizMnGo");
+    if (go) go.onclick = function () {
+      var link = ($("#wizMnLink") || {}).value || "";
+      var id = ytId(link);
+      if (!id) { mkMsg("That does not look like a YouTube link."); return; }
+      var date = ($("#wizMnDate") || {}).value || "";
+      var place = ($("#wizMnPlace") || {}).value || "";
+      wizardClose();
+      state.manch.push({ id: id, name: "", by: "", date: date, place: place, at: Date.now() });
+      var i = state.manch.length - 1;
+      manchSave(); renderList(); renderManchStage();
+      manchFetchTitle(id, function (j) {
+        if (!j || !j.title) return;
+        var p = mnTitleParts(j.title);
+        state.manch[i].name = p.name || j.title;
+        if (!state.manch[i].date && p.year) state.manch[i].date = p.year;
+        if (!state.manch[i].place && p.place) state.manch[i].place = p.place;
+        manchSave(); renderList(); renderManchStage();
+      });
+      try { mkMsg("Added the performance."); } catch (e) {}
+    };
+  }
+
   function renderManchRail() {
     var el = $("#list"); if (!el) return;
     el.classList.add("sections");
+    /* the मंच page has no lesson id, so its edit key is empty - editing is "on" for it whenever
+       the switch is on for anything, which is what state.editPage records */
+    var canAdd = state.canEdit || !!state.editPage;
+    var addBtn = canAdd
+      ? '<div class="sk-sec"><button class="sk-btn sk-addraag" id="btnAddManch" type="button">+ Add a performance</button></div>'
+      : "";
     if (!state.manch.length) {
-      el.innerHTML = '<div class="sk-sec"><div class="sk-empty" style="padding:24px 8px">No performances yet.' +
-        (state.canEdit ? "<br><span class=\"sk-dim\">Add one on the page.</span>" : "") + "</div></div>";
+      el.innerHTML = '<div class="sk-sec"><div class="sk-empty" style="padding:24px 8px">No performances yet.</div></div>' + addBtn;
+      var mb0 = el.querySelector("#btnAddManch");
+      if (mb0) mb0.onclick = function () { askNewManch(); };
       return;
     }
     var f = mnFilter(), years = mnYears();
@@ -824,6 +864,9 @@
             '" data-y="' + y + '">' + esc(y) + ' <span class="mn-yrn">' + n + '</span></button></div>';
         }).join("") +
       '</div>';
+    el.innerHTML += addBtn;
+    var mb = el.querySelector("#btnAddManch");
+    if (mb) mb.onclick = function () { askNewManch(); };
     Array.prototype.forEach.call(el.querySelectorAll(".mn-yr"), function (b) {
       b.onclick = function () { mnSetFilter(b.dataset.y); };
     });
@@ -1038,9 +1081,18 @@
      decided here and nowhere else.
      ========================================================================== */
   function createPage(l, msg) {
+    /* A PAGE YOU JUST MADE STAYS IN EDIT MODE. Editing is switched on per page, so opening the
+       new one switched it off - and the controls that only appear while editing (the + Add on an
+       \u0905\u0932\u0902\u0915\u093e\u0930 page, the x that removes a \u0924\u093e\u0932 you made) vanished the moment they were needed. */
+    var wasEditing = false;
+    try { wasEditing = editingNow(); } catch (e) {}
     D.lessons.push(l);
     try { saveAllLocal(); } catch (e) {}
     try { open(l.id); } catch (e) {}
+    if (wasEditing) {
+      try { setEditPage(pageKeyNow()); } catch (e) {}
+      try { renderStage(lesson(state.lessonId)); } catch (e) {}   /* it needs the lesson */
+    }
     try { renderList(); } catch (e) {}
     if (msg) { try { mkMsg(msg); } catch (e) {} }
     return l;
@@ -1182,10 +1234,15 @@
         try { ensureAlankarPages(); } catch (e) {}
         try { renderList(); } catch (e) {}
         try { open("alm" + n); } catch (e) {}
-        /* EDITING STAYS ON FOR THE PAGE YOU JUST MADE - you made it to write in it */
-        try { setEditPage("alm" + n + "|"); } catch (e) {}
-        try { renderStage(); } catch (e) {}
-        try { renderList(); } catch (e) {}
+        /* EDITING STAYS ON FOR THE PAGE YOU JUST MADE - you made it to write in it, and the
+           + Add button only exists while editing. open() sets state.lessonId itself, so the key
+           is read on the tick AFTER it, or the page we are switching on is still the old one. */
+        setTimeout(function () {
+          try { setEditPage(pageKeyNow()); } catch (e) {}
+          /* renderStage() with no lesson does nothing at all - it must be given one */
+          try { renderStage(lesson(state.lessonId)); } catch (e) {}
+          try { renderList(); } catch (e) {}
+        }, 0);
       }, 0);
       try { mkMsg("Added the page \u201c" + nm + "\u201d. Add \u0905\u0932\u0902\u0915\u093e\u0930s to it from the page."); } catch (e) {}
     };
@@ -4209,7 +4266,12 @@ var UPLOAD_SEQ = 0;
     }
 
     // notation (shown right under the player, so it is visible while listening)
-    if (l.lines && l.lines.length && secHasLines) {
+    /* AN EMPTY PAGE STILL GETS ITS NOTATION BOX while editing, because the + Add that fills it
+       lives inside that box. Without it a page you had just made had no way to receive its
+       first line - a dead end that looked like a missing button. */
+    var wantsBox = (l.lines && l.lines.length && secHasLines) ||
+                   (state.canEdit && alankarCatOf(l.id));
+    if (wantsBox) {
       html += '<div class="sk-notation" id="notation"></div>';
     } else if (state.raagSect !== "bandish") {
       html += '<div class="sk-dim" style="margin-top:10px">No written notation for this part — listen to the recording.</div>';
@@ -4330,7 +4392,8 @@ var UPLOAD_SEQ = 0;
     if (!isIndex) renderPlayer(l);
     try { appendPhotoSection(l); } catch (e) {}
     /* the recordings panel at the foot of the page is gone: the tabs above do its job */
-    if (l.lines && l.lines.length && secHasLines) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
+    var boxWanted = (l.lines && l.lines.length && secHasLines) || (state.canEdit && alankarCatOf(l.id));
+    if (boxWanted) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
     /* each line carries its own ✎, so there is no page-level one */
     var ubtn = $("#btnUndo");
     if (ubtn) ubtn.onclick = function () { doUndo(); };

@@ -9,8 +9,9 @@ tabTo('मंच');
 setTimeout(function(){},0);
 chk('मंच shows performance cards', function(){ return n('.mn-card')>0 || 'cards='+n('.mn-card'); });
 chk('मंच groups by year in the rail', function(){ return n('.sk-item')>0 || 'rail empty'; });
-chk('मंच add form has a YouTube link field', function(){ return has('#mnLink') || 'no link field'; });
-chk('मंच add form has date and place', function(){ return has('#mnDate') && has('#mnPlace'); });
+/* THE ADD FORM IS IN THE RAIL NOW, as a wizard, like every other + Add in the app. */
+chk('मंच offers + Add in the rail', function(){ return has('#btnAddManch') || 'no add button in the rail'; });
+chk('and the form is no longer sitting on the page', function(){ return !has('#mnLink'); });
 chk('मंच has no audio upload (links only)', function(){ return !has('.mm-file'); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, group="Raag", lesson="rg_bhairavi", sect="aaroh")
