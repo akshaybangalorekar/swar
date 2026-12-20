@@ -86,6 +86,20 @@ MOCKGIT = r"""
           json: function () { return Promise.resolve({ message: "the GitHub token cannot write to this repo" }); },
           text: function () { return Promise.resolve('{"message":"the GitHub token cannot write to this repo"}'); } });
       }
+      /* a folder listing: the Settings panel reads audio/ folder by folder */
+      var dir = /\/contents\/(audio(?:\/[^?]*)?)$/.exec(url);
+      if (method === "GET" && dir) {
+        var d = dir[1];
+        var listing = (d === "audio")
+          ? [{ type: "file", name: "\u092c\u094b\u0932\u0924\u094b-\u092e\u0943\u0926\u0902\u0917-1.mp3",
+               path: "audio/\u092c\u094b\u0932\u0924\u094b-\u092e\u0943\u0926\u0902\u0917-1.mp3", size: 1445888 },
+             { type: "file", name: "orphan-one.mp3", path: "audio/orphan-one.mp3", size: 18324 },
+             { type: "dir", name: "clips", path: "audio/clips" }]
+          : [{ type: "file", name: "1_0.mp3", path: d + "/1_0.mp3", size: 20000 }];
+        return Promise.resolve({ ok: true, status: 200,
+          json: function () { return Promise.resolve(listing); },
+          text: function () { return Promise.resolve("[]"); } });
+      }
       var mm = /\/contents\/audio\/([^?]+)/.exec(url);
       var nm = mm ? decodeURIComponent(mm[1]) : "";
       if (method === "GET" && mm) {

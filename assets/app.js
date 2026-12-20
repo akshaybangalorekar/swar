@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.83.0";   // one transport, one clock, one stop, one upload - on every page
+  var APP_VERSION = "8.84.0";   // every repo file can be deleted, through the path that already works
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1571,7 +1571,10 @@
           body: JSON.stringify({ message: "Remove recording: " + id, branch: "main", sha: j.sha })
         }).then(function (r2) {
           var good = !!(r2 && r2.ok);
-          mkMsg(good ? "Deleted the file from the repo too." : "Could not delete the file from the repo.");
+          /* say WHAT the repo answered: "refused" with no reason leaves nothing to act on */
+          mkMsg(good ? "Deleted the file from the repo too."
+                     : "Could not delete it \u2014 the repo answered " + (r2 && r2.status) +
+                       ". A fine-grained token needs Contents: read and write on this repo.");
           if (cb) cb(good);
         });
       })
@@ -8835,12 +8838,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function repoApiUrl(path) {
     return "https://api.github.com/repos/akshaybangalorekar/swar/" + path;
   }
-  function repoHeaders() {
-    var h = { "Accept": "application/vnd.github+json" };
-    var t = getToken();
-    if (t) h.Authorization = "Bearer " + t;
-    return h;
-  }
+  function repoHeaders() { return ghHdr(getToken()); }
   function idsUsedAnywhere() {
     var used = {};
     D.lessons.forEach(function (l) {
@@ -8878,18 +8876,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       });
     });
   }
-  function repoDeleteFile(path, cb) {
-    fetch(repoApiUrl("contents/" + encodeURI(path)), { headers: repoHeaders() })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) {
-        if (!j || !j.sha) { cb(false); return; }
-        return fetch(repoApiUrl("contents/" + encodeURI(path)), {
-          method: "DELETE", headers: repoHeaders(),
-          body: JSON.stringify({ message: "Remove " + path, sha: j.sha })
-        }).then(function (r2) { cb(r2.ok); });
-      })
-      .catch(function () { cb(false); });
-  }
   function renderRepoFiles() {
     var host = document.getElementById("repoFiles");
     if (!host) return;
@@ -8904,11 +8890,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var id = f.path.replace(/^audio\//, "").replace(/\.mp3$/i, "");
         var owner = used[id] || null;
         var kb = Math.max(1, Math.round((f.size || 0) / 1024));
+        /* EVERY FILE CAN BE DELETED. A file a page still uses is offered too - the owner asked
+           for that - but it says which page will lose its recording before it goes. */
         return '<div class="repo-row' + (owner ? "" : " orphan") + '">' +
           '<span class="repo-name" title="' + esc(f.path) + '">' + esc(f.path.replace(/^audio\//, "")) + "</span>" +
           '<span class="repo-kb">' + kb + " KB</span>" +
           '<span class="repo-use">' + (owner ? "used by " + esc(String(owner)) : "not used by any page") + "</span>" +
-          (owner ? "" : '<button class="sk-btn repo-del" data-path="' + esc(f.path) + '" type="button">Delete</button>') +
+          '<button class="sk-btn repo-del" data-path="' + esc(f.path) + '" data-use="' + esc(String(owner || "")) + '" type="button">Delete</button>' +
           "</div>";
       }).join("");
       var orphans = list.filter(function (f) {
@@ -8919,12 +8907,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         orphans + " not used by any page</div>" + rows;
       Array.prototype.forEach.call(host.querySelectorAll(".repo-del"), function (b) {
         b.onclick = function () {
-          askConfirm("Delete this file from the repository?\n\n" + b.dataset.path +
-            "\n\nIt is not used by any page. This cannot be undone from the app.",
+          var path = b.dataset.path, used = b.dataset.use || "";
+          askConfirm("Delete this file from the repository?\n\n" + path + "\n\n" +
+            (used ? "A page still uses it: " + used + ". That page will lose its recording." :
+                    "No page uses it.") +
+            "\n\nThis cannot be undone from the app.",
             function () {
-              repoDeleteFile(b.dataset.path, function (ok) {
-                mkMsg(ok ? "Deleted from the repo." : "The repository refused the delete.");
-                if (ok) renderRepoFiles();
+              /* the app already knows how to delete one of its own mp3s - same token, same
+                 call, the same one the x on a recording uses. Doing it a second way here is
+                 what made this refuse. */
+              var id = path.replace(/^audio\//, "").replace(/\.mp3$/i, "");
+              deleteRepoFile(id, function (ok) {
+                if (ok) { try { mkMsg("Deleted " + id + " from the repo."); } catch (e) {} renderRepoFiles(); }
               });
             });
         };
