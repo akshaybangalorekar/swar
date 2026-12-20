@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.91.0";   // no taken-off row; a file uploaded again is simply a recording
+  var APP_VERSION = "8.92.0";   // an uploaded file is one of our own: stable id, no tombstone, no duplicate
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1638,7 +1638,13 @@
     /* A name of our own file, not a link. This used to demand plain ASCII, so a file called
        "भैरवी-आरोह-1-4.mp3" kept its ".mp3" inside the id and the player then asked for
        "audio/भैरवी-आरोह-1-4.mp3.mp3" - a file that never exists. */
-    var bare = !/^https?:/i.test(url) && /\.mp3$/i.test(url);
+    /* A BARE NAME IS ONE OF OUR OWN FILES. This also demanded a ".mp3" on the end, and an
+       upload passes the id with the extension already stripped - so every uploaded file was
+       treated as a LINK, given a random attachment id, and its tombstone from an earlier delete
+       no longer matched it. That is why a file uploaded again came back already hidden, why the
+       same file uploaded twice made two entries, and why the page could not offer to delete its
+       own mp3 from the repo. */
+    var bare = !/^https?:/i.test(url);
     var id = bare ? url.replace(/\.mp3$/i, "")
                   : ((typeof driveId === "function" && driveId(url)) || url);
     var e = mediaEditFor(l.id);
@@ -8834,7 +8840,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
   /* ==========================================================================
      WHAT IS ACTUALLY IN THE REPO
-     A recording taken off a page leaves the page but NOT the repository: the mp3 stays in
+     Removing a recording from a page leaves it in the repository: the mp3 stays in
      audio/ until it is deleted there. That is why a file the owner had "removed" still
      answered "that name is already in the repo" when he uploaded it again. This lists what the
      repo holds and says, for each file, whether any page still points at it.
@@ -8998,7 +9004,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
          sit on top of the page until it was dismissed. */
       /* the guru\u2019s name lives here now, not on the banner */
       '<details class="set-sec" id="setRepo"><summary>Repo files \u2014 what is actually stored</summary>' +
-        '<p class="set-note">A recording taken off a page stays in the repository until it is deleted there. This is the whole list, and which page each file belongs to.</p>' +
+        '<p class="set-note">Every mp3 in the repository, and which page each one belongs to. Deleting a file here also removes the recordings that used it.</p>' +
         '<div id="repoFiles" class="repo-files"></div>' +
       '</details>' +
 
