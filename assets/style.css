@@ -2641,6 +2641,10 @@ body::before, body::after { background: none !important; }
      needs a sideways drag. This works only because the grace note no longer takes up room in
      the box - see .kan-host below - so a wrapped line cannot ride up over the card above it. */
   white-space:normal; overflow:visible;
+  /* THE MASK WAS STILL ON. The base rule fades the right edge with mask-image for a lane that
+     scrolls sideways; a card's lane does not scroll, so the mask bought nothing and cost a
+     clipping layer over everything inside it - the kan included. It is off here. */
+  -webkit-mask-image:none; mask-image:none;
   display:block;
   line-height:3.15;
   padding-top:10px;

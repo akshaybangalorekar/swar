@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.95.0";   // back to the previous look while the kan is sorted out
+  var APP_VERSION = "8.96.0";   // the card lane no longer carries a mask over its contents
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
