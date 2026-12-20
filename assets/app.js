@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.77.0";   // the three known bugs: a taal you made can be removed, a new page keeps editing, the manch add is in the rail
+  var APP_VERSION = "8.78.0";   // the kan box is taller than its glyph, so the top bar survives
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

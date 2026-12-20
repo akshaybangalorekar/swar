@@ -2652,8 +2652,11 @@ body::before, body::after { background: none !important; }
    a folded line keeps every mark with its own swar and touches nothing. */
 .lc-card .sk-sw.kan-host,
 .al-card .sk-sw.kan-host{ padding-top:0; padding-left:19px; padding-right:19px }
+/* THE KAN'S OWN BOX WAS TOO SHORT FOR ITS GLYPH. At line-height:1 and 13px the box was 13px
+   tall while the letter needs about 19 - so the shirorekha, the bar across the top, was cut
+   away at the box edge. The box is now taller than the glyph. */
 .lc-card .sk-sw .kan,
-.al-card .sk-sw .kan{ top:-19px; padding-bottom:0 }
+.al-card .sk-sw .kan{ top:-27px; padding-bottom:0; line-height:1.7 }
 /* THE HANGING KAN NEEDS AIR ABOVE IT, not just room. At 42px it cleared the header by four
    pixels and read as though its top had been sliced off. */
 .lc-card.has-kan .sk-line,
