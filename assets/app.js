@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.85.0";   // the delete asks for the .mp3 that is actually there
+  var APP_VERSION = "8.86.0";   // the repo list is read fresh every time, and a deleted row goes at once
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8858,7 +8858,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   /* Listed through /contents, folder by folder: that is the call the app already makes
      everywhere else, so it works with the same token and the same permissions. */
   function repoListDir(path, cb) {
-    fetch(repoApiUrl("contents/" + encodeURI(path)), { headers: repoHeaders() })
+    /* NO CACHED LISTING. GitHub's CDN answers a directory from cache for about a minute, so a
+       file deleted a second ago came back in the list. The stamp makes every read a new one. */
+    var url = repoApiUrl("contents/" + encodeURI(path)) + "?ref=main&t=" + Date.now();
+    fetch(url, { headers: repoHeaders(), cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { cb(Array.isArray(j) ? j : null); })
       .catch(function () { cb(null); });
@@ -8909,7 +8912,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         return !used[id];
       }).length;
       host.innerHTML = '<div class="repo-sum">' + list.length + " files in the repo \u00b7 " +
-        orphans + " not used by any page</div>" + rows;
+        orphans + " not used by any page" +
+        '<button class="sk-btn repo-refresh" id="repoRefresh" type="button" title="Read the repository again">\u21bb Refresh</button>' +
+        "</div>" + rows;
+      var rf = host.querySelector("#repoRefresh");
+      if (rf) rf.onclick = function () { renderRepoFiles(); };
       Array.prototype.forEach.call(host.querySelectorAll(".repo-del"), function (b) {
         b.onclick = function () {
           var path = b.dataset.path, used = b.dataset.use || "";
@@ -8923,7 +8930,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
                  what made this refuse. */
               var id = path.replace(/^audio\//, "").replace(/\.mp3$/i, "");
               deleteRepoFile(id, function (ok) {
-                if (ok) { try { mkMsg("Deleted " + id + " from the repo."); } catch (e) {} renderRepoFiles(); }
+                if (!ok) return;
+                /* the row disappears at once, then the list is read again to be sure */
+                try { var row = b.parentElement; if (row && row.parentElement) row.parentElement.removeChild(row); } catch (e) {}
+                try { mkMsg("Deleted " + id + " from the repo."); } catch (e) {}
+                setTimeout(function () { try { renderRepoFiles(); } catch (e) {} }, 400);
               });
             });
         };
@@ -9132,9 +9143,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     /* the repo list is read when the section is opened, not on every visit to Settings */
     try {
       var _repoSec = box.querySelector("#setRepo");
-      if (_repoSec) _repoSec.addEventListener("toggle", function () {
+      if (_repoSec) {
+        _repoSec.addEventListener("toggle", function () {
+          if (_repoSec.open) { try { renderRepoFiles(); } catch (e) {} }
+        });
+        /* it may already be open when Settings is rebuilt, in which case no toggle fires */
         if (_repoSec.open) { try { renderRepoFiles(); } catch (e) {} }
-      });
+      }
     } catch (e) {}
   }
 
