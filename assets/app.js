@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.87.0";   // an uploaded file belongs to the page it was added on, and no Drive badge for our own files
+  var APP_VERSION = "8.88.0";   // recordings reorder by dragging the chip itself; no arrows
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4283,12 +4283,9 @@ var UPLOAD_SEQ = 0;
         return '<span class="sk-mtabwrap' + (i === state.mediaIdx ? " on" : "") + '" data-i="' + i + '"' +
                  (state.canEdit ? ' draggable="true" title="Drag to move this recording"' : '') + '>' +
                  '<button class="sk-mtab' + (m.missing ? " miss" : "") + (i === state.mediaIdx ? " on" : "") +
-                 '" data-i="' + i + '" type="button">' + body + "</button>" +
+                 '" data-i="' + i + '" type="button"' +
+                 (state.canEdit ? ' draggable="true"' : '') + '>' + body + "</button>" +
                  (state.canEdit ? '<button class="mtab-x" data-i="' + i + '" type="button" title="Take this recording off the page">\u2715</button>' : "") +
-                 /* MOVING A RECORDING HAD ONLY A DRAG, which nothing on screen mentioned.
-                    Two small arrows say it out loud, and the drag still works. */
-                 (state.canEdit ? '<button class="mtab-mv" data-i="' + i + '" data-d="-1" type="button" title="Move this recording left">\u2190</button>' +
-                                  '<button class="mtab-mv" data-i="' + i + '" data-d="1" type="button" title="Move this recording right">\u2192</button>' : "") +
                "</span>";
       }).join("") +
       /* ANYTHING TAKEN OFF BY MISTAKE CAN COME BACK. A hidden recording vanished with no way
@@ -4386,8 +4383,14 @@ var UPLOAD_SEQ = 0;
         dragFrom = +w.dataset.i;
         try { ev.dataTransfer.setData("text/plain", String(dragFrom)); ev.dataTransfer.effectAllowed = "move"; } catch (e) {}
         w.classList.add("dragging");
+        /* the chip is a button, so the drag can begin on either - the wrapper is the target */
+        var btn = w.querySelector(".sk-mtab"); if (btn) btn.classList.add("dragging");
       };
-      w.ondragend = function () { w.classList.remove("dragging"); dragFrom = -1; };
+      w.ondragend = function () {
+        w.classList.remove("dragging");
+        var btn = w.querySelector(".sk-mtab"); if (btn) btn.classList.remove("dragging");
+        dragFrom = -1;
+      };
       w.ondragover = function (ev) { if (dragFrom >= 0) { ev.preventDefault(); w.classList.add("drophere"); } };
       w.ondragleave = function () { w.classList.remove("drophere"); };
       w.ondrop = function (ev) {
@@ -4398,10 +4401,6 @@ var UPLOAD_SEQ = 0;
       };
     });
 
-    /* the arrows move a recording one place */
-    Array.prototype.forEach.call(s.querySelectorAll(".mtab-mv"), function (b) {
-      b.onclick = function (ev) { ev.stopPropagation(); moveMedia(l, +b.dataset.i, +b.dataset.d); };
-    });
     /* and a recording taken off by mistake comes back */
     Array.prototype.forEach.call(s.querySelectorAll(".mtab-restore"), function (b) {
       b.onclick = function (ev) {

@@ -2672,12 +2672,10 @@ body::before, body::after { background: none !important; }
 .sk-sw .kan{ font-size:.68em; line-height:1.4 }
 
 /* ---------- MOVING A RECORDING, AND PUTTING ONE BACK ---------- */
-.mtab-mv{
-  border:1px solid var(--line); background:var(--panel); color:var(--dim);
-  font:inherit; font-size:11px; line-height:1; padding:4px 5px; border-radius:6px;
-  cursor:pointer; margin-left:2px;
-}
-.mtab-mv:hover{ color:var(--accent); border-color:var(--accent) }
+/* dragging a recording: it lifts while it moves and the chip it will land on says so */
+.sk-mtabwrap[draggable="true"]{ cursor:grab }
+.sk-mtabwrap.dragging{ opacity:.45 }
+.sk-mtabwrap.drophere{ outline:2px dashed var(--accent); outline-offset:2px; border-radius:10px }
 .mtab-hidden{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px }
 .mtab-hidden-l{ font-size:11px; color:var(--faint); text-transform:uppercase; letter-spacing:.08em }
 .mtab-restore{
