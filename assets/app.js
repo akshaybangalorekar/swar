@@ -460,7 +460,7 @@
     if (m && m.src) return [m.src];
     return [
       "audio/" + encodeURIComponent(m.id) + ".mp3",   // a Devanagari name is not a valid URL as it stands
-      "https://raw.githubusercontent.com/akshaybangalorekar/riyaz/main/audio/" + m.id + ".mp3",
+      "https://raw.githubusercontent.com/akshaybangalorekar/swar/main/audio/" + m.id + ".mp3",
       "https://drive.usercontent.google.com/download?id=" + m.id + "&export=download&confirm=t"
     ];
   }
@@ -536,7 +536,7 @@
      Each entry is one past performance: { id (the YouTube video), name, by, date, place, at }.
      Stored on this device and pushed to the repo, so it reaches
      every device and survives a cleared browser. */
-  var MANCH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/manch.json";
+  var MANCH = "https://api.github.com/repos/akshaybangalorekar/swar/contents/manch.json";
   function manchLoad() {
     try {
       var raw = JSON.parse(localStorage.getItem("sk_manch") || "null");
@@ -1503,7 +1503,7 @@
   function deleteRepoFile(id, cb) {
     var tok = getToken();
     if (!tok) { mkMsg("No GitHub token, so the file was left in the repo."); if (cb) cb(false); return; }
-    var path = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id);
+    var path = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id);
     var h = ghHdr(tok);
     fetch(path, { headers: h, cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1880,7 +1880,7 @@ var UPLOAD_SEQ = 0;
       function putFile(useId, sha) {
         var theId = useId || id;
         say("uploading\u2026 " + Math.round(file.size / 1024) + " KB" + (attempt ? " (as " + theId + ")" : ""));
-        var api = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(theId);
+        var api = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(theId);
         var body = { message: (sha ? "Replace recording: " : "Add recording: ") + file.name, branch: "main", content: b64s };
         if (sha) body.sha = sha;
         return fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) })
@@ -1900,7 +1900,7 @@ var UPLOAD_SEQ = 0;
                 if (choice === "replace") {
                   /* replacing needs the sha of the file that is already there */
                   say("looking up the old file\u2026");
-                  var api2 = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/audio/" + encodeURIComponent(id);
+                  var api2 = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id);
                   return fetch(api2, { headers: ghHdr(tok), cache: "no-store" })
                     .then(function (r2) { return r2 && r2.ok ? r2.json() : null; })
                     .then(function (j) {
@@ -3187,7 +3187,7 @@ var UPLOAD_SEQ = 0;
       { id: "sd6", head: "\u092c\u0902\u0926\u093f\u0936", note: "the composition" }
     ];
   }
-  var SADHANA = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/sadhana.json";
+  var SADHANA = "https://api.github.com/repos/akshaybangalorekar/swar/contents/sadhana.json";
   function sadhanaList() {
     try {
       var raw = JSON.parse(localStorage.getItem("sk_sadhana") || "null");
@@ -3354,11 +3354,11 @@ var UPLOAD_SEQ = 0;
     if (ab) ab.onclick = sadhanaAdd;
   }
 
-  var KANTH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/kanth.json";
+  var KANTH = "https://api.github.com/repos/akshaybangalorekar/swar/contents/kanth.json";
   /* the recordings list itself - which files belong to which page, their order, their
      names. Kept in the repo so a file uploaded on one device reaches every device, and so
      the entry cannot be lost by clearing a browser. */
-  var MEDIA = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/media.json";
+  var MEDIA = "https://api.github.com/repos/akshaybangalorekar/swar/contents/media.json";
   function kanthList() {
     /* Stored as { at, list } so the push carries a timestamp, the same shape मंच uses.
        Reading it as a bare array made kanthList() return an object, and adding a song threw. */
@@ -4595,7 +4595,13 @@ var UPLOAD_SEQ = 0;
   }
   function grpOpen(l, g) {
     var f = state.grp[grpKey(l, g)];
-    return f === undefined ? !grpStartsClosed(g) : f !== false;
+    if (f !== undefined) return f !== false;
+    /* ONLY A BANDISH PAGE STARTS FOLDED. The group name is just "\u0938\u094d\u0925\u093e\u0908" wherever it
+       appears, so the name alone could not tell a bandish part from \u0932\u092f\u0915\u093e\u0930\u0940 - and folding
+       \u0932\u092f\u0915\u093e\u0930\u0940 hid twenty lines and every transport with them. */
+    var sect = String(state.raagSect || "");
+    var bandishPage = (sect === "bandish") || /^bandish:/i.test(sect);
+    return bandishPage ? !grpStartsClosed(g) : true;
   }
   function groupHeader(l, g) {
     var open = grpOpen(l, g);
@@ -5261,8 +5267,8 @@ var UPLOAD_SEQ = 0;
           }
         } catch (e) {}
       }
-      /* a video page gets no transport: Drive cannot be seeked from here */
-      if (!curIsVideo) head.appendChild(cardTransport(li));
+      /* NO TRANSPORT ON THE CARD. The recordings are per line, so the transport lives on the
+         line and nowhere else - one play for a whole card only ever started its first line. */
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
       /* every line carries its own play - see the note on rowTransport */
@@ -5662,26 +5668,9 @@ var UPLOAD_SEQ = 0;
         head.appendChild(x);
       }
 
-      /* ONE TRANSPORT FOR THE WHOLE CARD, as the owner asked */
+      /* NO TRANSPORT ON THE CARD - every line carries its own, because every line has its
+         own recording. A card play could only ever start the first one. */
       var firstLi = g.items.length ? g.items[0].li : null;
-      var tr = document.createElement("span");
-      tr.className = "al-tr";
-      function tbtn(txt, title, fn, cls) {
-        var b = document.createElement("button");
-        b.type = "button"; b.className = "al-b" + (cls ? " " + cls : "");
-        b.textContent = txt; b.title = title; b.onclick = fn;
-        tr.appendChild(b); return b;
-      }
-      tbtn("\u22125", "Back 5 seconds", function () { skipLine(-5); });
-      var pb = tbtn("\u25b6", "Play this alankar from the top", function () {
-        if (firstLi == null) return;
-        lastAlankarSet(g.src);
-        if (CARD_SEQ.on) { cardSeqStop(); try { transportToggle(firstLi); } catch (e) {} return; }
-        cardSeqPlay(g.items.map(function (x) { return x.li; }).filter(lineHasAudio));
-      }, "al-play");
-      tbtn("+5", "Forward 5 seconds", function () { skipLine(5); });
-      if (firstLi != null) state.lineBtns[firstLi] = pb;
-      head.appendChild(tr);
       card.appendChild(head);
 
       var body = document.createElement("div");
@@ -5736,7 +5725,7 @@ var UPLOAD_SEQ = 0;
      The sheet does not always read cleanly, and every device hears things
      differently, so any line can be corrected here. Edits live on the device
      and are merged (never replaced) with whatever another device wrote. */
-  var EDITS = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/edits.json";
+  var EDITS = "https://api.github.com/repos/akshaybangalorekar/swar/contents/edits.json";
 
   function editsFor(id) { if (!state.edits[id]) state.edits[id] = {}; return state.edits[id]; }
 
@@ -8210,7 +8199,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
 
   /* ---------- marks: local storage + GitHub sync ---------- */
-  var GH = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/marks.json";
+  var GH = "https://api.github.com/repos/akshaybangalorekar/swar/contents/marks.json";
   /* One version, not two. APP_VER was a separate build stamp that stopped being updated
      months ago, so Settings said "Build 2026-10-11a" while the footer said v5.9.3. Derived
      from APP_VERSION now, so the two can never disagree again. */
@@ -8411,7 +8400,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       ? ghGet(tok).then(function (cur) { if (!cur.ok) { badRead = true; return null; } return cur.data; })
       : Promise.all([
           fetchPublic("marks.json?t=" + Date.now()),
-          fetchPublic("https://raw.githubusercontent.com/akshaybangalorekar/riyaz/main/marks.json?t=" + Date.now())
+          fetchPublic("https://raw.githubusercontent.com/akshaybangalorekar/swar/main/marks.json?t=" + Date.now())
         ]).then(function (both) {
           var a = both[0], b = both[1];
           if (!a) return b;
@@ -8682,7 +8671,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     var tail = tok.slice(-4), head = tok.slice(0, 4);
     say("Testing the token ending " + tail + " (" + tok.length + " characters)\u2026");
-    fetch("https://api.github.com/repos/akshaybangalorekar/riyaz", {
+    fetch("https://api.github.com/repos/akshaybangalorekar/swar", {
       cache: "no-store", headers: ghHdr(tok)
     }).then(function (r) {
       var sc = r.headers.get("x-oauth-scopes");
@@ -8694,7 +8683,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       }
       if (r.status === 401) { say("GitHub rejected the token (401). It has been revoked, deleted, or has a typo. Make a new one.", true); return; }
       if (r.status === 403) { say("GitHub refused (403). Either the token lacks Contents: Read and write, or the API is rate-limited for a few minutes.", true); return; }
-      if (r.status === 404) { say("GitHub cannot see the repository with this token (404). The token was probably created without access to akshaybangalorekar/riyaz.", true); return; }
+      if (r.status === 404) { say("GitHub cannot see the repository with this token (404). The token was probably created without access to akshaybangalorekar/swar.", true); return; }
       say("GitHub answered " + r.status + ".", true);
     }).catch(function () {
       say("Could not reach GitHub at all. Check the internet connection on this device.", true);
@@ -9017,7 +9006,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      A clip also plays from zero, so a line never has to seek - which is the whole reason
      the offsets used to start at 0:00 on a host that does not serve byte ranges.
      ========================================================================== */
-  var GH_ROOT = "https://api.github.com/repos/akshaybangalorekar/riyaz/contents/";
+  var GH_ROOT = "https://api.github.com/repos/akshaybangalorekar/swar/contents/";
 
   function b64bytes(bytes) {
     var out = "", CH = 0x8000;
