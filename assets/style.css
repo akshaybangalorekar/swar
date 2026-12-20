@@ -2700,3 +2700,24 @@ body::before, body::after { background: none !important; }
 
 .repo-sum{ display:flex; align-items:center; gap:10px; flex-wrap:wrap }
 .repo-refresh{ margin-left:auto; padding:4px 10px; font-size:11.5px }
+
+/* ---------- A GRID INSIDE A CARD IS NOT A CARD ----------
+   A तान line is drawn as a matra grid, and the grid brings its own bordered box and its own row
+   of rewind / play / forward. Inside a line card that made a card within a card, and a second
+   transport that did not look like the one on मुक्त आलाप or आरोह. The card already has both. */
+.lc-card .bnd,
+.al-card .bnd{
+  border:0; background:transparent; border-radius:0;
+  padding:0; margin:0; overflow:visible;
+}
+/* the PART's own transport goes; a merged grid's per-ROW clock and stop stay, because those
+   are how each row of a तान gets timed */
+.lc-card .bnd .bnd-ctl:not(.row-ctl),
+.al-card .bnd .bnd-ctl:not(.row-ctl){ display:none }
+/* and the grid reads at the size of the rest of the notation, not a size smaller */
+.lc-card .bnd-swar .bnd-cell,
+.al-card .bnd-swar .bnd-cell{ font-size:19px }
+.lc-card .bnd-nums .bnd-cell,
+.al-card .bnd-nums .bnd-cell{ font-size:12.5px }
+.lc-card .bnd-head b,
+.al-card .bnd-head b{ font-size:17px }
