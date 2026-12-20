@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.84.0";   // every repo file can be deleted, through the path that already works
+  var APP_VERSION = "8.85.0";   // the delete asks for the .mp3 that is actually there
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1560,7 +1560,12 @@
   function deleteRepoFile(id, cb) {
     var tok = getToken();
     if (!tok) { mkMsg("No GitHub token, so the file was left in the repo."); if (cb) cb(false); return; }
-    var path = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id);
+    /* THE FILE IN THE REPO IS <name>.mp3; THE APP'S OWN ID FOR IT HAS NO EXTENSION.
+       Asking for contents/audio/<name> therefore always answered 404 - "that file is not in the
+       repo, so there was nothing to delete" - for every file, from the x on a recording as well
+       as from the repo list. The extension is put back here, once, for both callers. */
+    var fname = /\.mp3$/i.test(id) ? id : id + ".mp3";
+    var path = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(fname);
     var h = ghHdr(tok);
     fetch(path, { headers: h, cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1568,7 +1573,7 @@
         if (!j || !j.sha) { mkMsg("That file is not in the repo, so there was nothing to delete."); if (cb) cb(false); return; }
         return fetch(path, {
           method: "DELETE", headers: h,
-          body: JSON.stringify({ message: "Remove recording: " + id, branch: "main", sha: j.sha })
+          body: JSON.stringify({ message: "Remove recording: " + fname, branch: "main", sha: j.sha })
         }).then(function (r2) {
           var good = !!(r2 && r2.ok);
           /* say WHAT the repo answered: "refused" with no reason leaves nothing to act on */
