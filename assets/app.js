@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.75.0";   // the transport is on the card header; the kan is no longer clipped
+  var APP_VERSION = "8.76.0";   // air above the kan, so it stops reading as cut off
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

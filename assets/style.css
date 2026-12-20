@@ -2654,6 +2654,7 @@ body::before, body::after { background: none !important; }
 .al-card .sk-sw.kan-host{ padding-top:0; padding-left:19px; padding-right:19px }
 .lc-card .sk-sw .kan,
 .al-card .sk-sw .kan{ top:-19px; padding-bottom:0 }
-/* the hanging kan needs its 19px, and the row is where it comes from */
+/* THE HANGING KAN NEEDS AIR ABOVE IT, not just room. At 42px it cleared the header by four
+   pixels and read as though its top had been sliced off. */
 .lc-card.has-kan .sk-line,
-.al-card.has-kan .sk-line{ padding-top:42px }
+.al-card.has-kan .sk-line{ padding-top:58px }
