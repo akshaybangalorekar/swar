@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.89.0";   // deleting a file takes its recordings off the pages too
+  var APP_VERSION = "8.90.0";   // deleting on the page deletes the file, and the Settings card follows
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4423,12 +4423,22 @@ var UPLOAD_SEQ = 0;
           "\n\nThe timings on this page stay on their lines \u2014 they belong to the line, not to this file.",
           function () {
             hideMedia(l, xi, xm.name);
-            /* a file we uploaded can also be deleted from the repo - ask, never assume */
-            if (/\.mp3$/i.test(String(xm.id || ""))) {
+            /* A FILE WE UPLOADED CAN ALSO GO FROM THE REPO - ask, never assume.
+               This tested the id for ".mp3", and an id never carries the extension, so the
+               question was never asked and the file was never deleted from the page. Our own
+               files are marked by an aid that starts with "f_"; a link has a random aid. */
+            var ours = String(xm.aid || "").indexOf("f_") === 0;
+            if (ours) {
               setTimeout(function () {
-                askConfirm("Delete the mp3 from the repo as well?\n\n" + xm.id +
+                askConfirm("Delete the mp3 from the repo as well?\n\n" + (xm.name || xm.id) +
                   "\n\nIf you keep it, the file stays in audio/ with nothing pointing at it.",
-                  function () { deleteRepoFile(xm.id); }, "Delete the file");
+                  function () {
+                    deleteRepoFile(xm.id, function (ok) {
+                      /* the Settings card is the other half of the same list - keep it true */
+                      try { if (document.getElementById("repoFiles")) renderRepoFiles(); } catch (e) {}
+                      if (ok) { try { mkMsg("Deleted the mp3 from the repo too."); } catch (e2) {} }
+                    });
+                  }, "Delete the file");
               }, 500);
             }
           }, "Yes, remove it");
