@@ -2724,3 +2724,18 @@ body::before, body::after { background: none !important; }
 .al-card .bnd-nums .bnd-cell{ font-size:12.5px }
 .lc-card .bnd-head b,
 .al-card .bnd-head b{ font-size:17px }
+
+/* ---------- THE GRID, FLAT AND WITH ONE TRANSPORT ----------
+   Set from the code (bnd-flat), not from a selector that depends on which card wraps it - the
+   earlier rules were correct and still missed, because the तान card is not the element they
+   named. The grid loses its own box, its own row transport, and reads at the size of the rest. */
+.bnd.bnd-flat{
+  border:0; background:transparent; border-radius:0;
+  padding:0; margin:6px 0 0; overflow:visible;
+}
+.bnd-flat .bnd-head b{ font-size:18px }
+.bnd-flat .bnd-head span{ font-size:13px }
+.bnd-flat .bnd-nums .bnd-cell{ font-size:13px }
+.bnd-flat .bnd-swar .bnd-cell{ font-size:20px }
+.bnd-flat .bnd-lyr .bnd-cell{ font-size:17px }
+.bnd-flat .row-ctl.bnd-rowhide{ display:none }

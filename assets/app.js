@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.98.0";   // a grid keeps only its clock and stop; the card header carries the transport
+  var APP_VERSION = "8.99.0";   // the tana grid is flat, with one transport and larger type
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6620,7 +6620,7 @@ var UPLOAD_SEQ = 0;
     var rows = bandishRows(l, li);
     var tRow = tanaRowOf(l, li), tN = tanaParts(l).length;
     var wrap = document.createElement("div");
-    wrap.className = "bnd" + (tRow !== null
+    wrap.className = "bnd bnd-flat" + (tRow !== null
       ? " merged" + (tRow === 0 ? " first" : "") + (tRow === tN - 1 ? " last" : "")
       : "");
     var trow = tRow;                              // null unless this is a tana in a merged grid
@@ -6647,25 +6647,9 @@ var UPLOAD_SEQ = 0;
       /* THE CARD'S HEADER CARRIES THE TRANSPORT; THIS ROW CARRIES ONLY THE CLOCK AND THE STOP.
          Rewind, play and forward here were a second transport, styled differently from the one
          on मुक्त आलाप, and inside a line card they showed twice over. */
-      var bb = document.createElement("button");
-      bb.className = "ln-btn sk5 bnd-hide"; bb.type = "button"; bb.innerHTML = ico("rew");
-      if (!bTimed) bb.style.display = "none";
-      bb.title = "Back 5 seconds";
-      bb.onclick = function () { skipLine(-5); };
-      bctl.appendChild(bb);
-      var bf = document.createElement("button");
-      if (!bTimed) bf.style.display = "none";
-bf.className = "ln-btn sk5 bnd-hide"; bf.type = "button"; bf.innerHTML = ico("ffw");
-      bf.title = "Forward 5 seconds";
-      bf.onclick = function () { skipLine(5); };
-      bctl.appendChild(bf);
-      var bp = document.createElement("button");
-      if (!bTimed) bp.style.display = "none";
-bp.className = "ln-btn playb bnd-hide"; bp.type = "button"; bp.innerHTML = ico("play");
-      bp.title = "Play or pause this part";
-      bp.onclick = function () { transportToggle(li); };
-      state.lineBtns[li] = bp;
-      bctl.appendChild(bp);
+      /* ONLY THE CLOCK AND THE STOP LIVE ON THE GRID. Rewind, play and forward are in the card's
+         header, the same control मुक्त आलाप and लयकारी use; a second set here made the तान page
+         look like a different app. */
       /* The clock that sets an offset. It lives in the line's own control column, which a
          bandish no longer draws - so until now there was no way at all to set an offset on a
          bandish page, and none were ever saved. It belongs here, with the other four. */
@@ -6866,7 +6850,7 @@ bp.className = "ln-btn playb bnd-hide"; bp.type = "button"; bp.innerHTML = ico("
       var rctl = null;
       if (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
         rctl = document.createElement("div");
-        rctl.className = "ln-ctl bnd-ctl row-ctl";
+        rctl.className = "ln-ctl bnd-ctl row-ctl bnd-rowhide";
         var roff = rowSeg(li, ri);
         if (roff) {
           var rot = document.createElement("span");
