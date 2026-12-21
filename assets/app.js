@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.117.0";   // a line finds its cut copy even when the path was not recorded
+  var APP_VERSION = "8.118.0";   // every card has its transport, including on a video page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5404,15 +5404,11 @@ var UPLOAD_SEQ = 0;
       /* THE TRANSPORT IS ON THE CARD, in its header, the same on every page. A page whose
          recording is a Drive video cannot be seeked from here, so it carries a plain note
          instead of nothing - a card that silently loses its controls looks broken. */
-      if (!curIsVideo) {
-        try { head.appendChild(cardTransport(li, "lc-tr")); } catch (e) {}
-      } else {
-        var vnote = document.createElement("span");
-        vnote.className = "lc-vid";
-        vnote.textContent = "video \u2014 cannot be timed from here";
-        vnote.title = "This page plays a Drive video. Drive's player cannot be seeked from the app, so this page has no transport and no clock.";
-        head.appendChild(vnote);
-      }
+      /* EVERY CARD GETS ITS TRANSPORT, EVEN ON A PAGE WHOSE RECORDING IS A VIDEO. The reason for
+         withholding it was that Drive's player cannot be seeked - but a line plays its OWN cut
+         copy, which has nothing to do with Drive. Withholding the button left the बंदिश page with
+         cards that could not be played at all. */
+      try { head.appendChild(cardTransport(li, "lc-tr")); } catch (e) {}
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
       card.appendChild(row);
