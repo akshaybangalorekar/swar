@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.102.0";   // no rule above the grid heading
+  var APP_VERSION = "8.103.0";   // the grid control row is drawn only while editing
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6667,9 +6667,10 @@ var UPLOAD_SEQ = 0;
         bstp.onclick = function () { markEnd(li); };
         bctl.appendChild(bstp);
       }
-      /* an empty control row still drew its own rule across the card - only add it when it
-         actually holds something */
-      if (bctl.children.length) wrap.appendChild(bctl);
+      /* THE ROW IS FOR EDITING ONLY. In view mode its only content was the line's saved time -
+         so the FIRST card, the one with an offset, drew a rule across itself while the rest
+         stayed clean. There is nothing to press here in view mode, so nothing is drawn. */
+      if (state.canEdit && bctl.children.length) wrap.appendChild(bctl);
     }
 
     /* EVERY ROW CARRIES ITS OWN HEADING. It used to be drawn only for the first row of a merged
