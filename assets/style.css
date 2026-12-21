@@ -2710,10 +2710,13 @@ body::before, body::after { background: none !important; }
   border:0; background:transparent; border-radius:0;
   padding:0; margin:0; overflow:visible;
 }
-/* the PART's own transport goes; a merged grid's per-ROW clock and stop stay, because those
-   are how each row of a तान gets timed */
-.lc-card .bnd .bnd-ctl:not(.row-ctl),
-.al-card .bnd .bnd-ctl:not(.row-ctl){ display:none }
+/* the grid's own rewind / play / forward go - the card's header has them. The clock and the
+   stop stay, because those are how a part or a row gets timed. */
+.lc-card .bnd .bnd-hide,
+.al-card .bnd .bnd-hide{ display:none }
+/* a merged grid's per-ROW transport row goes too: the card is the unit, as on every other page */
+.lc-card .bnd .row-ctl,
+.al-card .bnd .row-ctl{ display:none }
 /* and the grid reads at the size of the rest of the notation, not a size smaller */
 .lc-card .bnd-swar .bnd-cell,
 .al-card .bnd-swar .bnd-cell{ font-size:19px }

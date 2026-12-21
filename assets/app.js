@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.97.0";   // a grid inside a card is not a card: no second box, no second transport, larger type
+  var APP_VERSION = "8.98.0";   // a grid keeps only its clock and stop; the card header carries the transport
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6644,21 +6644,24 @@ var UPLOAD_SEQ = 0;
         bctl.appendChild(ot);
       }
       var bTimed = pageHasOffsets(l) || state.canEdit;
+      /* THE CARD'S HEADER CARRIES THE TRANSPORT; THIS ROW CARRIES ONLY THE CLOCK AND THE STOP.
+         Rewind, play and forward here were a second transport, styled differently from the one
+         on मुक्त आलाप, and inside a line card they showed twice over. */
       var bb = document.createElement("button");
-      bb.className = "ln-btn sk5"; bb.type = "button"; bb.innerHTML = ico("rew");
+      bb.className = "ln-btn sk5 bnd-hide"; bb.type = "button"; bb.innerHTML = ico("rew");
       if (!bTimed) bb.style.display = "none";
       bb.title = "Back 5 seconds";
       bb.onclick = function () { skipLine(-5); };
       bctl.appendChild(bb);
       var bf = document.createElement("button");
       if (!bTimed) bf.style.display = "none";
-bf.className = "ln-btn sk5"; bf.type = "button"; bf.innerHTML = ico("ffw");
+bf.className = "ln-btn sk5 bnd-hide"; bf.type = "button"; bf.innerHTML = ico("ffw");
       bf.title = "Forward 5 seconds";
       bf.onclick = function () { skipLine(5); };
       bctl.appendChild(bf);
       var bp = document.createElement("button");
       if (!bTimed) bp.style.display = "none";
-bp.className = "ln-btn playb"; bp.type = "button"; bp.innerHTML = ico("play");
+bp.className = "ln-btn playb bnd-hide"; bp.type = "button"; bp.innerHTML = ico("play");
       bp.title = "Play or pause this part";
       bp.onclick = function () { transportToggle(li); };
       state.lineBtns[li] = bp;
