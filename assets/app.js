@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.118.0";   // every card has its transport, including on a video page
+  var APP_VERSION = "8.119.0";   // the bandish page gets its cards, and with them its transports
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5364,9 +5364,15 @@ var UPLOAD_SEQ = 0;
       if (secKey && lineSection(l, line.label) !== secKey) return;
       seq.push({ li: x.li, line: line });
     });
-    if (seq.length !== rows.length) return;         // shapes disagree: leave the page alone
+    /* THE PAGE WAS LEFT ALONE WHENEVER THE COUNTS DISAGREED, and on the बंदिश page they always
+       do: the stage draws a row per bandish part across two collapsible groups, while the section
+       list holds only the lines of the section being shown. The guard was meant to stop cards
+       landing on the wrong rows, but its effect was a बंदिश page with no cards at all - and so no
+       transport anywhere on it. Wrap the rows there are, and stop when either list runs out. */
+    if (!rows.length || !seq.length) return;
 
     rows.forEach(function (row, idx) {
+      if (idx >= seq.length) return;
       var it = seq[idx], line = it.line, li = it.li;
       var card = document.createElement("div");
       card.className = "lc-card";
