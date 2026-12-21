@@ -2752,3 +2752,9 @@ body::before, body::after { background: none !important; }
 .bnd-flat .bnd-ctl:empty{ display:none }
 .bnd-flat .bnd-row.hd:first-child{ border-top:0 }
 .lc-card .sk-line .bnd-flat + *, .al-card .sk-line .bnd-flat + *{ border-top:0 }
+
+/* THE LAST WORD ON THAT LINE. Whatever still puts a control row above a grid in view mode, a row
+   with no button in it has nothing to say and must not draw: this hides it whether or not the
+   code that builds it was the one running. */
+.bnd-flat .bnd-ctl:not(:has(.ln-btn)),
+.bnd-flat .row-ctl:not(:has(.ln-btn)){ display:none !important }

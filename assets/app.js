@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.103.0";   // the grid control row is drawn only while editing
+  var APP_VERSION = "8.104.0";   // a control row with no button in it is never drawn
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
