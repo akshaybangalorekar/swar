@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.123.0";   // a bandish part is never folded, so its grid is always drawn
+  var APP_VERSION = "8.124.0";   // the part and its taal: स्थाई – तीन ताल, Tana 1 – तीन ताल
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4737,6 +4737,18 @@ var UPLOAD_SEQ = 0;
     if (bandishPage) return true;
     return true;
   }
+  /* THE TAAL THE GRID IS IN, for a bar or a card that names a part. स्थाई alone does not say
+     whether the bandish is in तीन ताल or झपताल, and the grid below it does not say either. */
+  function barTaal(l, g) {
+    var out = "";
+    (l.lines || []).forEach(function (ln) {
+      if (out) return;
+      if (g && subGroup(ln.label) !== g) return;
+      if (ln.bandish && ln.bandish.taal) out = String(ln.bandish.taal);
+    });
+    return out;
+  }
+
   function groupHeader(l, g) {
     var open = grpOpen(l, g);
     var n = 0;
@@ -4746,7 +4758,7 @@ var UPLOAD_SEQ = 0;
     var b = document.createElement("button");
     b.type = "button"; b.className = "grp-h" + (open ? " open" : "");
     b.innerHTML = '<span class="grp-car">' + (open ? ico("chevD") : ico("chevR")) + "</span>" +
-      "<span>" + esc(g) + " " + esc(raagSectLabel(state.raagSect)) + "</span>" +
+      "<span>" + esc(g) + " \u2013 " + esc(barTaal(l, g) || raagSectLabel(state.raagSect)) + "</span>" +
       /* the count is hidden on a kanth song only, where the heading is just the part name */
       (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925" ? "" : '<span class="grp-n">' + n + "</span>");
     /* ON A BANDISH PAGE THIS BAR IS THE CARD'S HEADER - it says स्थाई or अंतरा and carries the
@@ -5414,6 +5426,11 @@ var UPLOAD_SEQ = 0;
         var _raw = String(line.label || "");
         if (/sthayi|\u0938\u094d\u0925\u093e\u0908/i.test(_raw)) name = "\u0938\u094d\u0925\u093e\u0908";
         else if (/antara|\u0905\u0902\u0924\u0930\u093e/i.test(_raw)) name = "\u0905\u0902\u0924\u0930\u093e";
+      }
+      /* A TANA CARD NAMES ITS TAAL TOO - "Tana 1 - तीन ताल". Fifteen tanas in one raag are not
+         all in the same taal, and the card is the only place that can say which. */
+      if (line.bandish && line.bandish.taal) {
+        name = name + " \u2013 " + String(line.bandish.taal);
       }
       if (!name || /^[0-9\u0966-\u096f.\u0964\s-]+$/.test(name)) name = raw || ("Line " + (idx + 1));
       t.textContent = name;
