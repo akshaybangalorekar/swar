@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.110.0";   // the merged label column no longer pushes the tana grid right
+  var APP_VERSION = "8.111.0";   // a new raag opens ready to write, like every other new page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1297,9 +1297,11 @@
         ln.bandish.rows = [{ swar: sw, lyric: ly, arc: [] }];
       }
     });
-    D.lessons.push(l);
+    /* THROUGH createPage, LIKE EVERY OTHER PAGE THAT GETS MADE. Adding the lesson here instead
+       meant a new raag opened in VIEW mode while a new ताल or अलंकार page opened ready to write -
+       the one door carries the edit state, and this went around it. */
     state.raagOpen[id] = true;
-    open(id);
+    createPage(l, "Added raag \u201c" + title + "\u201d. Its pages are ready to fill.");
     if (spec.photo) {
       shrinkPhoto(spec.photo, function (data) {
         if (!data) return;
@@ -1309,8 +1311,6 @@
         try { renderStage(l); } catch (e) {}
       });
     }
-    renderList();
-    try { mkMsg("Added raag \u201c" + title + "\u201d. Its pages are ready to fill."); } catch (e) {}
   }
 
   /* ==========================================================================
