@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.104.0";   // a control row with no button in it is never drawn
+  var APP_VERSION = "8.105.0";   // the grid draws no frame at all, set inline so nothing can put it back
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6620,6 +6620,9 @@ var UPLOAD_SEQ = 0;
     var rows = bandishRows(l, li);
     var tRow = tanaRowOf(l, li), tN = tanaParts(l).length;
     var wrap = document.createElement("div");
+    wrap.style.border = "0"; wrap.style.background = "transparent";
+    wrap.style.borderRadius = "0"; wrap.style.padding = "0"; wrap.style.margin = "0";
+    wrap.style.boxShadow = "none";
     wrap.className = "bnd bnd-flat" + (tRow !== null
       ? " merged" + (tRow === 0 ? " first" : "") + (tRow === tN - 1 ? " last" : "")
       : "");
@@ -6670,8 +6673,19 @@ var UPLOAD_SEQ = 0;
       /* THE ROW IS FOR EDITING ONLY. In view mode its only content was the line's saved time -
          so the FIRST card, the one with an offset, drew a rule across itself while the rest
          stayed clean. There is nothing to press here in view mode, so nothing is drawn. */
-      if (state.canEdit && bctl.children.length) wrap.appendChild(bctl);
+      if (state.canEdit && bctl.children.length) {
+        bctl.style.border = "0"; bctl.style.background = "transparent";
+        bctl.style.boxShadow = "none";
+        wrap.appendChild(bctl);
+      }
     }
+
+    /* nothing at the top of the grid draws a rule: the first two children are the heading and
+       the marks row, and any line above them belongs to no one */
+    try {
+      var _kids = wrap.children;
+      for (var _ci = 0; _ci < 2 && _ci < _kids.length; _ci++) _kids[_ci].style.borderTop = "0";
+    } catch (e0) {}
 
     /* EVERY ROW CARRIES ITS OWN HEADING. It used to be drawn only for the first row of a merged
        grid - right when fifteen rows shared one box, wrong now that each row is its own card:
