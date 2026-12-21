@@ -167,10 +167,9 @@
     "takes": [
      {
       "name": "Take 1",
-      "t": 0.62,
-      "at": 1797809179497,
-      "end": 10.031,
-      "clip": "audio/clips/rg_durga/0.mp3"
+      "t": 0,
+      "at": 1797851815983,
+      "end": 10.031
      }
     ],
     "cur": 0
@@ -184,5 +183,7 @@
  "alkomal": {},
  "alvideo": {},
  "rg_bhairavi": {},
- "tl_तीन ताल": {}
+ "tl_तीन ताल": {},
+ "kn_mx42a8a3": {},
+ "my_mxx6io5l": {}
 }
