@@ -40,8 +40,7 @@
       "name": "Komal",
       "t": 46.04,
       "at": 1797854661204,
-      "end": 70.06,
-      "clip": "audio/clips/rg_durga/3.mp3"
+      "end": 70.06
      }
     ],
     "cur": 0
@@ -52,8 +51,7 @@
       "name": "Komal",
       "t": 70.04,
       "at": 1797854663898,
-      "end": 102.74,
-      "clip": "audio/clips/rg_durga/4.mp3"
+      "end": 102.74
      }
     ],
     "cur": 0
@@ -64,8 +62,7 @@
       "name": "Komal",
       "t": 102.73,
       "at": 1797854667598,
-      "end": 136.281,
-      "clip": "audio/clips/rg_durga/5.mp3"
+      "end": 136.281
      }
     ],
     "cur": 0
@@ -76,8 +73,7 @@
       "name": "Komal",
       "t": 136.28,
       "at": 1797854670753,
-      "end": 159.948,
-      "clip": "audio/clips/rg_durga/6.mp3"
+      "end": 159.948
      }
     ],
     "cur": 0
@@ -88,8 +84,7 @@
       "name": "Komal",
       "t": 159.94,
       "at": 1797854674441,
-      "end": 190.851,
-      "clip": "audio/clips/rg_durga/7.mp3"
+      "end": 190.851
      }
     ],
     "cur": 0
@@ -100,8 +95,7 @@
       "name": "Komal",
       "t": 190.85,
       "at": 1797854679663,
-      "end": 244.036,
-      "clip": "audio/clips/rg_durga/8.mp3"
+      "end": 244.036
      }
     ],
     "cur": 0
@@ -112,8 +106,7 @@
       "name": "Komal",
       "t": 244.03,
       "at": 1797854683021,
-      "end": 250.697,
-      "clip": "audio/clips/rg_durga/9.mp3"
+      "end": 250.697
      }
     ],
     "cur": 0
@@ -157,8 +150,7 @@
       "name": "Komal",
       "t": 0,
       "at": 1797854687546,
-      "end": 44.722,
-      "clip": "audio/clips/rg_durga/13.mp3"
+      "end": 44.722
      }
     ],
     "cur": 0
@@ -169,8 +161,7 @@
       "name": "Komal",
       "t": 44.71,
       "at": 1797854692162,
-      "end": 132.153,
-      "clip": "audio/clips/rg_durga/14.mp3"
+      "end": 132.153
      }
     ],
     "cur": 0
@@ -181,8 +172,7 @@
       "name": "Komal",
       "t": 132.15,
       "at": 1797854696607,
-      "end": 183.171,
-      "clip": "audio/clips/rg_durga/15.mp3"
+      "end": 183.171
      }
     ],
     "cur": 0
@@ -194,6 +184,16 @@
       "t": 183.16,
       "at": 1797854699533,
       "end": 250.697
+     }
+    ],
+    "cur": 0
+   },
+   "17": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1797855067310
      }
     ],
     "cur": 0
