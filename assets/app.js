@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.122.0";   // a bandish is bandish:1 - the checks now match it
+  var APP_VERSION = "8.123.0";   // a bandish part is never folded, so its grid is always drawn
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4731,7 +4731,11 @@ var UPLOAD_SEQ = 0;
        \u0932\u092f\u0915\u093e\u0930\u0940 hid twenty lines and every transport with them. */
     var sect = String(state.raagSect || "");
     var bandishPage = (sect === "bandish") || /^bandish:/i.test(sect);
-    return bandishPage ? !grpStartsClosed(g) : true;
+    /* A BANDISH PART IS NEVER FOLDED NOW. The bar above it is its card header and no longer
+       toggles, so a part that started folded could never be opened - which is why the page went
+       blank: two bars, and nothing under them. */
+    if (bandishPage) return true;
+    return true;
   }
   function groupHeader(l, g) {
     var open = grpOpen(l, g);
