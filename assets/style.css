@@ -2785,3 +2785,14 @@ body::before, body::after { background: none !important; }
 .bnd-flat .bnd-lane{ width:100%; flex:1 1 auto }
 .bnd-flat .bnd-cell{ min-width:0 }
 .bnd-flat .bnd-head{ padding-left:2px }
+
+/* ---------- THE OFFSET SITS UNDER THE TRANSPORT ----------
+   In a card the time belongs with the buttons that play it, not at the far left of the row. The
+   header wraps, and the time takes a line of its own, right-aligned under the transport. */
+.lc-card .lc-head,
+.al-card .lc-head{ flex-wrap:wrap }
+.lc-card .lc-head .lc-off,
+.al-card .lc-head .lc-off{
+  flex:1 0 100%; text-align:right; margin:1px 0 0;
+  font-size:11.5px; color:var(--faint); font-variant-numeric:tabular-nums;
+}

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.111.0";   // a new raag opens ready to write, like every other new page
+  var APP_VERSION = "8.112.0";   // the line offset sits under its transport in the card header
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5395,6 +5395,12 @@ var UPLOAD_SEQ = 0;
          line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
       /* every swar carries the kan-host class, with or without a mark - so look for the mark */
       try { if (row.querySelector(".sk-sw .kan")) card.classList.add("has-kan"); } catch (e) {}
+      /* THE OFFSET MOVES UP UNDER THE TRANSPORT. It sat at the left of the row, far from the
+         buttons that play it; in the card it belongs with them, on its own line below. */
+      try {
+        var tmEl = row.querySelector(".ln-time");
+        if (tmEl) { tmEl.classList.add("lc-off"); head.appendChild(tmEl); }
+      } catch (e) {}
     });
   }
 
