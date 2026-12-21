@@ -2758,3 +2758,16 @@ body::before, body::after { background: none !important; }
    code that builds it was the one running. */
 .bnd-flat .bnd-ctl:not(:has(.ln-btn)),
 .bnd-flat .row-ctl:not(:has(.ln-btn)){ display:none !important }
+
+/* ---------- THE GRID USES THE WHOLE CARD ----------
+   The card's header already says Tana 1, so the row's own number is the same thing twice. The
+   side columns are kept - the grid still places its three cells exactly as before - but they are
+   given no width, so the matra lane runs edge to edge. Changing the COLUMN COUNT is what broke
+   the last attempt: three children in one column stacked instead of lining up. */
+.bnd-flat .bnd-row,
+.bnd-flat .bnd-lyrwrap{ grid-template-columns:0 minmax(0,1fr) 0 }
+.bnd-flat .bnd-lab,
+.bnd-flat .bnd-lab-gap{ visibility:hidden; padding:0; margin:0; border:0 }
+/* a size that fits sixteen matras across a card, a step above the old one */
+.bnd-flat .bnd-swar .bnd-cell{ font-size:22px; padding:2px 1px }
+.bnd-flat .bnd-nums .bnd-cell{ font-size:12px }

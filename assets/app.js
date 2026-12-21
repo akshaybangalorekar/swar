@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.106.0";   // the hard-coded warning about one line of one raag is gone
+  var APP_VERSION = "8.108.0";   // the grid keeps its three columns but gives the sides no width
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
