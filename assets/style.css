@@ -2758,3 +2758,18 @@ body::before, body::after { background: none !important; }
    code that builds it was the one running. */
 .bnd-flat .bnd-ctl:not(:has(.ln-btn)),
 .bnd-flat .row-ctl:not(:has(.ln-btn)){ display:none !important }
+
+/* ---------- THE GRID USES THE WHOLE CARD ----------
+   The card's header already says Tana 1, so the row's own number was the same thing twice, and
+   its 34px column on each side took width the matras needed. The grid now runs edge to edge and
+   sets its bols at the lane's own size - the size लयकारी and मुक्त आलाप are written in. */
+.bnd-flat .bnd-row,
+.bnd-flat .bnd-lyrwrap{ grid-template-columns:minmax(0,1fr) }
+.bnd-flat .bnd-lab,
+.bnd-flat .bnd-lab-gap{ display:none }
+.bnd-flat .bnd-cell{ font-family:inherit }
+.bnd-flat .bnd-swar .bnd-cell{ font-size:1em; line-height:1.3; padding:2px 1px }
+.bnd-flat .bnd-lyr .bnd-cell{ font-size:.86em }
+.bnd-flat .bnd-nums .bnd-cell{ font-size:.42em; padding-bottom:4px }
+.bnd-flat .bnd-head b{ font-size:.62em }
+.bnd-flat .bnd-head span{ font-size:.42em }
