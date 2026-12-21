@@ -2764,8 +2764,10 @@ body::before, body::after { background: none !important; }
    side columns are kept - the grid still places its three cells exactly as before - but they are
    given no width, so the matra lane runs edge to edge. Changing the COLUMN COUNT is what broke
    the last attempt: three children in one column stacked instead of lining up. */
-.bnd-flat .bnd-row,
-.bnd-flat .bnd-lyrwrap{ grid-template-columns:0 minmax(0,1fr) 0 }
+/* .bnd.merged .bnd-row keeps a 126px label column for a merged grid, and it outranks a two-class
+   selector - which is the gap that stayed on the left. Three classes, and later in the file. */
+.bnd.bnd-flat .bnd-row,
+.bnd.bnd-flat .bnd-lyrwrap{ grid-template-columns:0 minmax(0,1fr) 0 }
 .bnd-flat .bnd-lab,
 .bnd-flat .bnd-lab-gap{ visibility:hidden; padding:0; margin:0; border:0 }
 /* a size that fits sixteen matras across a card, a step above the old one */
