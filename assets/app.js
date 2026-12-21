@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.105.0";   // the grid draws no frame at all, set inline so nothing can put it back
+  var APP_VERSION = "8.106.0";   // the hard-coded warning about one line of one raag is gone
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -513,24 +513,6 @@
       try { if (typeof marksSchedulePush === "function") marksSchedulePush(); } catch (e) {}
     }
     return moved;
-  }
-  /* A quiet check that the rule is doing its job. If मुक्त आलाप 11 is ever found pointing at
-     the wrong recording, it says so plainly rather than playing the wrong file in silence. */
-  function guardCheck() {
-    try {
-      if (typeof trackForLine !== "function") { mkMsg("Warning: the line-to-recording rule is missing."); return; }
-      var l = lesson("rg_durga"); if (!l) return;
-      var li = -1;
-      (l.lines || []).forEach(function (x, i) { if (/Mukt Aalap\s*11/i.test(x.label || "")) li = i; });
-      if (li < 0) return;
-      var p = trackForLine(l, li), want = null;
-      Object.keys(l.media).forEach(function (t) {
-        var r = mnRange((l.media[+t] || {}).name);
-        if (r && 11 >= r.lo && 11 <= r.hi) want = +t;
-      });
-      if (want == null) return;
-      if (!p || p.t !== want) mkMsg("Warning: मुक्त आलाप 11 is pointing at the wrong recording.");
-    } catch (e) {}
   }
   /* ---------- मंच: the performance record ----------
      Each entry is one past performance: { id (the YouTube video), name, by, date, place, at }.
@@ -5416,6 +5398,24 @@ var UPLOAD_SEQ = 0;
     });
   }
 
+  /* ---------- A THIN EMPTY THING INSIDE A CARD IS A STRAY RULE ----------
+     Three stylesheet attempts failed to find what draws a line between a card's header and its
+     notation, so it is removed by measurement instead: anything directly inside a card's line
+     that is a few pixels tall, has no children and no text is not content - it is a rule that
+     nobody asked for. */
+  function stripStrayRules(root) {
+    if (!root || !root.querySelectorAll) return;
+    var els = root.querySelectorAll(".lc-card .sk-line > *, .al-card .sk-line > *");
+    Array.prototype.forEach.call(els, function (el) {
+      try {
+        var r = el.getBoundingClientRect();
+        if (r.height > 0 && r.height <= 6 && !el.children.length && !(el.textContent || "").trim()) {
+          el.style.display = "none";
+        }
+      } catch (e) {}
+    });
+  }
+
   function renderNotation(l) {
     var box = $("#notation");
     if (!box) return;
@@ -9714,7 +9714,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   })();
 
   try { editWatchStart(); } catch (e) {}
-  try { guardCheck(); } catch (e) {}
   /* On a phone the rail is a drawer over the page, so it starts CLOSED - otherwise it would
      cover the notation on the very first load. On a tablet or laptop it starts open, as before.
      Only a first impression: the pull tab opens it, and the choice is not overridden later. */
