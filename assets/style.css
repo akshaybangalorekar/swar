@@ -2797,3 +2797,10 @@ body::before, body::after { background: none !important; }
 /* the bar takes the transport on its right, like any other card header */
 .grp-h.grp-bar{ display:flex; align-items:center; gap:9px }
 .grp-h.grp-bar .lc-tr{ margin-left:auto }
+
+/* the card's position, in the circle at the left of its header */
+.lc-num{
+  flex:0 0 auto; width:20px; height:20px; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--maroon); color:#fff; font-size:11px; font-weight:800; line-height:1;
+}

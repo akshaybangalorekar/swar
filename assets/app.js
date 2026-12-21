@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.125.0";   // one number, and the taal named once - in the card header
+  var APP_VERSION = "8.126.0";   // the number lives in the circle; the title names the part and the taal
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5410,8 +5410,12 @@ var UPLOAD_SEQ = 0;
          is the box-inside-a-box he circled: the same part named twice, with the transport on the
          second one. The transport goes on the bar instead. */
       if (bandishPage) head.classList.add("lc-head-bare");
-      /* NO NUMBER IN A CIRCLE. The card's title already says which line it is - "Tana 1",
-         "स्थाई" - so a badge repeating the position was a second number saying the same thing. */
+      /* THE POSITION IS THE CIRCLED NUMBER, and nowhere else: the title carries the name and the
+         taal, not the count. */
+      var n = document.createElement("span");
+      n.className = "lc-num";
+      n.textContent = String(idx + 1);
+      head.appendChild(n);
       var t = document.createElement("span");
       t.className = "lc-title";
       /* THE CARD NEEDS A NAME, NOT A NUMBER. displayLabel shortens "Mukt Aalap 3" to "3." for
@@ -5427,6 +5431,8 @@ var UPLOAD_SEQ = 0;
       }
       /* A TANA CARD NAMES ITS TAAL TOO - "Tana 1 - तीन ताल". Fifteen tanas in one raag are not
          all in the same taal, and the card is the only place that can say which. */
+      /* the number belongs to the circle, so it is taken out of the title */
+      name = String(name).replace(/[\s.\u0964]*[0-9\u0966-\u096f]+[\s.]*$/, "").trim() || name;
       if (line.bandish && line.bandish.taal) {
         name = name + " \u2013 " + String(line.bandish.taal) +
                (line.bandish.matras ? " " + line.bandish.matras + " \u092e\u093e\u0924\u094d\u0930\u093e" : "");
