@@ -2731,8 +2731,15 @@ body::before, body::after { background: none !important; }
    named. The grid loses its own box, its own row transport, and reads at the size of the rest. */
 .bnd.bnd-flat{
   border:0; background:transparent; border-radius:0;
-  padding:0; margin:6px 0 0; overflow:visible;
+  padding:0; margin:0; overflow:visible;
+  /* THE EMPTY SPACE ABOVE THE GRID WAS A LINE BOX. The grid sits inside the notation lane,
+     whose line-height is 3.15 for a single row of swars; a block that tall left a blank line's
+     worth of air above it. The grid brings its own spacing, so the lane's does not apply. */
+  line-height:1.35; vertical-align:top;
 }
+/* and the card row itself needs no swar-sized padding for a grid */
+.lc-card .sk-line:has(.bnd-flat),
+.al-card .sk-line:has(.bnd-flat){ padding-top:10px; padding-bottom:12px }
 .bnd-flat .bnd-head b{ font-size:18px }
 .bnd-flat .bnd-head span{ font-size:13px }
 .bnd-flat .bnd-nums .bnd-cell{ font-size:13px }
