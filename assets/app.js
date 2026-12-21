@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.119.0";   // the bandish page gets its cards, and with them its transports
+  var APP_VERSION = "8.120.0";   // bandish: two plain cards, स्थाई and अंतरा
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5391,6 +5391,12 @@ var UPLOAD_SEQ = 0;
       var raw = String(line.label || "");
       var short = displayLabel(raw);
       var name = CARD_LABEL[short] || short;
+      /* on a bandish page the card is the part: स्थाई or अंतरा, nothing more */
+      if (state.raagSect === "bandish") {
+        var _raw = String(line.label || "");
+        if (/sthayi|\u0938\u094d\u0925\u093e\u0908/i.test(_raw)) name = "\u0938\u094d\u0925\u093e\u0908";
+        else if (/antara|\u0905\u0902\u0924\u0930\u093e/i.test(_raw)) name = "\u0905\u0902\u0924\u0930\u093e";
+      }
       if (!name || /^[0-9\u0966-\u096f.\u0964\s-]+$/.test(name)) name = raw || ("Line " + (idx + 1));
       t.textContent = name;
       head.appendChild(t);
@@ -5482,7 +5488,12 @@ var UPLOAD_SEQ = 0;
       if (line.onlyVideo && !curIsVideo) return;
       if (secKey && lineSection(l, line.label) !== secKey) return;
       var grp = useGroups ? subGroup(line.label) : "";
-      if (useGroups && grp && grp !== lastG) { box.appendChild(groupHeader(l, grp)); lastG = grp; }
+      /* NO COLLAPSIBLE HEADING ON A BANDISH PAGE. Each part is its own card with its own
+         transport, so a folding heading above it was a box around a box and a second way to hide
+         the same thing. */
+      if (useGroups && grp && grp !== lastG && state.raagSect !== "bandish") {
+        box.appendChild(groupHeader(l, grp)); lastG = grp;
+      }
       if (useGroups && grp && !grpOpen(l, grp)) return;   // this heading is folded away
       var row = document.createElement("div");
       row.className = "sk-line";
