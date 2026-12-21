@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.115.0";   // fresh start: the repository is clean and so is this browser
+  var APP_VERSION = "8.116.0";   // one time per card, in the header
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5676,8 +5676,16 @@ var UPLOAD_SEQ = 0;
     try {
       Array.prototype.forEach.call(box.querySelectorAll(".lc-card, .al-card"), function (card) {
         var head = card.querySelector(".lc-head, .al-head");
-        var tm = card.querySelector(".sk-line .ln-time");
-        if (head && tm && tm.parentElement !== head) { tm.classList.add("lc-off"); head.appendChild(tm); }
+        if (!head) return;
+        var all = card.querySelectorAll(".ln-time");
+        /* ONE TIME PER CARD. The move could leave a second behind - the same "0:00" shown twice,
+           once under the transport and once beside the notation. The first is kept, the rest go. */
+        var kept = null;
+        Array.prototype.forEach.call(all, function (el) {
+          if (!kept) { kept = el; return; }
+          if (el.parentElement) el.parentElement.removeChild(el);
+        });
+        if (kept && kept.parentElement !== head) { kept.classList.add("lc-off"); head.appendChild(kept); }
       });
     } catch (e2) {}
     /* + ADD, AT THE END OF THE PAGE - a card that joins THIS page, not a new group */
