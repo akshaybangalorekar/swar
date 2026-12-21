@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.120.0";   // bandish: two plain cards, स्थाई and अंतरा
+  var APP_VERSION = "8.121.0";   // bandish: the bar is the card header, with the transport on it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4745,7 +4745,14 @@ var UPLOAD_SEQ = 0;
       "<span>" + esc(g) + " " + esc(raagSectLabel(state.raagSect)) + "</span>" +
       /* the count is hidden on a kanth song only, where the heading is just the part name */
       (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925" ? "" : '<span class="grp-n">' + n + "</span>");
-    b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
+    /* ON A BANDISH PAGE THIS BAR IS THE CARD'S HEADER - it says स्थाई or अंतरा and carries the
+       transport - so it does not fold. Folding it would hide the only way to play the part. */
+    if (state.raagSect !== "bandish") {
+      b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
+    } else {
+      b.classList.add("grp-bar");
+      var car = b.querySelector(".grp-car"); if (car) car.style.display = "none";
+    }
     /* No "Edit" button on the heading. Every line under it already has its own pencil, so a
        second one here was a third way to start editing - the Settings switch, this, and the
        line's own pen. The grid pages keep theirs (bandishView), because a grid has no per-line
@@ -5378,8 +5385,13 @@ var UPLOAD_SEQ = 0;
       card.className = "lc-card";
       if (curIsVideo) card.classList.add("lc-novideo");
 
+      var bandishPage = (state.raagSect === "bandish");
       var head = document.createElement("div");
       head.className = "lc-head";
+      /* THE BAR ABOVE IS THE HEADER ON A BANDISH PAGE. A card with its own header under that bar
+         is the box-inside-a-box he circled: the same part named twice, with the transport on the
+         second one. The transport goes on the bar instead. */
+      if (bandishPage) head.classList.add("lc-head-bare");
       var n = document.createElement("span");
       n.className = "lc-num";
       n.textContent = String(idx + 1);
@@ -5420,7 +5432,17 @@ var UPLOAD_SEQ = 0;
          withholding it was that Drive's player cannot be seeked - but a line plays its OWN cut
          copy, which has nothing to do with Drive. Withholding the button left the बंदिश page with
          cards that could not be played at all. */
-      try { head.appendChild(cardTransport(li, "lc-tr")); } catch (e) {}
+      try {
+        var tr = cardTransport(li, "lc-tr");
+        if (bandishPage) {
+          var bar = card.previousElementSibling;
+          if (bar && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
+            bar.appendChild(tr);
+          } else { head.appendChild(tr); }
+        } else {
+          head.appendChild(tr);
+        }
+      } catch (e) {}
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
       card.appendChild(row);
@@ -5488,12 +5510,7 @@ var UPLOAD_SEQ = 0;
       if (line.onlyVideo && !curIsVideo) return;
       if (secKey && lineSection(l, line.label) !== secKey) return;
       var grp = useGroups ? subGroup(line.label) : "";
-      /* NO COLLAPSIBLE HEADING ON A BANDISH PAGE. Each part is its own card with its own
-         transport, so a folding heading above it was a box around a box and a second way to hide
-         the same thing. */
-      if (useGroups && grp && grp !== lastG && state.raagSect !== "bandish") {
-        box.appendChild(groupHeader(l, grp)); lastG = grp;
-      }
+      if (useGroups && grp && grp !== lastG) { box.appendChild(groupHeader(l, grp)); lastG = grp; }
       if (useGroups && grp && !grpOpen(l, grp)) return;   // this heading is folded away
       var row = document.createElement("div");
       row.className = "sk-line";

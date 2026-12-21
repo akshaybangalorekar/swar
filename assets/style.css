@@ -2794,3 +2794,11 @@ body::before, body::after { background: none !important; }
   flex:1 0 100%; text-align:right; margin:1px 0 0;
   font-size:11.5px; color:var(--faint); font-variant-numeric:tabular-nums;
 }
+
+/* ---------- A BARE CARD HEADER ----------
+   On a बंदिश page the bar above the card says स्थाई or अंतरा and carries the transport, so the
+   card's own header has nothing left to say and is not drawn. */
+.lc-card .lc-head.lc-head-bare{ display:none }
+/* the bar takes the transport on its right, like any other card header */
+.grp-h.grp-bar{ display:flex; align-items:center; gap:9px }
+.grp-h.grp-bar .lc-tr{ margin-left:auto }
