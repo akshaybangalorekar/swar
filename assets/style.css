@@ -2771,3 +2771,15 @@ body::before, body::after { background: none !important; }
 /* a size that fits sixteen matras across a card, a step above the old one */
 .bnd-flat .bnd-swar .bnd-cell{ font-size:22px; padding:2px 1px }
 .bnd-flat .bnd-nums .bnd-cell{ font-size:12px }
+
+/* ---------- THE GRID SITS ON THE CARD'S LEFT WALL AND SPANS IT ----------
+   The card body carried 12px of side padding and the notation lane a couple more, which read as
+   a wide empty margin once the number column was gone. A grid row drops that padding, and the
+   lane is told to fill the width so its cells spread across the whole card. */
+.lc-card .sk-line:has(.bnd-flat),
+.al-card .sk-line:has(.bnd-flat){ padding-left:0; padding-right:0 }
+.lc-card .sk-run:has(.bnd-flat),
+.al-card .sk-run:has(.bnd-flat){ padding-left:0; padding-right:0 }
+.bnd-flat .bnd-lane{ width:100%; flex:1 1 auto }
+.bnd-flat .bnd-cell{ min-width:0 }
+.bnd-flat .bnd-head{ padding-left:2px }

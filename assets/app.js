@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.108.0";   // the grid keeps its three columns but gives the sides no width
+  var APP_VERSION = "8.109.0";   // the tana grid sits on the card wall and spans it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
