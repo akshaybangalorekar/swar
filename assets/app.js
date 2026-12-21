@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.113.0";   // the offset is moved into the card header on every draw
+  var APP_VERSION = "8.114.0";   // a cut copy is dropped when the recording behind it changes
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1613,6 +1613,29 @@
     return (base ? base + " \u2014 " : "") + (kind === "video" ? "video " : "recording ") + n;
   }
 
+  /* ---------- A COPY BELONGS TO THE RECORDING IT WAS CUT FROM ----------
+     A line's cut copy lives at audio/clips/<lesson>/<line>.<take>.mp3. Nothing recorded which
+     recording it came from, so after a file was deleted and uploaded again the old copy was
+     still there and still played - the card's play button gave you audio from a file that no
+     longer exists, which is exactly "it plays something different, not from the file and not
+     from the offset". Whenever a recording is added, replaced or removed, the copies for that
+     page are dropped so the next play works from the recording that is actually there. */
+  function invalidateClips(lessonId) {
+    if (!lessonId) return;
+    try {
+      var store = localStoreFor(LINE_KEY, lessonId) || {};
+      var touched = 0;
+      Object.keys(store).forEach(function (k) {
+        var e = store[k], ts = takesOf(e);
+        if (!ts) return;
+        ts.forEach(function (tk) { if (tk && tk.clip) { delete tk.clip; touched++; } });
+      });
+      if (touched) { saveAllLocal(); }
+      state.clipState = {};
+      state.clipLine = null;
+    } catch (e) {}
+  }
+
   function addMediaTo(l, kind, url, name, quiet) {
     url = (url || "").trim(); if (!url) return false;
     /* A bare name means a file in the app's own audio folder, which is the only place audio
@@ -1696,6 +1719,8 @@
     } else {
       e.added.push(entry);
     }
+    /* a new or replaced recording makes every copy on this page stale */
+    try { invalidateClips(l.id); } catch (e0) {}
     mediaEditSaveAndPush();
     applyMediaEdits(l);
     /* A page that had no recording had nothing selected, so the one just added played
