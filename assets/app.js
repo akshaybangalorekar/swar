@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.116.0";   // one time per card, in the header
+  var APP_VERSION = "8.117.0";   // a line finds its cut copy even when the path was not recorded
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7631,7 +7631,17 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
             if (tkL2 && tkL2.length && tkL2[+eL.cur || 0].t > takeL.t + 0.05) { endL = tkL2[+eL.cur || 0].t; break; }
           }
         }
-        return { t: takeL.t, end: endL, clip: takeL.clip || "", track: LINE_KEY, of: ownL.of || "" };
+        /* THE COPY'S PATH IS PREDICTABLE, SO IT IS DERIVED WHEN IT IS MISSING. A cut writes
+           audio/clips/<lesson>/<line>.mp3 and then records that path on the take; if the record
+           of it was lost - which is what left a saved offset with no clip beside it - the line
+           still knows where its copy must be, and plays it instead of falling back to the
+           whole recording. */
+        var clipL = takeL.clip || "";
+        if (!clipL && typeof takeL.end === "number") {
+          clipL = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" +
+                  String(li).replace(/\./g, "_") + ".mp3";
+        }
+        return { t: takeL.t, end: endL, clip: clipL, track: LINE_KEY, of: ownL.of || "" };
       }
     }
     /* anything saved the old way - a time filed under a recording - is still read */
