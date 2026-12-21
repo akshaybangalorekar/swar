@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.114.0";   // a cut copy is dropped when the recording behind it changes
+  var APP_VERSION = "8.115.0";   // fresh start: the repository is clean and so is this browser
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7408,7 +7408,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      minute - the app would appear to reset and then quietly restore everything. This drops
      this device's copy once, when the schema it last ran is older than the code now running.
      Notation edits, the kanth/sadhana/manch lists and the settings are NOT touched. */
-  var SCHEMA = 2;
+  /* BUMPED TO 3 FOR THE FRESH START. The repository's offsets, recordings and performances were
+     cleared; without this, this browser would load its own copy of them and push them straight
+     back. A new schema number clears the offsets and the recording edits kept in this browser,
+     and leaves the notation, the song list and the practice notes alone. */
+  var SCHEMA = 3;
   function applySchema() {
     var was = 0;
     try { was = +(localStorage.getItem("sk_schema") || 0); } catch (e) {}
