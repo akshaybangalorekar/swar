@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.124.0";   // the part and its taal: स्थाई – तीन ताल, Tana 1 – तीन ताल
+  var APP_VERSION = "8.125.0";   // one number, and the taal named once - in the card header
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5410,10 +5410,8 @@ var UPLOAD_SEQ = 0;
          is the box-inside-a-box he circled: the same part named twice, with the transport on the
          second one. The transport goes on the bar instead. */
       if (bandishPage) head.classList.add("lc-head-bare");
-      var n = document.createElement("span");
-      n.className = "lc-num";
-      n.textContent = String(idx + 1);
-      head.appendChild(n);
+      /* NO NUMBER IN A CIRCLE. The card's title already says which line it is - "Tana 1",
+         "स्थाई" - so a badge repeating the position was a second number saying the same thing. */
       var t = document.createElement("span");
       t.className = "lc-title";
       /* THE CARD NEEDS A NAME, NOT A NUMBER. displayLabel shortens "Mukt Aalap 3" to "3." for
@@ -5430,7 +5428,8 @@ var UPLOAD_SEQ = 0;
       /* A TANA CARD NAMES ITS TAAL TOO - "Tana 1 - तीन ताल". Fifteen tanas in one raag are not
          all in the same taal, and the card is the only place that can say which. */
       if (line.bandish && line.bandish.taal) {
-        name = name + " \u2013 " + String(line.bandish.taal);
+        name = name + " \u2013 " + String(line.bandish.taal) +
+               (line.bandish.matras ? " " + line.bandish.matras + " \u092e\u093e\u0924\u094d\u0930\u093e" : "");
       }
       if (!name || /^[0-9\u0966-\u096f.\u0964\s-]+$/.test(name)) name = raw || ("Line " + (idx + 1));
       t.textContent = name;
@@ -6796,7 +6795,9 @@ var UPLOAD_SEQ = 0;
     /* EVERY ROW CARRIES ITS OWN HEADING. It used to be drawn only for the first row of a merged
        grid - right when fifteen rows shared one box, wrong now that each row is its own card:
        Tana 2, Tana 3 and the rest were left with bols and no grid under them. */
-    wrap.appendChild(head);
+    /* THE GRID DOES NOT REPEAT ITS TAAL. It used to print "तीन ताल 16 मात्रा" at the top of the
+       grid, and the card's header now says the same thing - so on every page that draws cards
+       this line was the same information twice, one under the other. */
 
     function lane(cls) {
       var el = document.createElement("div"); el.className = "bnd-lane " + cls;
