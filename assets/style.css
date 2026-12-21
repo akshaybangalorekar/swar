@@ -2746,3 +2746,9 @@ body::before, body::after { background: none !important; }
 .bnd-flat .bnd-swar .bnd-cell{ font-size:20px }
 .bnd-flat .bnd-lyr .bnd-cell{ font-size:17px }
 .bnd-flat .row-ctl.bnd-rowhide{ display:none }
+
+/* nothing draws a rule above the grid's own heading */
+.bnd-flat .bnd-head{ border-top:0; margin-top:0; padding-top:0 }
+.bnd-flat .bnd-ctl:empty{ display:none }
+.bnd-flat .bnd-row.hd:first-child{ border-top:0 }
+.lc-card .sk-line .bnd-flat + *, .al-card .sk-line .bnd-flat + *{ border-top:0 }
