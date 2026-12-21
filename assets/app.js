@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.121.0";   // bandish: the bar is the card header, with the transport on it
+  var APP_VERSION = "8.122.0";   // a bandish is bandish:1 - the checks now match it
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4747,7 +4747,7 @@ var UPLOAD_SEQ = 0;
       (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925" ? "" : '<span class="grp-n">' + n + "</span>");
     /* ON A BANDISH PAGE THIS BAR IS THE CARD'S HEADER - it says स्थाई or अंतरा and carries the
        transport - so it does not fold. Folding it would hide the only way to play the part. */
-    if (state.raagSect !== "bandish") {
+    if (!/^bandish(:|$)/.test(String(state.raagSect || ""))) {
       b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
     } else {
       b.classList.add("grp-bar");
@@ -5385,7 +5385,9 @@ var UPLOAD_SEQ = 0;
       card.className = "lc-card";
       if (curIsVideo) card.classList.add("lc-novideo");
 
-      var bandishPage = (state.raagSect === "bandish");
+      /* A SPECIFIC BANDISH IS "bandish:1", NOT "bandish". Every check written as an exact
+         match missed it, which is why the card kept its own header under the bar. */
+      var bandishPage = /^bandish(:|$)/.test(String(state.raagSect || ""));
       var head = document.createElement("div");
       head.className = "lc-head";
       /* THE BAR ABOVE IS THE HEADER ON A BANDISH PAGE. A card with its own header under that bar
@@ -5404,7 +5406,7 @@ var UPLOAD_SEQ = 0;
       var short = displayLabel(raw);
       var name = CARD_LABEL[short] || short;
       /* on a bandish page the card is the part: स्थाई or अंतरा, nothing more */
-      if (state.raagSect === "bandish") {
+      if (/^bandish(:|$)/.test(String(state.raagSect || ""))) {
         var _raw = String(line.label || "");
         if (/sthayi|\u0938\u094d\u0925\u093e\u0908/i.test(_raw)) name = "\u0938\u094d\u0925\u093e\u0908";
         else if (/antara|\u0905\u0902\u0924\u0930\u093e/i.test(_raw)) name = "\u0905\u0902\u0924\u0930\u093e";
@@ -5432,20 +5434,24 @@ var UPLOAD_SEQ = 0;
          withholding it was that Drive's player cannot be seeked - but a line plays its OWN cut
          copy, which has nothing to do with Drive. Withholding the button left the बंदिश page with
          cards that could not be played at all. */
-      try {
-        var tr = cardTransport(li, "lc-tr");
-        if (bandishPage) {
-          var bar = card.previousElementSibling;
-          if (bar && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
-            bar.appendChild(tr);
-          } else { head.appendChild(tr); }
-        } else {
-          head.appendChild(tr);
-        }
-      } catch (e) {}
+      /* the transport is attached AFTER the card is in the page - see below */
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
       card.appendChild(row);
+      /* NOW THE CARD HAS A NEIGHBOUR. On a बंदिश page the bar above it is the header, so the
+         transport goes there; anywhere else it goes in the card's own header. Doing this before
+         the card was inserted left previousElementSibling null and the transport in a header that
+         is hidden - a card with no buttons. */
+      try {
+        var tr = cardTransport(li, "lc-tr");
+        var bar = bandishPage ? card.previousElementSibling : null;
+        if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
+          bar.appendChild(tr);
+        } else {
+          head.appendChild(tr);
+          if (bandishPage) head.classList.remove("lc-head-bare");
+        }
+      } catch (e) {}
       /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
          line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
       /* every swar carries the kan-host class, with or without a mark - so look for the mark */
