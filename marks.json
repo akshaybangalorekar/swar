@@ -7,8 +7,7 @@
       "name": "Take 1",
       "t": 0,
       "at": 1797853701703,
-      "end": 9.888,
-      "clip": "audio/clips/rg_durga/0.mp3"
+      "end": 9.888
      }
     ],
     "cur": 0
@@ -19,8 +18,7 @@
       "name": "Take 1",
       "t": 9.88,
       "at": 1797853704897,
-      "end": 18.72,
-      "clip": "audio/clips/rg_durga/1.mp3"
+      "end": 18.72
      }
     ],
     "cur": 0
@@ -31,8 +29,17 @@
       "name": "Take 1",
       "t": 18.71,
       "at": 1797853707752,
-      "end": 45.312,
-      "clip": "audio/clips/rg_durga/2.mp3"
+      "end": 45.312
+     }
+    ],
+    "cur": 0
+   },
+   "3": {
+    "takes": [
+     {
+      "name": "Komal",
+      "t": 46.04,
+      "at": 1797853836565
      }
     ],
     "cur": 0
