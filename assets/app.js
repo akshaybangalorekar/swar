@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.99.0";   // the tana grid is flat, with one transport and larger type
+  var APP_VERSION = "8.100.0";   // every tana card carries its own grid
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6670,8 +6670,10 @@ var UPLOAD_SEQ = 0;
       wrap.appendChild(bctl);
     }
 
-    if (tFirst) wrap.appendChild(head);
-          // a merged grid has one heading, at the top
+    /* EVERY ROW CARRIES ITS OWN HEADING. It used to be drawn only for the first row of a merged
+       grid - right when fifteen rows shared one box, wrong now that each row is its own card:
+       Tana 2, Tana 3 and the rest were left with bols and no grid under them. */
+    wrap.appendChild(head);
 
     function lane(cls) {
       var el = document.createElement("div"); el.className = "bnd-lane " + cls;
@@ -6737,7 +6739,7 @@ var UPLOAD_SEQ = 0;
     }
     /* the taal marks sit above the numbers: × sam, ० khali, the taali numbers for the rest */
     var tmarks = taalMarksFor(b.taal);
-    if (tmarks && tFirst) {
+    if (tmarks) {
       var mkLane = lane("bnd-marks");
       /* where each vibhag begins — the first is matra 1, then every vb[i] later */
       var starts = [], acc = 0;
@@ -6764,7 +6766,8 @@ var UPLOAD_SEQ = 0;
       el.className = "bnd-lab bnd-lab-gap";
       return el;
     }
-    if (tFirst) {
+    /* the matra numbers belong to the grid, and every card now carries a grid of its own */
+    {
       var nums = lane("bnd-nums");
       for (var i = 0; i < N; i++) nums.children[i].textContent = String(i + 1);
       var numsRow = document.createElement("div"); numsRow.className = "bnd-row hd";
