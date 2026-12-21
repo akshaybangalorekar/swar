@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.112.0";   // the line offset sits under its transport in the card header
+  var APP_VERSION = "8.113.0";   // the offset is moved into the card header on every draw
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5645,6 +5645,16 @@ var UPLOAD_SEQ = 0;
        drawn, moved into cards - so playback, timing and editing keep working exactly as they
        did, and only the shape of the page changes. */
     try { if (alankarCatOf(l.id)) groupAlankarCards(l, box); else lineCards(l, box); } catch (e) {}
+    /* A SECOND PASS, because the offset element may be built after the card that should hold it.
+       Anything still sitting in a card's row is moved into that card's header here, so the two
+       passes together cannot leave one behind. */
+    try {
+      Array.prototype.forEach.call(box.querySelectorAll(".lc-card, .al-card"), function (card) {
+        var head = card.querySelector(".lc-head, .al-head");
+        var tm = card.querySelector(".sk-line .ln-time");
+        if (head && tm && tm.parentElement !== head) { tm.classList.add("lc-off"); head.appendChild(tm); }
+      });
+    } catch (e2) {}
     /* + ADD, AT THE END OF THE PAGE - a card that joins THIS page, not a new group */
     try {
       if (alankarCatOf(l.id) && state.canEdit) {
