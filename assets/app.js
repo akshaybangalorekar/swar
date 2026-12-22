@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.126.0";   // the number lives in the circle; the title names the part and the taal
+  var APP_VERSION = "8.127.0";   // a card shows its transport only once its line has a time
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5468,7 +5468,15 @@ var UPLOAD_SEQ = 0;
          transport goes there; anywhere else it goes in the card's own header. Doing this before
          the card was inserted left previousElementSibling null and the transport in a header that
          is hidden - a card with no buttons. */
+      /* NO TRANSPORT UNTIL THE LINE HAS A TIME. A play button on a card with no offset could only
+         answer "no time set", and a row of buttons that does nothing is the confusion he means. */
+      var _hasOff = false;
+      try { var _o0 = offsetForLine(l, li); _hasOff = !!(_o0 && _o0.t != null); } catch (e) {}
       try {
+        if (!_hasOff) {
+          /* nothing to play yet: no buttons, and the header is not hidden in their absence */
+          if (bandishPage) head.classList.remove("lc-head-bare");
+        } else {
         var tr = cardTransport(li, "lc-tr");
         var bar = bandishPage ? card.previousElementSibling : null;
         if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
@@ -5476,6 +5484,7 @@ var UPLOAD_SEQ = 0;
         } else {
           head.appendChild(tr);
           if (bandishPage) head.classList.remove("lc-head-bare");
+        }
         }
       } catch (e) {}
       /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
