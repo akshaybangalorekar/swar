@@ -1,5 +1,5 @@
 {
- "at": 1797911009998,
+ "at": 1797911071948,
  "list": {
   "rg_bhairavi": {
    "hidden": [
@@ -141,7 +141,9 @@
    ]
   },
   "rg_durga": {
-   "hidden": [],
+   "hidden": [
+    "13vw3M-DNPh7eDHUFbVN1DHbEnY2o5H5e"
+   ],
    "added": [
     {
      "kind": "audio",
@@ -179,13 +181,6 @@
      "name": "सखी मोरी — video 5",
      "page": "bandish:1",
      "bnd": "1"
-    },
-    {
-     "kind": "video",
-     "id": "13vw3M-DNPh7eDHUFbVN1DHbEnY2o5H5e",
-     "aid": "amxy5sal3_1xurv",
-     "name": "लयकारी — video 6",
-     "page": "laikari"
     }
    ],
    "order": [
