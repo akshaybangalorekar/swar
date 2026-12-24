@@ -219,8 +219,9 @@
      {
       "name": "Take 1",
       "t": 0,
-      "at": 1798075241974,
-      "end": 13.66
+      "at": 1798076101128,
+      "end": 13.68,
+      "clip": "audio/clips/rg_bhairavi/0.mp3"
      }
     ],
     "cur": 0
@@ -230,8 +231,9 @@
      {
       "name": "Take 1",
       "t": 13.66,
-      "at": 1798075255257,
-      "end": 24.92
+      "at": 1798076104030,
+      "end": 24.936,
+      "clip": "audio/clips/rg_bhairavi/1.mp3"
      }
     ],
     "cur": 0
@@ -241,8 +243,9 @@
      {
       "name": "Take 1",
       "t": 24.92,
-      "at": 1798075303773,
-      "end": 71.66
+      "at": 1798076107765,
+      "end": 71.664,
+      "clip": "audio/clips/rg_bhairavi/2.mp3"
      }
     ],
     "cur": 0
@@ -252,8 +255,9 @@
      {
       "name": "Komal",
       "t": 5.3,
-      "at": 1798075545609,
-      "end": 36.34
+      "at": 1798076091912,
+      "end": 36.36,
+      "clip": "audio/clips/rg_bhairavi/3.mp3"
      }
     ],
     "cur": 0
