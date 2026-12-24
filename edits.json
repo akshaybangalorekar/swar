@@ -2642,27 +2642,298 @@
   }
  },
  "my_my1ix8im": {
-  "1000": {
-   "t": "",
+  "0": {
+   "t": "सा रे म प ध ^सा",
+   "at": 1798115545200
+  },
+  "1": {
+   "t": "^सा ध प म रे सा",
+   "at": 1798115545200
+  },
+  "2": {
+   "t": "रे म प , ध म प ध , म रे सा",
+   "at": 1798115545200
+  },
+  "3": {
+   "t": "सा _ध(sa) _ध(sa) सा | _ध सा रे | _ध(sa) _ध(sa) सा",
+   "at": 1798115545200
+  },
+  "1002": {
+   "t": "सा रे _ध(sa) सा | सा _ध(sa) _प | _म _प _ध | _ध(sa) _ध(sa) सा",
+   "label": "Mukt Aalap 2",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1003": {
+   "t": "_म _प _ध(sa) _ध(sa) सा | सा _ध सा रे | रे _ध(sa) _ध(sa) सा",
+   "label": "Mukt Aalap 3",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1004": {
+   "t": "_ध सा रे म रे | _ध रे _ध(sa) _ध(sa) सा",
+   "label": "Mukt Aalap 4",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1005": {
+   "t": "सा र म रे(ma) | _ध सा रे म रे(ma) | _ध रे _ध(sa) _ध(sa) सा",
+   "label": "Mukt Aalap 5",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1006": {
+   "t": "सा re म | _ध सा रे म | रे(ma) म प | रे(ma) रे(ma) प | {म प ma प <ध} म> रे | सा रे ध(sa) सा",
+   "label": "Mukt Aalap 6",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1007": {
+   "t": "re म प | ma pa <ध ma> re | {सा र ma pa} <ध ma> re | रे(म) रे(ma) प | <dha ma> re | sa re _dha(sa) sa",
+   "label": "Mukt Aalap 7",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1008": {
+   "t": "ma pa ध प | ^सा ध(sa) प | ^sa ^re dha(sa) pa | ^sa {dha pa ma} | re ma re pa | ma pa dha {pa ma} | ma re sa",
+   "label": "Mukt Aalap 8",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1009": {
+   "t": "ध {प म} | ^सा {ध प म} | रे म प ध प म | म रे | {सा रे सा सा} _ध | _म _प _ध(sa) _dha(sa) सा",
+   "label": "Mukt Aalap 9",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1010": {
+   "t": "म प ध(sa) ध(sa) ^सा | ^सा ध | म प ध ^सा {dha pa ma} | रे म रे प | {म प ध प ध} प म | म रे सा",
+   "label": "Mukt Aalap 10",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1011": {
+   "t": "म ध(sa) ध(sa) ^सा | ^सा {ध प म} | म प ध(sa) ध(sa) ^sa | {^सा ^रे ^सा ^sa} ध प म | म प ध ^सा {ध प म} | म रे प | {म प ध प ध} प म | म रे(ma) _ध(sa) सा",
+   "label": "Mukt Aalap 11",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1012": {
+   "t": "ध(sa) ^सा | {प ध प म रे म रे सा रे म प} ध(sa) | ध(sa) ^सा | प ध ^सा ^रे ध(sa) | ^रे ध(sa) | ध(sa) ध(sa) ^सा | ध ^sa {ध प म} | म रे प | {म प ध ^सा ^रे} ध(sa) ध(sa) ^सा | {^सा ^रे ^सा ^sa} ध(sa) प | {म प ध प ध} म रे(ma) | रे(ma) रे(ma) _ध(sa) सा",
+   "label": "Mukt Aalap 12",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1013": {
+   "t": "म प ध(sa) ध(sa) ^सा | ध ^सा ^रे ^म ^रे(ma) ^सा | ^सा ^रे ^सा ^sa ध(sa) प | म प ध ^सा ध(sa) प | {म प म प ध} म रे(ma) | म प ध ^सा ध(sa) प | र म प ध म रे(ma) | re प | म प ध सा {ध प म} रे | _ध(sa) _ध(sa) सा",
+   "label": "Mukt Aalap 13",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "1014": {
+   "t": "ध ^रे ^सा | ध प म रे । म प ध(sa) ध(sa) ^सा | ध ^सा ^रे {सा ^रे ^सा ^सा} ध(sa) | {ध ^स ^re ^म ^रे} | {^सा ^रे ^sa ^sa} ध(sa) | म प ध ^sa ध(sa) प | प ध म प रे म re प | म प ध(sa) ध(sa) प | re म | {re ma प ध म प ध} pa | ध प म रे | _ध(sa) _ध(sa) सा",
+   "label": "Mukt Aalap 14",
+   "sect": "mukt",
+   "at": 1798115545200
+  },
+  "6": {
    "b": {
     "0": {
      "swar": [
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-"
+      "pa",
+      "pa",
+      "{2.re.ma.pa.dha.ma.pa.dha}",
+      "",
+      "dha",
+      "dha",
+      "{pa ma}",
+      "re(ma)",
+      "re(ma)",
+      "sa"
+     ],
+     "lyric": [
+      "sa",
+      "khi",
+      "mo",
+      "--",
+      "ri",
+      "roo",
+      "ma",
+      "jhoo",
+      "--",
+      "ma"
+     ]
+    },
+    "1": {
+     "swar": [
+      "{saa dha}",
+      "sa",
+      "{ma re}",
+      "pa",
+      "pa",
+      "mapa",
+      "dha",
+      "padha",
+      "{2.sa.sa.dha.pa.ma.ma.re.sa}",
+      ""
+     ],
+     "lyric": [
+      "baa",
+      "--",
+      "da",
+      "--",
+      "la",
+      "gara",
+      "je",
+      "{ba ra}",
+      "se",
+      "--"
+     ]
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 2
+   },
+   "label": "Bandish सखी मोरी (Sthayi)",
+   "at": 1798115545200
+  },
+  "7": {
+   "b": {
+    "0": {
+     "swar": [
+      "ma",
+      "--",
+      "{sa dha}",
+      "{sa dha}",
+      "dha",
+      "sa",
+      "--",
+      "sa",
+      "dha",
+      "sa"
+     ],
+     "lyric": [
+      "rai",
+      "--",
+      "naa",
+      "--",
+      "^a",
+      "dhe",
+      "--",
+      "--",
+      "--",
+      "ree"
+     ]
+    },
+    "1": {
+     "swar": [
+      "sa",
+      "dha",
+      "sa",
+      "re",
+      "re",
+      "ma",
+      "re",
+      "{sa re sa sa}",
+      "{dha sa}",
+      "{dha pa ma}"
+     ],
+     "lyric": [
+      "kaa",
+      "ree",
+      "bi",
+      "juu",
+      "ree",
+      "cha",
+      "ma",
+      "ke",
+      "--",
+      "--"
+     ]
+    },
+    "2": {
+     "swar": [
+      "pa",
+      "pa",
+      "{2.re.ma.pa.dha.ma.pa.dha}",
+      "",
+      "dha",
+      "dhapa",
+      "ma",
+      "re",
+      "re",
+      "sa"
+     ],
+     "lyric": [
+      "kai",
+      "se",
+      "jaa",
+      "--",
+      "u",
+      "ja",
+      "la",
+      "bha",
+      "ra",
+      "na"
+     ]
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 3
+   },
+   "label": "Bandish सखी मोरी (Antara)",
+   "at": 1798115545200
+  },
+  "4": {
+   "t": "sa -- | _dha -- sa | ma -- | re -- sa",
+   "b": {
+    "0": {
+     "swar": [
+      "baa",
+      "--",
+      "da"
+     ],
+     "lyric": []
+    }
+   },
+   "at": 1798115545200
+  },
+  "5": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "gama",
+      "gama",
+      "pama",
+      "gare",
+      "gare",
+      "gare",
+      "sa",
+      "(ka)sa",
+      "{(re)ga re}",
+      "(ni)sa",
+      "maahaa",
+      "deva"
      ],
      "lyric": [
       "",
@@ -2684,8 +2955,6 @@
      ]
     }
    },
-   "label": "Bandish २ (Sthayi)",
-   "sect": "bandish",
    "bd": {
     "taal": "तीन ताल",
     "matras": 16,
@@ -2694,63 +2963,776 @@
      4,
      4,
      4
-    ]
-   }
+    ],
+    "rows": 1
+   },
+   "at": 1798115545200
+  },
+  "1015": {
+   "t": "sa re | _dha -- sa | ma -- | re -- sa",
+   "label": "Sthayi Laikari 2",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1016": {
+   "t": "sa re | ma -- pa | ma -- | re re sa ",
+   "label": "Sthayi Laikari 3",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1017": {
+   "t": "re -- | ma -- pa | dha pa | ma re sa",
+   "label": "Sthayi Laikari 4",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1018": {
+   "t": "re ma | pa dha pa | dha pa | ma re sa",
+   "label": "Sthayi Laikari 5",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1019": {
+   "t": "re -- | ma -- pa | {dhasaa} {dhapa} | ma re sa",
+   "label": "Sthayi Laikari 6",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1020": {
+   "t": "sa -- | re ma pa | {sasa } {dhapa} | ma re pa",
+   "label": "Sthayi Laikari 7",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1021": {
+   "t": "ma -- | pa -- dha | sa sa | dha -- pa",
+   "label": "Sthayi Laikari 8",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1022": {
+   "t": "pa dha | sa -- dha | ma pa | dha -- pa",
+   "label": "Sthayi Laikari 9",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1023": {
+   "t": "sa dha | sa dha pa | re ma | {rema} {padha} pa",
+   "label": "Sthayi Laikari 10",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1024": {
+   "t": "ga ma pa dha | ni dha pa pa | ~ga ma pa ~dha | ~ni ~sa ^pacha vadana",
+   "label": "Antara Laikari 1",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1025": {
+   "t": "pa ni ~dha pa | ga ma {nidha} pa | pa _dha _ni sa | ~ni ~dha ^pacha vadana",
+   "label": "Antara Laikari 2",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1026": {
+   "t": "ni dha pa pa | {gama} {padha} {nidha} pa | pa dha ni {sani} | {sani} ~dha ^pacha vadana",
+   "label": "Antara Laikari 3",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1027": {
+   "t": "sa _re _ga pa | dha ni dha pa | {padha} {nisa} {resa} {nidha} | {sani} ~dha ^pacha vadana",
+   "label": "Antara Laikari 4",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1028": {
+   "t": "~ga pa ~dha sa | ~re ^~ga ~re sa | {sa_ni} {resa} {_ga_re} sa | ~ni ~dha ^pacha vadana",
+   "label": "Antara Laikari 5",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1029": {
+   "t": "sa ~re ~ga pa | dha sa _re sa | {^_re^_ga} {^_re^_ga} ^~re sa | ~dha ~dha ^pacha vadana",
+   "label": "Antara Laikari 6",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1030": {
+   "t": "re ~_ni sa re | ~ga pa ~dha sa | {pa~dha} {sa^~re} {~ga~re} {~ni~dha} | pa ~dha ^pacha vadana",
+   "label": "Antara Laikari 7",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1031": {
+   "t": "{re~ni} {sare} ga {~re~ga} | ma {~ga~re} {~ga~re} {~ni~dha} | {padha} {sare} {~ga} {~re} | {nidha} sa ^pacha vadana",
+   "label": "Antara Laikari 8",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1032": {
+   "t": "{sa~re} {~ga~re} ~_ni ~_dha {_pa~_dha} {sa~re} ^~ga pa | {~_gapa} {~dha~ni} ~dha ma | {~ga~re} {~gapa} ^pacha vadana",
+   "label": "Antara Laikari 9",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1033": {
+   "t": "{~ga~re} {~gapa} {~dha~ni} {~dhama} | ga re ga pa | {padha} saa~^re ~{~^ga~^ga} ~{~^re~^ga} | ^~re sa ^pacha vadana",
+   "label": "Antara Laikari 10",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1034": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "{saare}",
+      "{gama}",
+      "{pama}",
+      "{gare}",
+      "{gare}",
+      "{gare}",
+      "sa",
+      "(ka)sa",
+      "{~gare}",
+      "sa",
+      "maahaa",
+      "deva"
+     ],
+     "lyric": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    }
+   },
+   "bd": {
+    "taal": "तीन ताल",
+    "matras": 16,
+    "vibhag": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "rows": 1
+   },
+   "label": "Tana 2",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1035": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "_dha_ni",
+      "saare",
+      "gama",
+      "gare",
+      "gare",
+      "saa_ni",
+      "sa",
+      "{~_dha~_ni}",
+      "{~_dha~_ni}",
+      "sa",
+      "maahaa",
+      "devaa"
+     ],
+     "lyric": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    }
+   },
+   "bd": {
+    "taal": "तीन ताल",
+    "matras": 16,
+    "vibhag": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "rows": 1
+   },
+   "label": "Tana 3",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1036": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "_dha_ni",
+      "_dhasaa",
+      "_nisaa",
+      "nire",
+      "saaga",
+      "resaa",
+      "_nisaa",
+      "{maga}",
+      "{resaa}",
+      "sa",
+      "maahaa",
+      "devaa"
+     ],
+     "lyric": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    }
+   },
+   "bd": {
+    "taal": "तीन ताल",
+    "matras": 16,
+    "vibhag": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "rows": 1
+   },
+   "label": "Tana 4",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1037": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "{_dha_ni}",
+      "{_dhasaa}",
+      "{_nisaa}",
+      "saare",
+      "gama",
+      "gare",
+      "sa",
+      "{pama}",
+      "~ga~re",
+      "sa",
+      "maahaa",
+      "devaa"
+     ],
+     "lyric": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ]
+    }
+   },
+   "bd": {
+    "taal": "तीन ताल",
+    "matras": 16,
+    "vibhag": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "rows": 1
+   },
+   "label": "Tana 5",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1038": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "_pa_dha",
+      "_nisaa",
+      "resaa",
+      "gare",
+      "maga",
+      "resaa",
+      "nisaa",
+      "{saa~re}",
+      "~gama",
+      "~ga~re",
+      "maaha",
+      "devaa"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 6",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1039": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "_pa_ni",
+      "_dhasa",
+      "_nire",
+      "saaga",
+      "rema",
+      "gare",
+      "sa",
+      "{saare}",
+      "~gama",
+      "pa",
+      "maahaa",
+      "devaa"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 7",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1040": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "_pa_dha",
+      "nisaa",
+      "resaa",
+      "saare",
+      "gama",
+      "gare",
+      "sa",
+      "pama",
+      "pama",
+      "gare",
+      "maahaa",
+      "devaa"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 8",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1041": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "_dhaa_ni",
+      "saare",
+      "gaga",
+      "saare",
+      "gama",
+      "gare",
+      "sa",
+      "saapa",
+      "maga",
+      "re",
+      "^pacha",
+      "vadana"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 9",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1042": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "saare",
+      "ga",
+      "rega",
+      "ma",
+      "gama",
+      "gare",
+      "sa",
+      "papa",
+      "maga",
+      "resaa",
+      "^pacha",
+      "vadana"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 10",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1043": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "rega",
+      "ma",
+      "gama",
+      "pa",
+      "pama",
+      "gare",
+      "sa",
+      "dhapa",
+      "maga",
+      "resaa",
+      "^pacha",
+      "vadana"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 11",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1044": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "rega",
+      "rega",
+      "ma",
+      "gama",
+      "gama",
+      "gare",
+      "sa",
+      "saadha",
+      "pama",
+      "gare",
+      "^pacha",
+      "vadana"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 12",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1045": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "gama",
+      "pa",
+      "pama",
+      "ga",
+      "rega",
+      "resaa",
+      "_nisaa",
+      "saare",
+      "gama",
+      "padha",
+      "^pacha",
+      "vadana"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 13",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1046": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "pama",
+      "gare",
+      "gare",
+      "sa",
+      "_dha_ni",
+      "saare",
+      "nisaa",
+      "gama",
+      "padha",
+      "mapa",
+      "^pacha",
+      "vadana"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 14",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1047": {
+   "b": {
+    "0": {
+     "swar": [
+      "--",
+      "--",
+      "--",
+      "--",
+      "saare",
+      "gama",
+      "padha",
+      "pama",
+      "gama",
+      "gare",
+      "sa",
+      "saadha",
+      "pama",
+      "gadha",
+      "^pacha",
+      "vadana"
+     ],
+     "lyric": []
+    }
+   },
+   "bd": {
+    "taal": "झपताल",
+    "matras": 10,
+    "vibhag": [
+     2,
+     3,
+     2,
+     3
+    ],
+    "rows": 1
+   },
+   "label": "Tana 15",
+   "sect": "tana",
+   "at": 1798115545200
+  },
+  "1048": {
+   "t": "ma pa | dha dha sa | {saasaa} {dhapa} | {rema} {rema} | {padha}",
+   "label": "Sthayi Laikari 11",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1049": {
+   "t": "ma re | mapa dha dha | {saaresaasaa} {dhapa} | {mapa} {mapadha} {dhapa}",
+   "label": "Sthayi Laikari 12",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1050": {
+   "t": "pa dha | sa re sa | dhasaa dhapa | mapa mapa dhapa",
+   "label": "Sthayi Laikari 13",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1051": {
+   "t": "sa dha | saare saasaa {dhapa} | ma pa | mapa dhasa dhapa",
+   "label": "Sthayi Laikari 14",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1052": {
+   "t": "mare pama | dhapa dhasaa dhapa | ma pa | saasaa dhapa mama",
+   "label": "Sthayi Laikari 15",
+   "sect": "laikari",
+   "at": 1798115545200
+  },
+  "1000": {
+   "del": true,
+   "at": 1798115545200
   },
   "1001": {
-   "t": "",
-   "b": {
-    "0": {
-     "swar": [
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-",
-      "-"
-     ],
-     "lyric": [
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      ""
-     ]
-    }
-   },
-   "label": "Bandish २ (Antara)",
-   "sect": "bandish",
-   "bd": {
-    "taal": "तीन ताल",
-    "matras": 16,
-    "vibhag": [
-     4,
-     4,
-     4,
-     4
-    ]
-   }
+   "del": true,
+   "at": 1798115545200
   }
  }
 }
