@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.139.0";   // the raag pages sit inside a saffron spine (option C)
+  var APP_VERSION = "8.140.0";   // a तान card reads ② तान – the bandish taal
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5488,6 +5488,17 @@ var UPLOAD_SEQ = 0;
     if (li != null) state.lineBtns[li] = pb;
     return wrap;
   }
+  /* THE TAAL THE BANDISH IS SET IN - one taal for its स्थाई · अंतरा, its लयकारी and its तान.
+     Read from the bandish's own line, so it follows a taal changed on the index. */
+  function bandishTaalOf(l) {
+    var out = "";
+    (l.lines || []).forEach(function (x) {
+      if (out) return;
+      if (x.bandish && x.bandish.taal && /bandish/i.test(x.label || "")) out = String(x.bandish.taal);
+    });
+    return out;
+  }
+
   var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921" };
   function lineCards(l, box) {
     if (alankarCatOf(l.id)) return;                 // the alankar pages have their own grouping
@@ -5546,14 +5557,15 @@ var UPLOAD_SEQ = 0;
         if (/sthayi|\u0938\u094d\u0925\u093e\u0908/i.test(_raw)) name = "\u0938\u094d\u0925\u093e\u0908";
         else if (/antara|\u0905\u0902\u0924\u0930\u093e/i.test(_raw)) name = "\u0905\u0902\u0924\u0930\u093e";
       }
-      /* A TANA CARD NAMES ITS TAAL TOO - "Tana 1 - तीन ताल". Fifteen tanas in one raag are not
-         all in the same taal, and the card is the only place that can say which. */
-      /* the number belongs to the circle, so it is taken out of the title */
+      /* THE NUMBER IS THE CIRCLE, THE WORD IS THE PAGE, THE TAAL IS THE BANDISH'S.
+         A तान card reads "② तान – तीन ताल"; the same taal is used on the बंदिश, its लयकारी
+         and its तान, because it is the bandish that is set in that taal. */
+      var _sec = String(state.raagSect || "");
+      if (/^bandish:\d+\|tana$/.test(_sec)) name = "\u0924\u093e\u0928";
+      else if (/^bandish:\d+\|laikari$/.test(_sec)) name = "\u0932\u092f\u0915\u093e\u0930\u0940";
       name = String(name).replace(/[\s.\u0964]*[0-9\u0966-\u096f]+[\s.]*$/, "").trim() || name;
-      if (line.bandish && line.bandish.taal) {
-        name = name + " \u2013 " + String(line.bandish.taal) +
-               (line.bandish.matras ? " " + line.bandish.matras + " \u092e\u093e\u0924\u094d\u0930\u093e" : "");
-      }
+      var _bt = bandishTaalOf(l) || ((line.bandish && line.bandish.taal) ? String(line.bandish.taal) : "");
+      if (_bt) name = name + " \u2013 " + _bt;
       if (!name || /^[0-9\u0966-\u096f.\u0964\s-]+$/.test(name)) name = raw || ("Line " + (idx + 1));
       t.textContent = name;
       head.appendChild(t);
