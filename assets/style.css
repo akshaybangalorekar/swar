@@ -2817,3 +2817,6 @@ body::before, body::after { background: none !important; }
 .sk-item-head{ font-size:12.5px; font-weight:700; letter-spacing:.02em; color:var(--dim);
   padding:2px 8px 0; display:block }
 .sk-addbandish{ width:100%; padding:7px 10px; font-size:13px }
+
+.sk-row-head{ display:flex; align-items:center; gap:6px }
+.sk-row-head .sk-bndx-ren{ margin-left:auto; padding:0 5px; font-size:12px }

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.135.0";   // a raag the repo is missing pushes itself
+  var APP_VERSION = "8.136.0";   // add a bandish and rename one, from the rail
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2708,7 +2708,7 @@ var UPLOAD_SEQ = 0;
           var rn = marathiNum(i + 1);
           var rnNamed = nm && nm !== String(i + 1) && nm !== rn && !/^\d+$/.test(nm);
           var bk = "bandish:" + (i + 1);
-          out.push({ head: true, t: "बंदिश · " + (rnNamed ? nm : rn) });
+          out.push({ head: true, t: "बंदिश · " + (rnNamed ? nm : rn), b: l.id, nm: nm });
           /* THE THREE PAGES OF A BANDISH. Its own is स्थाई · अंतरा; the other two are लयकारी
              and तान, which exist even when empty - करण मोरि लागी has neither written. */
           out.push({ k: bk,              t: "स्थाई · अंतरा", sub: true });
@@ -3200,7 +3200,9 @@ var UPLOAD_SEQ = 0;
               } catch (e) {}
             }
             if (x.head) {
-              return '<div class="sk-row sk-row-head"><span class="sk-item-head">' + esc(x.t) + "</span></div>";
+              return '<div class="sk-row sk-row-head"><span class="sk-item-head">' + esc(x.t) + "</span>" +
+                (editingNow() ? '<button class="mv sk-bndx-ren" data-b="' + x.b + '" data-nm="' + esc(x.nm || "") +
+                  '" type="button" title="Rename this bandish">\u270e</button>' : "") + "</div>";
             }
             if (x.addb) {
               return '<div class="sk-row sk-row-sub"><button class="sk-btn sk-addbandish" data-b="' + l.id +
@@ -3236,6 +3238,22 @@ var UPLOAD_SEQ = 0;
       });
       Array.prototype.forEach.call(el.querySelectorAll(".sk-item"), function (b) {
         b.onclick = function () { open(b.dataset.id, -1, b.dataset.s); };
+      });
+      /* the bandish index page is no longer listed in the rail, so its two controls - add a
+         bandish, rename one - live on the bandish heading instead */
+      Array.prototype.forEach.call(el.querySelectorAll(".sk-addbandish"), function (b) {
+        b.onclick = function () { var ll = lesson(b.dataset.b); if (ll) askNewBandish(ll); };
+      });
+      Array.prototype.forEach.call(el.querySelectorAll(".sk-bndx-ren"), function (b) {
+        b.onclick = function (ev) {
+          ev.stopPropagation();
+          var ll = lesson(b.dataset.b); if (!ll) return;
+          var cur = b.dataset.nm || "";
+          var name = window.prompt("Name this bandish", (cur && !/^\d+$/.test(cur)) ? cur : "");
+          if (name == null) return;
+          name = name.trim(); if (!name) return;
+          renameBandish(ll, cur, name);
+        };
       });
       Array.prototype.forEach.call(el.querySelectorAll(".sun"), function (b) {
         b.onclick = function (e) {
