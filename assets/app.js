@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.133.0";   // laikari and tana belong to a bandish; added raags sync to the repo
+  var APP_VERSION = "8.134.0";   // the rail matches the proposal: bandish heading, three pages, one laikari line
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2700,20 +2700,23 @@ var UPLOAD_SEQ = 0;
     var out = [];
     RAAG_SECS.forEach(function (x) {
       if (x.k === "bandish") {
-        /* page 5 exists for every raag, because it is the bandish index */
-        out.push(x);
+        /* NO INDEX ROW IN THE RAIL. The bandish is the group; its three pages hang under it,
+           which is the shape the proposal drew. The index page still exists if it is opened. */
         bandishNames(l).forEach(function (nm, i) {
           /* the sub page is already nested under बंदिश, so repeating the word in front of
              every name only made the list harder to scan. It reads "१ · नवीन नाव". */
           var rn = marathiNum(i + 1);
           var rnNamed = nm && nm !== String(i + 1) && nm !== rn && !/^\d+$/.test(nm);
           var bk = "bandish:" + (i + 1);
-          out.push({ k: bk, t: rn + (rnNamed ? " \u00b7 " + nm : ""), sub: true });
-          /* THE BANDISH OWNS TWO MORE PAGES: its लयकारी and its तान. They sit under it in the
-             rail, and exist even when they are empty - करण मोरि लागी has neither written. */
-          out.push({ k: bk + "|laikari", t: "लयकारी", sub: true, deep: true });
-          out.push({ k: bk + "|tana",    t: "तान",   sub: true, deep: true });
+          out.push({ head: true, t: "बंदिश · " + (rnNamed ? nm : rn) });
+          /* THE THREE PAGES OF A BANDISH. Its own is स्थाई · अंतरा; the other two are लयकारी
+             and तान, which exist even when empty - करण मोरि लागी has neither written. */
+          out.push({ k: bk,              t: "स्थाई · अंतरा", sub: true });
+          out.push({ k: bk + "|laikari", t: "लयकारी",        sub: true });
+          out.push({ k: bk + "|tana",    t: "तान",           sub: true });
         });
+        /* the index page is no longer in the rail, so its + Add a bandish lives here */
+        if (editingNow()) out.push({ addb: true });
         return;
       }
       var p = raagSectParts(l, x.k);
@@ -3156,6 +3159,9 @@ var UPLOAD_SEQ = 0;
       Array.prototype.forEach.call(el.querySelectorAll(".sk-item"), function (b) {
         b.onclick = function () { open(b.dataset.id); };
       });
+      Array.prototype.forEach.call(el.querySelectorAll(".sk-addbandish"), function (b) {
+        b.onclick = function () { var ll = lesson(b.dataset.b); if (ll) askNewBandish(ll); };
+      });
       Array.prototype.forEach.call(el.querySelectorAll(".sun"), function (b) {
       });
       return;
@@ -3193,8 +3199,15 @@ var UPLOAD_SEQ = 0;
                 if (n) cnt = '<span class="sk-sub">' + n + "</span>";
               } catch (e) {}
             }
-            return '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") + (x.deep ? " sk-row-deep" : "") +
-              '"><button class="sk-item' + on + (x.sub ? " sub" : "") + (x.deep ? " deep" : "") +
+            if (x.head) {
+              return '<div class="sk-row sk-row-head"><span class="sk-item-head">' + esc(x.t) + "</span></div>";
+            }
+            if (x.addb) {
+              return '<div class="sk-row sk-row-sub"><button class="sk-btn sk-addbandish" data-b="' + l.id +
+                     '" type="button">+ Add a bandish</button></div>';
+            }
+            return '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") +
+              '"><button class="sk-item' + on + (x.sub ? " sub" : "") +
               '" data-id="' + l.id + '" data-s="' + x.k + '">' +
               esc(x.t) + cnt + "</button></div>";
           }).join("") : "") + "</div>";
@@ -3271,7 +3284,6 @@ var UPLOAD_SEQ = 0;
         { label: "Pakad", text: "" },
         { label: "Mukt Aalap 1", text: "" },
         { label: "Sthayi Laikari 1", text: "" },
-        { label: "Antara Laikari 1", text: "" },
         { label: "Tana 1", text: "", bandish: blankBandish() },
         { label: "Bandish (Sthayi)", text: "", bandish: blankBandish() },
         { label: "Bandish (Antara)", text: "", bandish: blankBandish() }
