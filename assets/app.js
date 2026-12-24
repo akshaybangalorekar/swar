@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.128.0";   // the notation starts at the card wall and wraps later
+  var APP_VERSION = "8.129.0";   // the copies are cut when the page opens, not when you press play
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4461,6 +4461,18 @@ var UPLOAD_SEQ = 0;
     /* the recordings panel at the foot of the page is gone: the tabs above do its job */
     var boxWanted = (l.lines && l.lines.length && secHasLines) || (state.canEdit && alankarCatOf(l.id));
     if (boxWanted) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
+
+    /* THE COPIES ARE MADE WITHOUT WAITING TO BE ASKED. A line with an offset but no copy used to
+       be cut only when its play button was pressed, so the first press always said "getting the
+       copy ready" and the sound came a moment later. In view mode the page now cuts what it is
+       missing, once per page, in the background. */
+    if (!state.canEdit && boxWanted) {
+      var _ck = String(l.id) + "|" + String(state.raagSect || "");
+      if (state._autoCutFor !== _ck) {
+        state._autoCutFor = _ck;
+        setTimeout(function () { try { cutClipsForPage(l.id, state.raagSect); } catch (e) {} }, 900);
+      }
+    }
     /* each line carries its own ✎, so there is no page-level one */
     var ubtn = $("#btnUndo");
     if (ubtn) ubtn.onclick = function () { doUndo(); };
