@@ -148,8 +148,9 @@
      {
       "name": "Komal",
       "t": 415.28,
-      "at": 1797854292626,
-      "end": 466.68
+      "at": 1798115662196,
+      "end": 466.68,
+      "clip": "audio/clips/rg_durga/12.mp3"
      }
     ],
     "cur": 0
@@ -381,8 +382,7 @@
       "name": "Take 1",
       "t": 0,
       "at": 1798114808068,
-      "end": 9.912,
-      "clip": "audio/clips/my_my1ix8im/0.mp3"
+      "end": 9.912
      }
     ],
     "cur": 0
