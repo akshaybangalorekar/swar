@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.134.0";   // the rail matches the proposal: bandish heading, three pages, one laikari line
+  var APP_VERSION = "8.135.0";   // a raag the repo is missing pushes itself
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3507,6 +3507,9 @@ var UPLOAD_SEQ = 0;
       mine.forEach(function (r) { if (r && r.id) have[r.id] = 1; });
       (j.list || []).forEach(function (r) { if (r && r.id && !have[r.id]) { mine.push(r); have[r.id] = 1; } });
       saveUserRaags(mine);
+      /* THIS DEVICE HAS RAAGS THE REPO DOES NOT - push them. A raag added while the push was
+         missed (offline, a failed call) otherwise stayed only in this browser for ever. */
+      if (mine.length > (j.list || []).length) { try { raagsSchedulePush(); } catch (e0) {} }
       try { mergeUserRaags(); } catch (e) {}
       try { renderList(); } catch (e) {}
       if (state.group === "Raag") { var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e2) {} } }
