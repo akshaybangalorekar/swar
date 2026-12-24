@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.130.0";   // no editing pill; editing switches itself off after 15 minutes idle
+  var APP_VERSION = "8.131.0";   // an upload whose file changed under it reads the sha again and retries once
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2008,6 +2008,24 @@ var UPLOAD_SEQ = 0;
             return r.text().then(function (t) {
               var why = "";
               try { why = (JSON.parse(t) || {}).message || ""; } catch (e) {}
+              /* THE FILE CHANGED UNDER US. GitHub answers 409 "does not match <sha>" when the sha
+                 sent is not the one the file has now - which happens when the same upload went
+                 through twice, or two tabs are open on the page. Reading the sha again and
+                 sending it once more settles it; without this the upload failed and was retried
+                 with the same stale sha for as long as the page stayed open. */
+              if ((r.status === 409 || r.status === 422) && /does not match|sha/i.test(why) && !window.__shaRetry) {
+                window.__shaRetry = true;
+                return fetch("https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id),
+                             { headers: ghHdr(tok), cache: "no-store" })
+                  .then(function (r3) { return r3 && r3.ok ? r3.json() : null; })
+                  .then(function (j3) {
+                    window.__shaRetry = false;
+                    if (j3 && j3.sha) { asked = true; return putFile(id, j3.sha); }
+                    say("upload failed: " + (why || ("HTTP " + r.status)), "bad");
+                    end(false);
+                  })
+                  .catch(function () { window.__shaRetry = false; end(false); });
+              }
               if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
               say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
               if (!isRetry) queueRetry(l, file, why || ("GitHub refused it (HTTP " + r.status + ")"));
