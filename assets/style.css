@@ -2820,3 +2820,23 @@ body::before, body::after { background: none !important; }
 
 .sk-row-head{ display:flex; align-items:center; gap:6px }
 .sk-row-head .sk-bndx-ren{ margin-left:auto; padding:0 5px; font-size:12px }
+
+/* ---------- THE BANDISH IS A CARD IN THE RAIL ----------
+   As the proposal drew it: the bandish's name on top, its three pages inside as boxes, and the
+   whole card lit when any of the three is the page you are on - the same light मुक्त आलाप gets. */
+.sk-bnd{
+  border:1px solid rgba(201,138,60,.55); border-radius:12px; padding:6px 8px 8px; margin:6px 0;
+  background:linear-gradient(90deg,rgba(201,138,60,.10),rgba(201,138,60,.02));
+}
+.sk-bnd:has(.sk-item.on){ border-color:var(--saffron); background:var(--panel2);
+  box-shadow:inset 3px 0 0 var(--saffron) }
+.sk-bnd .sk-row-head{ padding:0 2px 4px }
+/* the three pages inside the card: no green line, no tree tick - they are boxes */
+.sk-bnd .sk-row-sub{ padding-left:0; border-left:0; margin:3px 0 }
+.sk-bnd .sk-item.inbnd{
+  width:100%; text-align:left; border:1px solid var(--line); border-radius:9px;
+  background:var(--panel); padding:8px 10px; font-size:14px; font-weight:600;
+}
+.sk-bnd .sk-item.inbnd::before{ content:none }
+.sk-bnd .sk-item.inbnd.on{ background:var(--panel2); box-shadow:inset 3px 0 0 var(--saffron);
+  border-color:var(--saffron); color:var(--maroon); font-weight:700 }

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.136.0";   // add a bandish and rename one, from the rail
+  var APP_VERSION = "8.137.0";   // the bandish is a card in the rail, lit when any of its pages is open
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3186,8 +3186,27 @@ var UPLOAD_SEQ = 0;
             '<button class="mv" data-r="' + l.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
             '<button class="mv" data-r="' + l.id + '" data-d="1" title="Move down">' + ico("down") + '</button>' +
           "</span></div>" +
-          (open ? raagSections(l).map(function (x) {
+          (open ? (function () {
+            /* THE BANDISH IS A CARD IN THE RAIL, as the proposal drew it: its name on top, its
+               three pages inside, and the whole card lit when any one of them is the page you
+               are on - the same way मुक्त आलाप lights up. */
+            var out = "", inBnd = false;
+            raagSections(l).forEach(function (x) {
             var on = (l.id === state.lessonId && state.raagSect === x.k) ? " on" : "";
+            if (x.head && inBnd) { out += "</div>"; inBnd = false; }
+            if (x.head) {
+              out += '<div class="sk-bnd"><div class="sk-row sk-row-head"><span class="sk-item-head">' +
+                esc(x.t) + "</span>" +
+                (editingNow() ? '<button class="mv sk-bndx-ren" data-b="' + x.b + '" data-nm="' + esc(x.nm || "") +
+                  '" type="button" title="Rename this bandish">\u270e</button>' : "") + "</div>";
+              inBnd = true;
+              return;
+            }
+            if (x.addb) {
+              out += '<div class="sk-row sk-row-sub"><button class="sk-btn sk-addbandish" data-b="' + l.id +
+                     '" type="button">+ Add a bandish</button></div>';
+              return;
+            }
             /* THE COUNT, UNDER THE NAME - the alankar rail's shape. A section says how many
                lines it holds, so the rail tells you the size of a page before you open it. */
             var cnt = "";
@@ -3199,20 +3218,14 @@ var UPLOAD_SEQ = 0;
                 if (n) cnt = '<span class="sk-sub">' + n + "</span>";
               } catch (e) {}
             }
-            if (x.head) {
-              return '<div class="sk-row sk-row-head"><span class="sk-item-head">' + esc(x.t) + "</span>" +
-                (editingNow() ? '<button class="mv sk-bndx-ren" data-b="' + x.b + '" data-nm="' + esc(x.nm || "") +
-                  '" type="button" title="Rename this bandish">\u270e</button>' : "") + "</div>";
-            }
-            if (x.addb) {
-              return '<div class="sk-row sk-row-sub"><button class="sk-btn sk-addbandish" data-b="' + l.id +
-                     '" type="button">+ Add a bandish</button></div>';
-            }
-            return '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") +
-              '"><button class="sk-item' + on + (x.sub ? " sub" : "") +
-              '" data-id="' + l.id + '" data-s="' + x.k + '">' +
+            var cls = "sk-item" + on + (x.sub ? " sub" : "") + (inBnd ? " inbnd" : "");
+            out += '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") + (inBnd ? " inbnd" : "") +
+              '"><button class="' + cls + '" data-id="' + l.id + '" data-s="' + x.k + '">' +
               esc(x.t) + cnt + "</button></div>";
-          }).join("") : "") + "</div>";
+            });
+            if (inBnd) out += "</div>";
+            return out;
+          })() : "") + "</div>";
       }).join("");
       if (editingNow()) {                        // adding a raag is an editing job
         el.innerHTML += '<div class="sk-sec"><button class="sk-btn sk-addraag" id="btnAddRaag" type="button">+ Add Raag</button></div>';
