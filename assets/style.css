@@ -2840,3 +2840,10 @@ body::before, body::after { background: none !important; }
 .sk-bnd .sk-item.inbnd::before{ content:none }
 .sk-bnd .sk-item.inbnd.on{ background:var(--panel2); box-shadow:inset 3px 0 0 var(--saffron);
   border-color:var(--saffron); color:var(--maroon); font-weight:700 }
+
+/* the bandish name in the rail reads at the same size and weight as मुक्त आलाप above it */
+.sk-bnd .sk-item-head{
+  font-size:16px; font-weight:600; letter-spacing:0; color:var(--ink);
+  padding:11px 12px 2px; font-family:inherit;
+}
+.sk-bnd .sk-item.inbnd{ font-size:16px; font-weight:600 }

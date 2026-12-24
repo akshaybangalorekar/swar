@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.137.0";   // the bandish is a card in the rail, lit when any of its pages is open
+  var APP_VERSION = "8.138.0";   // the bandish name in the rail reads at the same size as मुक्त आलाप
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
