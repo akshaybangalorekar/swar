@@ -137,8 +137,9 @@
      {
       "name": "Komal",
       "t": 358.68,
-      "at": 1797854234143,
-      "end": 411.5
+      "at": 1798115927189,
+      "end": 411.504,
+      "clip": "audio/clips/rg_durga/11.mp3"
      }
     ],
     "cur": 0
@@ -397,8 +398,7 @@
       "name": "Take 1",
       "t": 9.88,
       "at": 1798114810467,
-      "end": 18.744,
-      "clip": "audio/clips/my_my1ix8im/1.mp3"
+      "end": 18.744
      }
     ],
     "cur": 0
@@ -409,8 +409,7 @@
       "name": "Take 1",
       "t": 18.71,
       "at": 1798114813452,
-      "end": 45.312,
-      "clip": "audio/clips/my_my1ix8im/2.mp3"
+      "end": 45.312
      }
     ],
     "cur": 0
@@ -423,6 +422,30 @@
       "at": 1798115629884,
       "end": 70.08,
       "clip": "audio/clips/my_my1ix8im/3.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "6": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798115545900,
+      "end": 56.633,
+      "clip": "audio/clips/my_my1ix8im/6.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "7": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 56.62,
+      "at": 1798115550449,
+      "end": 141.035,
+      "clip": "audio/clips/my_my1ix8im/7.mp3"
      }
     ],
     "cur": 0
@@ -578,30 +601,6 @@
       "at": 1798115678722,
       "end": 250.704,
       "clip": "audio/clips/my_my1ix8im/20.mp3"
-     }
-    ],
-    "cur": 0
-   },
-   "6": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798115545900,
-      "end": 56.633,
-      "clip": "audio/clips/my_my1ix8im/6.mp3"
-     }
-    ],
-    "cur": 0
-   },
-   "7": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 56.62,
-      "at": 1798115550449,
-      "end": 141.035,
-      "clip": "audio/clips/my_my1ix8im/7.mp3"
      }
     ],
     "cur": 0
