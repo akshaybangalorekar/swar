@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.142.0";   // an added grid line is read and written under its own key
+  var APP_VERSION = "8.143.0";   // the counter under the transport counts while a card's copy plays
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -9776,6 +9776,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var row = (state.lineRows || {})[li];
         if (!row || !row.querySelector) return;
         el = row.querySelector(".ln-time");
+        /* THE TIME IS NOT IN THE ROW ANY MORE. The second pass moves it into the card's header,
+           beside the transport - so the row could not find it and the counter sat at 00:00 while
+           the copy played. The card is searched when the row has none. */
+        if (!el && row.closest) {
+          var card = row.closest(".lc-card, .al-card");
+          if (card) el = card.querySelector(".ln-time, .lc-time");
+        }
       }
       if (!el) return;
       var len = (isFinite(au.duration) && au.duration > 0) ? au.duration : null;
