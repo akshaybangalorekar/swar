@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.132.0";   // leaving edit mode always cuts the copies; a running cut no longer swallows the request
+  var APP_VERSION = "8.133.0";   // laikari and tana belong to a bandish; added raags sync to the repo
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1285,6 +1285,7 @@
     var list = userRaags();
     list.push({ id: id, title: title });
     saveUserRaags(list);
+    try { raagsSchedulePush(); } catch (e) {}
     var l = raagLesson(id, title);
     /* the bandish grids get the taal that was chosen */
     (l.lines || []).forEach(function (ln) {
@@ -2612,7 +2613,18 @@ var UPLOAD_SEQ = 0;
     if (k) return k;
     /* a bandish line whose name cannot be read still belongs to bandish 1 */
     if (/^\s*bandish\s*\(/i.test(label || "")) return "bandish:1";
-    return raagSect(label);
+    var base = raagSect(label);
+    /* LAIKARI AND TANA BELONG TO A BANDISH, NOT TO THE RAAG. A bandish owns three pages:
+       स्थाई · अंतरा (its own), लयकारी and तान. A line says which bandish by its own "bnd"
+       field; without one it belongs to the first bandish, which is what every line written
+       before this rule means. */
+    if (base === "laikari" || base === "tana") {
+      var ln = null;
+      (l.lines || []).forEach(function (x) { if (!ln && x && x.label === label) ln = x; });
+      var bn = (ln && ln.bnd != null) ? String(ln.bnd) : "1";
+      return "bandish:" + bn + "|" + base;
+    }
+    return base;
   }
   function bandishNameOfKey(l, k) {
     var m = /^bandish:(\d+)$/.exec(k || "");
@@ -2641,6 +2653,20 @@ var UPLOAD_SEQ = 0;
     (l.lines || []).forEach(function (ln, i) { if (lineSection(l, ln.label) === k) lines.push(i); });
     /* The बंदिश page itself is an index, so it carries no recording at all. */
     if (k === "bandish") return { lines: lines, media: media };
+
+    /* a bandish's लयकारी or तान page: that bandish's lines, and only that bandish's recordings */
+    var bpart = /^bandish:(\d+)\|(laikari|tana)$/.exec(k || "");
+    if (bpart) {
+      var wantB = bpart[1], kindB = bpart[2];
+      (l.media || []).forEach(function (m, i) {
+        if (!m || m.hidden) return;
+        if (m.page) { if (m.page === k) media.push(i); return; }
+        var ownB = (m.bnd == null ? "1" : String(m.bnd));
+        if (ownB !== wantB) return;
+        if (raagSects(m.cls || m.name).indexOf(kindB) >= 0) media.push(i);
+      });
+      return { lines: lines, media: media };
+    }
 
     /* A bandish sub page ("bandish:2") must show ONLY that bandish's own recordings.
        Every bandish recording is filed under "bandish" by name, so without the "bnd" tag
@@ -2681,7 +2707,12 @@ var UPLOAD_SEQ = 0;
              every name only made the list harder to scan. It reads "१ · नवीन नाव". */
           var rn = marathiNum(i + 1);
           var rnNamed = nm && nm !== String(i + 1) && nm !== rn && !/^\d+$/.test(nm);
-          out.push({ k: "bandish:" + (i + 1), t: rn + (rnNamed ? " \u00b7 " + nm : ""), sub: true });
+          var bk = "bandish:" + (i + 1);
+          out.push({ k: bk, t: rn + (rnNamed ? " \u00b7 " + nm : ""), sub: true });
+          /* THE BANDISH OWNS TWO MORE PAGES: its लयकारी and its तान. They sit under it in the
+             rail, and exist even when they are empty - करण मोरि लागी has neither written. */
+          out.push({ k: bk + "|laikari", t: "लयकारी", sub: true, deep: true });
+          out.push({ k: bk + "|tana",    t: "तान",   sub: true, deep: true });
         });
         return;
       }
@@ -2706,6 +2737,8 @@ var UPLOAD_SEQ = 0;
     renderList();
   }
   function raagSectLabel(k) {
+    var bp = /^bandish:\d+\|(laikari|tana)$/.exec(k || "");
+    if (bp) return bp[1] === "laikari" ? "लयकारी" : "तान";
     if (/^bandish:/.test(k || "")) return "बंदिश";
     var hit = RAAG_SECS.filter(function (x) { return x.k === k; })[0];
     return hit ? hit.t : "";
@@ -3152,7 +3185,7 @@ var UPLOAD_SEQ = 0;
             /* THE COUNT, UNDER THE NAME - the alankar rail's shape. A section says how many
                lines it holds, so the rail tells you the size of a page before you open it. */
             var cnt = "";
-            if (!x.sub) {
+            if (!x.sub || x.deep) {
               try {
                 var pp = raagSectParts(l, x.k);
                 var n = (pp.lines || []).length;
@@ -3160,8 +3193,9 @@ var UPLOAD_SEQ = 0;
                 if (n) cnt = '<span class="sk-sub">' + n + "</span>";
               } catch (e) {}
             }
-            return '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") + '"><button class="sk-item' + on +
-              (x.sub ? " sub" : "") + '" data-id="' + l.id + '" data-s="' + x.k + '">' +
+            return '<div class="sk-row' + (x.sub ? " sk-row-sub" : "") + (x.deep ? " sk-row-deep" : "") +
+              '"><button class="sk-item' + on + (x.sub ? " sub" : "") + (x.deep ? " deep" : "") +
+              '" data-id="' + l.id + '" data-s="' + x.k + '">' +
               esc(x.t) + cnt + "</button></div>";
           }).join("") : "") + "</div>";
       }).join("");
@@ -3449,6 +3483,23 @@ var UPLOAD_SEQ = 0;
   }
 
   var KANTH = "https://api.github.com/repos/akshaybangalorekar/swar/contents/kanth.json";
+  /* THE RAAGS THE OWNER ADDED, in the repo. They lived only in this browser - sk_raags - so a
+     raag made with + Add Raag never reached the repository and never appeared on another
+     device. The list is { id, title } per raag, the same shape the button writes. */
+  var RAAGS = "https://api.github.com/repos/akshaybangalorekar/swar/contents/raags.json";
+  function raagsPush(cb) { listPush(RAAGS, "Update raags", userRaags, cb); }
+  function raagsSchedulePush() { listSchedulePush("raags", raagsPush); }
+  function raagsPull(cb) {
+    listPull(RAAGS, "raags.json", function (j) {
+      var mine = userRaags(), have = {};
+      mine.forEach(function (r) { if (r && r.id) have[r.id] = 1; });
+      (j.list || []).forEach(function (r) { if (r && r.id && !have[r.id]) { mine.push(r); have[r.id] = 1; } });
+      saveUserRaags(mine);
+      try { mergeUserRaags(); } catch (e) {}
+      try { renderList(); } catch (e) {}
+      if (state.group === "Raag") { var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e2) {} } }
+    }, cb);
+  }
   /* the recordings list itself - which files belong to which page, their order, their
      names. Kept in the repo so a file uploaded on one device reaches every device, and so
      the entry cannot be lost by clearing a browser. */
@@ -3646,6 +3697,7 @@ var UPLOAD_SEQ = 0;
     list.forEach(function (r) { if (r.id === id) { r.title = name; hit = true; } });
     if (!hit) list.push({ id: id, title: name });
     saveUserRaags(list);
+    try { raagsSchedulePush(); } catch (e) {}
     renderList();
   }
   /* A raag the owner deleted stays deleted. A raag he created lives in sk_raags, but the
@@ -3667,6 +3719,7 @@ var UPLOAD_SEQ = 0;
     var nm = (l && l.title) || id;
     pushHistory("deleted the raag " + nm);
     saveUserRaags(userRaags().filter(function (r) { return r.id !== id; }));
+    try { raagsSchedulePush(); } catch (e) {}
     var gone = deletedRaags();
     if (gone.indexOf(id) < 0) { gone.push(id); saveDeletedRaags(gone); }
     D.lessons = D.lessons.filter(function (x) { return x.id !== id; });
@@ -4777,7 +4830,7 @@ var UPLOAD_SEQ = 0;
       (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925" ? "" : '<span class="grp-n">' + n + "</span>");
     /* ON A BANDISH PAGE THIS BAR IS THE CARD'S HEADER - it says स्थाई or अंतरा and carries the
        transport - so it does not fold. Folding it would hide the only way to play the part. */
-    if (!/^bandish(:|$)/.test(String(state.raagSect || ""))) {
+    if (!/^bandish:\d+$/.test(String(state.raagSect || ""))) {
       b.onclick = function () { state.grp[grpKey(l, g)] = !open; renderNotation(l); };
     } else {
       b.classList.add("grp-bar");
@@ -5417,7 +5470,9 @@ var UPLOAD_SEQ = 0;
 
       /* A SPECIFIC BANDISH IS "bandish:1", NOT "bandish". Every check written as an exact
          match missed it, which is why the card kept its own header under the bar. */
-      var bandishPage = /^bandish(:|$)/.test(String(state.raagSect || ""));
+      /* only the bandish's own page (स्थाई · अंतरा) uses the bar above as its header; its
+         लयकारी and तान pages are ordinary card pages, like मुक्त आलाप */
+      var bandishPage = /^bandish:\d+$/.test(String(state.raagSect || ""));
       var head = document.createElement("div");
       head.className = "lc-head";
       /* THE BAR ABOVE IS THE HEADER ON A BANDISH PAGE. A card with its own header under that bar
@@ -6136,6 +6191,7 @@ var UPLOAD_SEQ = 0;
           lab = secName;
         }
         var line = { label: lab, text: v.t || "", added: true, idx: +k };
+        if (v.bnd != null) line.bnd = v.bnd;          // the bandish this line belongs to
         if (v.bd) {
           /* an added bandish line carries its own grid, so it draws the swar and bol lanes
              and gets the two-field editor, exactly like the bandish lines that came with the raag */
@@ -6197,6 +6253,9 @@ var UPLOAD_SEQ = 0;
   function addLine(l, sect, label) {
     var idx = nextAddIndex(l.id);
     var s = sect || null, lab = label || nextLabel(l, s), extra = {};
+    /* ON A BANDISH'S लयकारी OR तान PAGE, THE NEW LINE BELONGS TO THAT BANDISH */
+    var bp = /^bandish:(\d+)\|(laikari|tana)$/.exec(s || "");
+    if (bp) { extra.bnd = bp[1]; if (!label) lab = nextLabel(l, bp[2]); }
     if (s === "bandish") {
       var head = openSubHead(l);
       if (!head) { head = SUBHEADS[0]; state.grp[grpKey(l, SUBHEADS[0])] = true; }
@@ -9805,13 +9864,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   pullMarks();
   manchPull();
   try { kanthPull(); } catch (e) {}
+  try { raagsPull(); } catch (e) {}
   try { mediaPull(); } catch (e) {}
   try { sadhanaPull(); } catch (e) {}
   pullEdits();
   setInterval(autoSaveTick, 60000);    // background save + push every minute
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); }
-    else { pullMarks(); pullEdits(); try { kanthPull(); } catch (e) {} }
+    else { pullMarks(); pullEdits(); try { kanthPull(); } catch (e) {} try { raagsPull(); } catch (e2) {} }
   });
   window.addEventListener("pagehide", function () { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); });
   window.addEventListener("online", function () { flushPush(); });

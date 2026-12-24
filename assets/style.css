@@ -2807,3 +2807,7 @@ body::before, body::after { background: none !important; }
 .al-card .sk-sw.kan-host{ padding-left:7px; padding-right:7px }
 .lc-card .sk-run,
 .al-card .sk-run{ padding-left:0; padding-right:0 }
+
+/* a bandish's लयकारी and तान pages sit one step deeper than the bandish itself */
+.sk-row-deep{ padding-left:16px }
+.sk-item.deep{ font-size:.94em }
