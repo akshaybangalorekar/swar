@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.141.0";   // each page has its own taal - बंदिश, लयकारी, तान chosen separately
+  var APP_VERSION = "8.142.0";   // an added grid line is read and written under its own key
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6381,7 +6381,10 @@ var UPLOAD_SEQ = 0;
   function bandishRows(l, li) {
     var b = l.lines[li].bandish;
     if (!b) return [];
-    var e = editOf(l.id, li), ov = (e && e.b) || {};
+    /* AN ADDED LINE'S EDIT IS FILED UNDER ITS OWN KEY (1000+), NOT UNDER ITS POSITION.
+       editOf() takes a key - lineText() already passed editKeyFor(), this one passed the
+       position, so every grid that was added read no edit at all and drew blank. */
+    var e = editOf(l.id, editKeyFor(l, li)), ov = (e && e.b) || {};
     var n = b.rows.length, m = b.matras || 16;
     if (e && e.bd && e.bd.rows) n = e.bd.rows;   // the count can be changed by adding or removing
     /* a row added by hand exists only in the edit, so allow for rows past the sheet's */
@@ -6411,8 +6414,8 @@ var UPLOAD_SEQ = 0;
     map[String(rows.length)] = { swar: sw, lyric: ly };
     /* bd carries the taal through as well - writing only rows would wipe it, the same
        way saving the grid did before it was fixed. */
-    var cbd = ((state.edits[l.id] || {})[li] || {}).bd || {};
-    setLineEdit(l.id, li, { b: map, bd: {
+    var cbd = ((state.edits[l.id] || {})[editKeyFor(l, li)] || {}).bd || {};
+    setLineEdit(l.id, editKeyFor(l, li), { b: map, bd: {
       taal: cbd.taal || b.taal,
       matras: cbd.matras || b.matras,
       vibhag: cbd.vibhag || b.vibhag,
@@ -6438,9 +6441,9 @@ var UPLOAD_SEQ = 0;
       map[String(at)] = { swar: r.swar, lyric: r.lyric };
       at++;
     });
-    var curBd2 = ((state.edits[l.id] || {})[li] || {}).bd || {};
+    var curBd2 = ((state.edits[l.id] || {})[editKeyFor(l, li)] || {}).bd || {};
     var lineBd2 = (l.lines[li] && l.lines[li].bandish) || {};
-    setLineEdit(l.id, li, { b: map, bd: {
+    setLineEdit(l.id, editKeyFor(l, li), { b: map, bd: {
       taal: curBd2.taal || lineBd2.taal,
       matras: curBd2.matras || lineBd2.matras,
       vibhag: curBd2.vibhag || lineBd2.vibhag,
@@ -7513,7 +7516,7 @@ function notationEditor(l, li) {
       for (var i = 0; i < n; i++) {
         b[String(i)] = { swar: splitMatras(swL[i] || ""), lyric: splitMatras(lyL[i] || "") };
       }
-      var curBd = ((state.edits[l.id] || {})[li] || {}).bd || {};
+      var curBd = ((state.edits[l.id] || {})[editKeyFor(l, li)] || {}).bd || {};
       var lineBd = line.bandish || {};
       flashSaved(l, null, li, { b: b, bd: {
         taal: curBd.taal || lineBd.taal,
