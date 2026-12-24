@@ -2804,3 +2804,14 @@ body::before, body::after { background: none !important; }
   display:inline-flex; align-items:center; justify-content:center;
   background:var(--maroon); color:#fff; font-size:11px; font-weight:800; line-height:1;
 }
+
+/* ---------- THE NOTATION STARTS AT THE CARD'S LEFT WALL ----------
+   In a card the row was still reserving a column for the line's controls, and each swar carried
+   19px of padding on both sides for its hanging kan. Together they pushed the first swar a long
+   way in and made the line wrap early, which is the empty band he pointed at. */
+.lc-card .sk-line > .ln-ctl:not(:has(.ln-btn)),
+.al-card .sk-line > .ln-ctl:not(:has(.ln-btn)){ display:none }
+.lc-card .sk-sw.kan-host,
+.al-card .sk-sw.kan-host{ padding-left:7px; padding-right:7px }
+.lc-card .sk-run,
+.al-card .sk-run{ padding-left:0; padding-right:0 }
