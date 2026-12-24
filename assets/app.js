@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.129.0";   // the copies are cut when the page opens, not when you press play
+  var APP_VERSION = "8.130.0";   // no editing pill; editing switches itself off after 15 minutes idle
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2356,24 +2356,8 @@ var UPLOAD_SEQ = 0;
     });
   } catch (e) {}
 
-  /* a quiet pill that says edit mode is on, and how long is left */
-  function editBadge() {
-    var el = document.getElementById("editBadge");
-    if (!editingNow()) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "editBadge"; el.className = "edit-badge";
-      el.setAttribute("role", "status");
-      document.body.appendChild(el);
-    }
-    var left = "";
-    try {
-      var ms = (typeof editUntil === "number" && editUntil) ? (editUntil - Date.now()) : 0;
-      if (ms > 0) left = " \u00b7 " + Math.max(1, Math.round(ms / 60000)) + " min";
-    } catch (e) {}
-    el.innerHTML = ico("pen") + " Editing" + left;
-  }
-
+  /* THE EDITING PILL IS GONE. It sat at the bottom of the screen and counted down - a reminder
+     that editing was on, which the Edit switch at the top already says. */
   /* ---------------------------------------------------------------------------
      SELF-CHECK - the things that silently went wrong before.
 
@@ -3832,12 +3816,12 @@ var UPLOAD_SEQ = 0;
   /* Editing is per page now: a pen beside the heading opens that page's editor, and clicking
      it again closes it. The Settings switch only decides whether the pens are offered. */
   /* ---------- editing switches itself off ----------
-     Editing is on only while it is being used. Left alone for an hour it returns to view
+     Editing is on only while it is being used. Left alone for 15 minutes it returns to view
      mode by itself, so a page cannot be left editable and changed by a later stray tap.
-     Any tap, click, keypress or touch restarts the hour. It NEVER switches off while a
+     Any tap, click, keypress or touch restarts the 15 minutes. It NEVER switches off while a
      field holds text that has not been saved - losing what you were writing to a timer
      would be worse than leaving the page editable. */
-  var EDIT_IDLE_MS = 60 * 60 * 1000;
+  var EDIT_IDLE_MS = 15 * 60 * 1000;
   var editUntil = 0;
   function editTouched() { if (state.canEdit) editUntil = Date.now() + EDIT_IDLE_MS; }
   function editTimedOut() {
@@ -3848,7 +3832,7 @@ var UPLOAD_SEQ = 0;
     try { savePageAndPush(); } catch (e) {}
     setEditPage("");
     state.editOpen = {};
-    try { mkMsg("Editing switched off after an hour \u2014 the page was saved and pushed."); } catch (e) {}
+    try { mkMsg("Editing switched off after 15 minutes idle \u2014 the page was saved and pushed."); } catch (e) {}
     try { renderTabs(); renderList(); } catch (e) {}
     var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e) {} }
   }
@@ -8802,7 +8786,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        remove buttons on a bandish. Redrawing only the page left them missing until some
        other action happened to redraw the rail. */
     try { renderList(); } catch (e) {}
-    try { editBadge(); } catch (e) {}
   }
 
   /* --------------------------------------------------------------------------
@@ -9172,7 +9155,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         '<div class="set-gs">' +
           '<div class="gs-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +
           '<div class="gs-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. The <b>\u23f1</b> sets where that line starts.</div>' +
-          '<div class="gs-i"><b>3.</b> To change anything, switch <b>Edit</b> on at the top right \u2014 it applies to the page you are on. It switches itself off after an hour idle, and never while a field has unsaved text.</div>' +
+          '<div class="gs-i"><b>3.</b> To change anything, switch <b>Edit</b> on at the top right \u2014 it applies to the page you are on. It switches itself off after 15 minutes idle, and never while a field has unsaved text.</div>' +
           '<div class="gs-i"><b>4.</b> The <b>\u2913</b> beside a raag exports all of it as a PDF you can save or share.</div>' +
           '<div class="gs-i"><b>5.</b> \u0928\u093f\u0924\u094d\u092f \u0938\u093e\u0927\u0928\u093e is today\u2019s practice \u2014 write your own lines and tick them off.</div>' +
           '<div class="gs-i"><b>6.</b> On a tablet or phone, swipe in from the left edge to bring the list out.</div>' +
@@ -9892,7 +9875,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     window.addEventListener("resize", syncHeadHeight);
     window.addEventListener("orientationchange", function () { setTimeout(syncHeadHeight, 250); });
   } catch (e) {}
-  try { setInterval(editBadge, 20000); editBadge(); } catch (e) {}
   try { setTimeout(function () { selfCheck(true); }, 1500); } catch (e) {}
   /* One tap to edit, and one tap to stop. Editing used to live behind Settings and a PIN,
      which made the commonest thing you do in the app feel like administration. */
