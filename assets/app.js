@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.131.0";   // an upload whose file changed under it reads the sha again and retries once
+  var APP_VERSION = "8.132.0";   // leaving edit mode always cuts the copies; a running cut no longer swallows the request
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8768,6 +8768,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     try { flushPush(); } catch (e) {}               // offsets -> marks.json
     try { flushEdits(); } catch (e) {}              // notation -> edits.json
     try { mediaSchedulePush(); } catch (e) {}       // links -> media.json
+    /* the copies are made again on the next open too, so the once-per-page guard is reset */
+    try { state._autoCutFor = null; } catch (e) {}
     try { cutClipsForPage(lid, sect); } catch (e) {}  // and then the clips
     try { reportAfterPush(0); } catch (e) {}         // and say whether it reached the repo
     return committed;
@@ -9510,7 +9512,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   /* cut every timed line on the page that is being left in edit mode */
   var cutting = false;
   function cutClipsForPage(lid, sect) {
-    if (cutting) return;
+    /* A CUT ALREADY RUNNING MUST NOT SWALLOW THE REQUEST. Leaving edit mode while a copy was
+       still being made returned here and did nothing - and nothing tried again, so the copies
+       stayed missing until a play button asked for one days later. */
+    if (cutting) { setTimeout(function () { try { cutClipsForPage(lid, sect); } catch (e) {} }, 4000); return; }
     /* Named explicitly, because leaving a page pushes the OLD page while the new one is
        already open. Reading state here would cut the wrong page's clips. */
     var useLid = lid || state.lessonId;
