@@ -6,8 +6,9 @@
      {
       "name": "Take 1",
       "t": 0,
-      "at": 1797853701703,
-      "end": 9.888
+      "at": 1798114808068,
+      "end": 9.912,
+      "clip": "audio/clips/rg_durga/0.mp3"
      }
     ],
     "cur": 0
@@ -17,8 +18,9 @@
      {
       "name": "Take 1",
       "t": 9.88,
-      "at": 1797853704897,
-      "end": 18.72
+      "at": 1798114810467,
+      "end": 18.744,
+      "clip": "audio/clips/rg_durga/1.mp3"
      }
     ],
     "cur": 0
@@ -28,8 +30,9 @@
      {
       "name": "Take 1",
       "t": 18.71,
-      "at": 1797853707752,
-      "end": 45.312
+      "at": 1798114813452,
+      "end": 45.312,
+      "clip": "audio/clips/rg_durga/2.mp3"
      }
     ],
     "cur": 0
@@ -220,8 +223,7 @@
       "name": "Take 1",
       "t": 0,
       "at": 1798076101128,
-      "end": 13.68,
-      "clip": "audio/clips/rg_bhairavi/0.mp3"
+      "end": 13.68
      }
     ],
     "cur": 0
@@ -254,8 +256,7 @@
       "name": "Komal",
       "t": 5.3,
       "at": 1798076091912,
-      "end": 36.36,
-      "clip": "audio/clips/rg_bhairavi/3.mp3"
+      "end": 36.36
      }
     ],
     "cur": 0
@@ -266,8 +267,7 @@
       "name": "Komal",
       "t": 37.52,
       "at": 1798076133722,
-      "end": 70.752,
-      "clip": "audio/clips/rg_bhairavi/4.mp3"
+      "end": 70.752
      }
     ],
     "cur": 0
@@ -278,8 +278,7 @@
       "name": "Komal",
       "t": 70.74,
       "at": 1798076137379,
-      "end": 106.92,
-      "clip": "audio/clips/rg_bhairavi/5.mp3"
+      "end": 106.92
      }
     ],
     "cur": 0
@@ -290,8 +289,7 @@
       "name": "Komal",
       "t": 106.92,
       "at": 1798076140601,
-      "end": 136.8,
-      "clip": "audio/clips/rg_bhairavi/6.mp3"
+      "end": 136.8
      }
     ],
     "cur": 0
@@ -302,8 +300,7 @@
       "name": "Komal",
       "t": 136.78,
       "at": 1798076144290,
-      "end": 191.448,
-      "clip": "audio/clips/rg_bhairavi/7.mp3"
+      "end": 191.448
      }
     ],
     "cur": 0
@@ -314,8 +311,7 @@
       "name": "Komal",
       "t": 191.44,
       "at": 1798076148030,
-      "end": 242.04,
-      "clip": "audio/clips/rg_bhairavi/8.mp3"
+      "end": 242.04
      }
     ],
     "cur": 0
@@ -326,8 +322,7 @@
       "name": "Komal",
       "t": 244.26,
       "at": 1798076151922,
-      "end": 303.288,
-      "clip": "audio/clips/rg_bhairavi/9.mp3"
+      "end": 303.288
      }
     ],
     "cur": 0
@@ -338,8 +333,7 @@
       "name": "Komal",
       "t": 305.38,
       "at": 1798076154894,
-      "end": 363.264,
-      "clip": "audio/clips/rg_bhairavi/47.mp3"
+      "end": 363.264
      }
     ],
     "cur": 0
@@ -350,8 +344,7 @@
       "name": "Komal",
       "t": 363.26,
       "at": 1798076157645,
-      "end": 426.072,
-      "clip": "audio/clips/rg_bhairavi/48.mp3"
+      "end": 426.072
      }
     ],
     "cur": 0
@@ -370,5 +363,9 @@
   }
  },
  "alkomal": {},
- "tl_तीन ताल": {}
+ "tl_तीन ताल": {},
+ "my_my1ix8im": {},
+ "kn_mwzhgmsv": {},
+ "my_my1iowfk": {},
+ "rg_bhimpalasi": {}
 }
