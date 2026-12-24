@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.138.0";   // the bandish name in the rail reads at the same size as मुक्त आलाप
+  var APP_VERSION = "8.139.0";   // the raag pages sit inside a saffron spine (option C)
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3224,7 +3224,9 @@ var UPLOAD_SEQ = 0;
               esc(x.t) + cnt + "</button></div>";
             });
             if (inBnd) out += "</div>";
-            return out;
+            /* OPTION C: the raag's pages sit inside a saffron spine, so आरोह, मुक्त आलाप and the
+               bandish read as belonging to the raag above them. */
+            return '<div class="sk-inset">' + out + "</div>";
           })() : "") + "</div>";
       }).join("");
       if (editingNow()) {                        // adding a raag is an editing job

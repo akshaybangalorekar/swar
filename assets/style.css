@@ -2847,3 +2847,14 @@ body::before, body::after { background: none !important; }
   padding:11px 12px 2px; font-family:inherit;
 }
 .sk-bnd .sk-item.inbnd{ font-size:16px; font-weight:600 }
+
+/* ---------- THE RAAG'S PAGES SIT INSIDE A SPINE (option C) ----------
+   आरोह · अवरोह · पकड़, मुक्त आलाप and the bandish card are inset to the right with a 2px
+   saffron spine running beside them, so they read as belonging to the raag above. */
+.sk-inset{
+  margin:2px 0 6px 12px; padding-left:10px;
+  border-left:2px solid rgba(201,138,60,.45);
+  border-radius:0 0 0 2px;
+}
+.sk-inset .sk-bnd{ margin-left:0 }
+.sk-inset .sk-item{ width:100% }
