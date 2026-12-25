@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.147.0";   // the bandish bar shows its offset under the transport, like every card
+  var APP_VERSION = "8.148.0";   // an alankar page is a view of the alankars: one home for the notation
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2818,42 +2818,57 @@ var UPLOAD_SEQ = 0;
     if ((l.takes || []).indexOf(k) >= 0) return true;
     return mediaIdxFor(l, k) >= 0;
   }
+  /* ONE LINE ON AN ALANKAR PAGE, read from the alankar it belongs to. The page keeps no
+     text of its own - lineText() asks the alankar - so there is nothing here that can fall
+     out of step with the alankar's own notation. */
+  function alankarPageLine(ref, cat) {
+    var o = lesson(ref.srcLesson);
+    var ln = o && o.lines && o.lines[ref.srcLine];
+    if (!ln) return null;
+    /* THE LINE'S OWN FLAGS COME WITH IT. "3 taal theka" is marked onlyVideo - it is the
+       theka for the video take, and it belongs on the page only while a video is playing. */
+    var v = {
+      label: "Alankar " + alNumber(o) + " (" + cat.h + ") " + (ln.label || ""),
+      srcLesson: ref.srcLesson, srcLine: ref.srcLine
+    };
+    if (ln.onlyVideo) v.onlyVideo = true;
+    if (typeof ln.unit === "number") v.unit = ln.unit;
+    if (ln.bandish) v.bandish = ln.bandish;
+    return v;
+  }
+  function alankarPageLines(cat) {
+    var out = [];
+    lessonsOf("Alankar")
+      .filter(function (l) {
+        if (l.id === cat.id) return false;
+        /* a new alankar has no number in the 1-22 range, so it is let in by its take */
+        var mine = (l.takes || []).indexOf("mine") >= 0 || l.mine === true;
+        return (mine || alankarInScope(l)) && alankarHasTake(l, cat.k);
+      })
+      .sort(function (a, b) { return alNumber(a) - alNumber(b); })
+      .forEach(function (l) {
+        (l.lines || []).forEach(function (ln, si) {
+          if (isNoteLine(ln.label)) return;
+          var v = alankarPageLine({ srcLesson: l.id, srcLine: si }, cat);
+          if (v) out.push(v);
+        });
+      });
+    return out;
+  }
+  /* THE PAGE IS A VIEW OF THE ALANKARS, NOT A COPY OF THEM (v8.148).
+     Its lines are read from the alankars every time the page asks for them, so a correction
+     made on the page and a correction made on the alankar are the one correction - there is
+     no second copy of the notation to drift from the first. */
   function ensureAlankarPages() {
     ALANKAR_CATS.forEach(function (cat) {
-      var lines = [];
-      lessonsOf("Alankar")
-        .filter(function (l) {
-          if (l.id === cat.id) return false;
-          /* a new alankar has no number in the 1-22 range, so it is let in by its take */
-          var mine = (l.takes || []).indexOf("mine") >= 0 || l.mine === true;
-          return (mine || alankarInScope(l)) && alankarHasTake(l, cat.k);
-        })
-        .sort(function (a, b) { return alNumber(a) - alNumber(b); })
-        .forEach(function (l) {
-          (l.lines || []).forEach(function (ln, si) {
-            if (isNoteLine(ln.label)) return;
-            /* THE LINE'S OWN FLAGS COME WITH IT. "3 taal theka" is marked onlyVideo - it is
-               the theka for the video take, and it belongs on the page only while a video is
-               playing. Copying the text and dropping the flag made it appear on every alankar
-               from 5 to 21, in audio view, where it means nothing. */
-            var copy = {
-              label: "Alankar " + alNumber(l) + " (" + cat.h + ") " + (ln.label || ""),
-              text: ln.text || "",
-              srcLesson: l.id, srcLine: si
-            };
-            if (ln.onlyVideo) copy.onlyVideo = true;
-            if (typeof ln.unit === "number") copy.unit = ln.unit;
-            if (ln.bandish) copy.bandish = ln.bandish;
-            lines.push(copy);
-          });
-        });
       var cur = D.lessons.filter(function (x) { return x.id === cat.id; })[0];
-      var page = {
-        id: cat.id, group: "Alankar", title: "\u0905\u0932\u0902\u0915\u093e\u0930 \u2014 " + cat.h,
-        lines: lines, media: (cur && cur.media) || [], takes: []
-      };
-      if (cur) { cur.lines = page.lines; cur.title = page.title; }
-      else D.lessons.push(page);
+      var page = cur || { id: cat.id, group: "Alankar", media: [], takes: [] };
+      page.title = "\u0905\u0932\u0902\u0915\u093e\u0930 \u2014 " + cat.h;
+      Object.defineProperty(page, "lines", {
+        configurable: true, enumerable: true,
+        get: function () { return alankarPageLines(cat); }
+      });
+      if (!cur) D.lessons.push(page);
     });
   }
   /* the lesson that OWNS a line's timing - the alankar it came from, or the page itself */
@@ -5281,7 +5296,11 @@ var UPLOAD_SEQ = 0;
   /* Save says so, then returns to Save so it can be pressed again after more changes. The
      notation is redrawn when it flips back, so the page stays in step. */
   function flashSaved(l, btn, key, obj, replaceFields) {
-    setLineEdit(l.id, key, obj, replaceFields);
+    /* THE EDIT IS FILED WHERE THE LINE LIVES. On an alankar page the line is the alankar's
+       own, so the correction is written to the alankar - which is where the page reads it
+       back from. Filed under the page it would be read by nothing. */
+    var tgt = editTargetForKey(l, key);
+    setLineEdit(tgt.id, tgt.key, obj, replaceFields);
     /* Redraw at once. It used to redraw only when the "Saved" label timed out four seconds
        later, so deleting rows from a grid left them on screen - they looked as though the
        delete had not worked. The label is put back on the NEW button the redraw created. */
@@ -6269,6 +6288,9 @@ var UPLOAD_SEQ = 0;
 
   function applyAdds() {
     D.lessons.forEach(function (l) {
+      /* AN ALANKAR PAGE HAS NO LINES OF ITS OWN TO REBUILD: it reads them from the alankars
+         (ensureAlankarPages), so there is nothing here for an added line or an edit to do. */
+      if (alankarCatOf(l.id)) return;
       if (!l._base) l._base = (l.lines || []).slice();
       try { foldStrayBandish(l); } catch (e) {}
       try { nameOldBandish(l); } catch (e) {}
@@ -6386,14 +6408,42 @@ var UPLOAD_SEQ = 0;
     var ln = (l.lines || [])[li];
     return (ln && ln.added) ? String(ln.idx) : String(li);
   }
+  /* WHERE A LINE'S EDIT IS FILED. On an alankar page the line is the alankar's own, so its
+     edit is the alankar's: written to the alankar, where the page reads it back. */
+  function editTargetFor(l, li) {
+    var ln = (l && l.lines && l.lines[li]) || null;
+    if (ln && ln.srcLesson) {
+      var o = lesson(ln.srcLesson);
+      if (o && o !== l && o.lines && typeof ln.srcLine === "number") {
+        return { id: o.id, key: editKeyFor(o, ln.srcLine) };
+      }
+    }
+    return { id: l.id, key: editKeyFor(l, li) };
+  }
+  function editTargetForKey(l, key) {
+    var lines = (l && l.lines) || [];
+    for (var i = 0; i < lines.length; i++) {
+      if (editKeyFor(l, i) === String(key)) return editTargetFor(l, i);
+    }
+    return { id: l.id, key: String(key) };
+  }
   function editOf(id, li) {          // lookup must not create an entry just by looking
     var e = state.edits[id], v = e && e[String(li)];
     return (v && !v.del) ? v : null;   // a tombstone reads as "no edit"
   }
   function lineText(l, li) {
+    /* AN ALANKAR PAGE SHOWS THE ALANKAR'S OWN LINE, so its text is the alankar's text - read
+       from the alankar, which is where an edit to it is written too. */
+    var ln = l.lines[li];
+    if (ln && ln.srcLesson) {
+      var o = lesson(ln.srcLesson);
+      if (o && o !== l && typeof ln.srcLine === "number" && o.lines && o.lines[ln.srcLine]) {
+        return lineText(o, ln.srcLine);
+      }
+    }
     var e = editOf(l.id, editKeyFor(l, li));
     if (e && typeof e.t === "string") return e.t;
-    return (l.lines[li].text || "");
+    return (ln.text || "");
   }
   function bandishRows(l, li) {
     var b = l.lines[li].bandish;
