@@ -772,7 +772,7 @@ window.SANGEET ={
   {
    "id": "rg_bhimpalasi",
    "group": "Raag",
-   "title": "Raag भीमपालसी",
+   "title": "Raag भीमपालसी (old)",
    "lines": [
     {
      "label": "Note",
