@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.149.1";   // one transport rule on every page; dead transport helpers removed
+  var APP_VERSION = "8.149.2";   // the no-time message is gone: a line without an offset has no play button
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5530,7 +5530,12 @@ var UPLOAD_SEQ = 0;
     box.appendChild(btns);
     var tm = document.createElement("span");
     tm.className = "ln-time tr-time";
-    tm.textContent = offsetTimeText(off);
+    /* THE TIME UNDER THE BUTTONS: 0:00 \u2013 length while viewing; start \u2013 end while editing. */
+    if (state.canEdit) tm.textContent = fmtTime(off.t) + (off.end != null ? " \u2013 " + fmtTime(off.end) : "");
+    else {
+      var len = (off.end != null && off.end > off.t) ? (off.end - off.t) : null;
+      tm.textContent = "0:00" + (len != null ? " \u2013 " + fmtTime(len) : "");
+    }
     tm.title = state.canEdit ? "This line in the recording: start and end"
                              : "This line's own copy: 0:00 to its end";
     box.appendChild(tm);
@@ -7790,13 +7795,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }, 1000);
   }
 
-  function offsetTimeText(off) {
-    if (!off || off.t == null) return "";
-    if (state.canEdit) return fmtTime(off.t) + (off.end != null ? " \u2013 " + fmtTime(off.end) : "");
-    var len = (off.end != null && off.end > off.t) ? (off.end - off.t) : null;
-    return "0:00" + (len != null ? " \u2013 " + fmtTime(len) : "");
-  }
-
   function offsetForLine(l, li) {
     /* ON A CATEGORY PAGE THE LINE IS AN ALANKAR'S. Its timing belongs to that alankar, so
        the page asks the alankar rather than inventing a timing of its own. */
@@ -8156,7 +8154,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var live = state.video || state.audio;
     if (!live) { mkMsg("Pick a recording above first, then press play."); return; }
     var s = rowSeg(li, ri);
-    if (!s) { mkMsg("This row has no start yet \u2014 play to where it begins, then press the clock."); return; }
+    if (!s) return;                        // no offset, no transport (see offsetTransport)
     seekWhenReady(live, s.t);
     state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
     ensureLoop();
@@ -8357,36 +8355,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     playLine(li);
   }
-  function noTimeYet(li, why) {
-    /* Never start a recording from the top to stand in for a missing time: the file
-       holds several items, so you would hear the wrong one and think the times had
-       been shuffled. Say what is wrong instead. */
-    state.playingLine = -1;
-    syncLineBtns();
-    var r = state.lineRows[li];
-    if (r) {
-      r.classList.add("ln-flash");
-      setTimeout(function () { r.classList.remove("ln-flash"); }, 1900);
-      var old = r.querySelector(".ln-note"); if (old) old.remove();
-      var n = document.createElement("span");
-      n.className = "ln-note"; n.textContent = why;
-      /* When editing is off there is no clock, and saying "set it in edit mode" without
-         saying how is a dead end. Make the note the way in. */
-      if (!state.canEdit) {
-        n.classList.add("ln-note-btn");
-        n.title = "Switch Edit on for this page";
-        n.onclick = function (ev) {
-          ev.stopPropagation();
-          applyEditToggle(true);                       // the switch is the way in now
-          var l2 = lesson(state.lessonId); if (l2) renderStage(l2);
-        };
-      }
-      var ctl = r.querySelector(".ln-ctl");
-      if (ctl) ctl.appendChild(n); else r.appendChild(n);
-      setTimeout(function () { if (n.parentNode) n.remove(); }, 4200);
-    }
-    mkMsg(why);
-  }
   function videoLine(li) {                   // play this line on the video that is on screen
     var vd = state.video; if (!vd) return false;
     var s2 = segsOf()[li], e2 = lineEnds();
@@ -8411,18 +8379,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     if ((l.media[state.mediaIdx] || {}).kind === "video") {
       if (state.video) { videoLine(li); return; }        // a video we can drive
-      noTimeYet(li, "this recording plays in the player above \u2014 use its own play button");
+      /* the video is in Drive's own player (an iframe) - it cannot be seeked from here */
+      mkMsg("This recording plays in the player above \u2014 use its own play button.");
       return;
     }
     /* THE LINE'S OWN TIME COMES FIRST. This asked only the old per-recording store, so a
        line timed under the new model - or one whose recording has been deleted, with its
        clip still there - was reported as "no time set" and never played its copy. */
+    /* A LINE WITH NO OFFSET HAS NO PLAY BUTTON (offsetTransport shows the block only when
+       there is an offset), so there is nothing to tell the user here - only a stale click
+       could arrive, and it does nothing. */
     var s = offsetForLine(l, li) || segsOf()[li];
-    if (!s) {                              // nothing was ever timed for this line
-      noTimeYet(li, state.canEdit ? "no time set for this line \u2014 press the clock to set it"
-                                  : "no time set \u2014 tap here to switch editing on");
-      return;
-    }
+    if (!s) return;
     state.playingLine = li;
     startSeg(li);                          // 0:00 is a real time, not a missing one
   }
