@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.11";   // the kan is the same small grace note in a grid too
+  var APP_VERSION = "8.151.12";   // dead code removed, the alankar x takes the shared look
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2546,32 +2546,6 @@ var UPLOAD_SEQ = 0;
   function groupLabel(g) { return GROUP_LABEL[g] || g; }
 
   /* ---------- chrome ---------- */
-  /* Say where you are, in the header bar: राग › भैरवी › मुक्त आलाप. Without it the page
-     gives no clue once you are a few taps in. */
-  function renderWhere() {
-    /* the breadcrumb is gone from the banner; the writer stays so nothing calls a missing
-       element and throws */
-    if (!document.getElementById("skWhere")) return;
-    var el = document.getElementById("skWhere");
-    if (!el) return;
-    var parts = [];
-    if (state.group) parts.push(groupLabel(state.group));
-    var l = state.lessonId ? lesson(state.lessonId) : null;
-    if (l) {
-      parts.push(String(l.title || "").replace(/^Raag\s+/i, "").trim() || l.id);
-      if (l.group === "Raag" && state.raagSect) {
-        var sec = raagSectLabel(state.raagSect);
-        if (sec) parts.push(sec);
-        var bm = /^bandish:(\d+)$/.exec(state.raagSect);
-        if (bm) { try { var nm = (bandishNames(l) || [])[+bm[1] - 1]; if (nm) parts.push(nm); } catch (e) {} }
-      }
-    }
-    parts = parts.filter(Boolean);
-    el.innerHTML = parts.map(function (p, k) {
-      return (k ? '<span class="sep">\u203a</span>' : "") +
-        (k === parts.length - 1 ? "<b>" + esc(p) + "</b>" : esc(p));
-    }).join("");
-  }
   function renderTabs() {
     var el = $("#tabs");
     /* A TAB IS A CELL: an icon over a small-caps label, side by side with its neighbours and
@@ -2583,7 +2557,6 @@ var UPLOAD_SEQ = 0;
       return '<button class="sk-tab' + (g === state.group ? " on" : "") + '" data-g="' + g + '">' +
         ico(TAB_ICON[gi] || "music") + '<span class="sk-tab-lb">' + groupLabel(g) + "</span></button>";
     }).join("");
-    try { renderWhere(); } catch (e) {}
     try { syncHeadHeight(); } catch (e) {}   /* the strip is drawn now, so its height is real */
     Array.prototype.forEach.call(el.children, function (b) {
       b.onclick = function () {
@@ -2891,7 +2864,6 @@ var UPLOAD_SEQ = 0;
     try { localStorage.removeItem("sk_myAlCat"); } catch (e) {}
     try { syncMyAlCat(); } catch (e) {}
   }
-  function myAlCat() { var l = myAlCats(); return l.length ? l[0] : null; }
   /* THE FOURTH GROUP IS PUT INTO THE ONE ARRAY every reader already walks, so the rail, the
      stage, the tab's memory and the delete list all see it without being taught about it. */
   function syncMyAlCat() {
@@ -4401,7 +4373,6 @@ var UPLOAD_SEQ = 0;
   }
 
   function renderStage(l) {
-  try { renderWhere(); } catch (e) {}
     /* A re-render replaces the whole stage, which builds a new <audio> - and a new element
        starts at 0:00 and is paused. That is why a recording stopped and jumped back to the
        beginning in the middle of setting offsets: the background sync redraws the page, and
@@ -5727,7 +5698,6 @@ var UPLOAD_SEQ = 0;
       var it = seq[idx], line = it.line, li = it.li;
       var card = document.createElement("div");
       card.className = "lc-card";
-      if (curIsVideo) card.classList.add("lc-novideo");
 
       /* A SPECIFIC BANDISH IS "bandish:1", NOT "bandish". Every check written as an exact
          match missed it, which is why the card kept its own header under the bar. */
@@ -5794,10 +5764,6 @@ var UPLOAD_SEQ = 0;
            with no offset the header stays, so the card is not left without a name */
         if (bandishPage && host !== card.previousElementSibling) head.classList.remove("lc-head-bare");
       } catch (e) {}
-      /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
-         line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
-      /* every swar carries the kan-host class, with or without a mark - so look for the mark */
-      try { if (row.querySelector(".sk-sw .kan")) card.classList.add("has-kan"); } catch (e) {}
     });
   }
 
@@ -6130,7 +6096,7 @@ var UPLOAD_SEQ = 0;
          offered; a card he added can leave this page, and stays on the pages it is still on. */
       if (state.canEdit && owner && owner.mine) {
         var x = document.createElement("button");
-        x.type = "button"; x.className = "al-x";
+        x.type = "button"; x.className = "bndx-x al-x";
         x.title = "Remove this \u0905\u0932\u0902\u0915\u093e\u0930 from this page";
         x.innerHTML = ico("close");
         x.onclick = function (e) { if (e) e.stopPropagation(); alankarDropFrom(l, owner.id); };
@@ -10005,7 +9971,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
 
   /* ---------- boot ---------- */
-  // deep link:  ?lesson=rg_bhairavi   or   #rg_bhairavi
+  // deep link:  ?lesson=my_my2vyaz3   or   #my_my2vyaz3
   (function () {
     var m = /[?&]lesson=([^&#]+)/.exec(location.search);
     var id = m ? decodeURIComponent(m[1]) : (location.hash ? location.hash.slice(1) : "");
