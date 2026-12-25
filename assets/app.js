@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.5";   // one uploader: a single file is a list of one
+  var APP_VERSION = "8.151.6";   // the rail move arrows show only in edit mode
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3309,8 +3309,13 @@ var UPLOAD_SEQ = 0;
               ? '<button class="mv" data-name="' + l.id + '" title="Rename this raag">\u270e</button>' +
                 '<button class="mv" data-drop="' + l.id + '" title="Remove this raag">\u2715</button>'
               : "") +
-            '<button class="mv" data-r="' + l.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
-            '<button class="mv" data-r="' + l.id + '" data-d="1" title="Move down">' + ico("down") + '</button>' +
+            /* THE MOVE ARROWS ARE AN EDITING CONTROL (v8.151.6): in view mode the rail is just
+               the list, and the two arrows beside every raag name were the loudest thing on it.
+               The export button above stays in both modes - it only reads. */
+            (editingNow()
+              ? '<button class="mv" data-r="' + l.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
+                '<button class="mv" data-r="' + l.id + '" data-d="1" title="Move down">' + ico("down") + '</button>'
+              : "") +
           "</span></div>" +
           (open ? (function () {
             /* THE BANDISH IS A CARD IN THE RAIL, as the proposal drew it: its name on top, its
