@@ -1226,18 +1226,16 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
    same size and the gap to the swar below is identical with or without a murki on the kan. */
 .sk-sw.kan-host{padding-top:22px}
 .sk-sw .kan{position:absolute; left:50%; transform:translateX(-50%); top:1px; font-size:1em; padding-bottom:6px}
-/* THE SWARS OF A GRID SIT ON ONE LINE (v8.151.9).
-   A swar with a kan keeps room for it above the swar, and in a grid that padding pushed just
-   that one swar 20px below the rest of its row (a kan BELOW was fine - it adds its room at the
-   bottom). The room now comes from the lane, and the swar is pulled back up by the same
-   amount, so every swar in a row shares one baseline. A lane grows only when a row has a kan
-   (the .has-kan class is set in bandishView). */
-.bnd-swar .sk-sw.kan-host{padding-top:20px; margin-top:-20px}
-.bnd-swar .sk-sw .kan{font-size:1em; padding-bottom:5px}
-.bnd-lyr .sk-sw.kan-host{padding-top:22px; margin-top:-22px}
-.bnd-lyr .sk-sw .kan{font-size:1em}
-.bnd-swar.has-kan{padding-top:20px}
-.bnd-lyr.has-kan{padding-top:22px}
+/* THE KAN IS A SMALL GRACE NOTE IN A GRID TOO (v8.151.11).
+   These two rules set it to 1em - the size of the swar under it - and, being more specific
+   than .sk-sw .kan{font-size:.68em}, they won: in a तान / बंदिश / कंठस्थ grid the ornament
+   read as a second swar. It is the same .68em as everywhere else now. The room for it is
+   given by the cell (padding-top 22px, see "every main swar starts at the same height"),
+   and the swar itself is not pushed down by its kan. */
+.bnd-swar .sk-sw.kan-host{padding-top:20px}
+.bnd-swar .sk-sw .kan{font-size:.68em; padding-bottom:2px}
+.bnd-lyr .sk-sw.kan-host{padding-top:22px}
+.bnd-lyr .sk-sw .kan{font-size:.68em}
 .ed-syn-out .sk-sw.kan-host{padding-top:20px}
 .ed-syn-out .kan{top:1px; font-size:1em}
 /* the swar itself is one size wherever it appears, kan or not, mandra or not */
