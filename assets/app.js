@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.8";   // a deleted lesson no longer comes back on the next push
+  var APP_VERSION = "8.151.9";   // the swars of a grid sit on one line, kan or not
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7251,6 +7251,10 @@ var UPLOAD_SEQ = 0;
         if (!usedSw[i]) fillCell(sl.children[i], swTxt);
         if (!usedLy[i]) fillCell(ll.children[i], lyTxt);   // a tana grid has no lyric lane
       }
+      /* A ROW WITH A KAN GROWS ABOVE (v8.151.9): the room for the kan belongs to the lane, not
+         to the one swar that carries it - see the .has-kan rules in style.css. */
+      if (sl.querySelector(".kan")) sl.classList.add("has-kan");
+      if (ll.querySelector(".kan")) ll.classList.add("has-kan");
       /* every row has the same shape — a label column, the lane, and a matching gap —
          so the marks, the matra numbers and both lanes all start at the same place */
       var lab = laneLabel(trow !== null ? String(trow + 1) + "." : "\u0938\u094d\u0935\u0930");
