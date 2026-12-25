@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.150.1";   // one media-add function every page calls
+  var APP_VERSION = "8.150.2";   // a page change stops the line copy; one thing plays at a time
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3845,7 +3845,21 @@ var UPLOAD_SEQ = 0;
     state.raf = 0;
     if (state.audio) { try { state.audio.pause(); } catch (e) {} state.audio = null; }
     if (state.video) { try { state.video.pause(); } catch (e) {} state.video = null; }
+    /* A LINE'S OWN COPY IS A SEPARATE ELEMENT and it kept playing across a page change - and
+       state.clipLine stayed at the old page's line index. So pressing play on a card with the
+       same index on the new page re-played the OLD page's copy: "it played the offset I played
+       before that". A page change now stops the copy and forgets both line keys. */
+    stopClip();
+    state.clipLine = -1;
+    state.playingLine = null;
     state.segPlay = null; state.lineRows = [];
+  }
+  /* ONLY ONE THING PLAYS AT A TIME. The recording (state.audio / state.video) and a line's own
+     copy (#auClip) are two separate elements; starting one must stop the other, or the previous
+     line's copy keeps playing over the new line. */
+  function stopClip() {
+    var c = document.getElementById("auClip");
+    if (c && !c.paused) { try { c.pause(); } catch (e) {} }
   }
 
   function setRail(hidden) {
@@ -8137,6 +8151,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var src = audioSources(m)[0];
     if (au.getAttribute("src") !== src) { au.setAttribute("src", src); try { au.load(); } catch (e) {} }
     var at = (off && off.t != null) ? off.t : 0;
+    stopClip();
     seekWhenReady(au, at);
     state.playingLine = String(li);
     state.segPlay = { line: String(li), start: at, end: (off && off.end != null) ? off.end : 1e9, loop: false };
@@ -8183,6 +8198,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!live) { mkMsg("Pick a recording above first, then press play."); return; }
     var s = rowSeg(li, ri);
     if (!s) return;                        // no offset, no transport (see TRANSPORT.block)
+    stopClip();
     seekWhenReady(live, s.t);
     state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
     ensureLoop();
@@ -8351,7 +8367,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function toggleLine(li) {
     if (state.clipLine === li) {
       var ce = document.querySelector("#auClip");
-      if (ce) { if (ce.paused) ce.play().catch(function () {}); else ce.pause(); syncLineBtns(); return; }
+      if (ce) {
+        if (ce.paused) {
+          if (state.audio) { try { state.audio.pause(); } catch (e) {} }
+          if (state.video) { try { state.video.pause(); } catch (e) {} }
+          ce.play().catch(function () {});
+        } else ce.pause();
+        syncLineBtns(); return;
+      }
     }
     var vd = state.video, l0 = lesson(state.lessonId);
     if (vd && l0 && (l0.media[state.mediaIdx] || {}).kind === "video") {
@@ -8389,6 +8412,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var t = (s2 && typeof s2.t === "number") ? s2.t : 0;
     try { vd.currentTime = t; } catch (e) {}
     state.segPlay = { line: li, start: t, end: state.canEdit ? 1e9 : ((e2[li] != null) ? e2[li] : 1e9), loop: state.segLoop };
+    stopClip();
     vd.play().catch(function () {});
     highlightLine(li);
     syncLineBtns();
@@ -8506,6 +8530,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var stop = l ? endForLine(l, li) : 1e9;
 
     function go() {
+      stopClip();
       seekTo(au, s.t); seekWhenReady(au, s.t);
       /* WHILE EDITING THERE IS NO STOP MARKER. You are moving about the recording with the
          clock, the stop sign and rewind; a marker that says "stop at this line's end" made
@@ -9837,6 +9862,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     if (!off || off.t == null) return;
     var end = (off.end != null) ? off.end : 1e9;
+    stopClip();
     seekWhenReady(live, off.t);
     state.segPlay = { line: String(key), start: off.t, end: end, loop: false };
     state.playingLine = String(key);
