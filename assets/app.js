@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.1";   // one TIMING method for the clock/stop and one MEDIA method for recordings
+  var APP_VERSION = "8.151.2";   // headings in Devanagari; every page can be exported
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2240,8 +2240,30 @@ var UPLOAD_SEQ = 0;
     return out;
   }
 
+  /* THE LINE'S NAME ON PAPER: the same words the page shows. An alankar line's label is
+     "Alankar 3 (Komal) Aaroh" - on paper it reads "अलंकार 3 · आरोह"; a taal's "Common theka"
+     reads "ठेका". */
+  function exportLabel(lab) {
+    var m = /^Alankar\s+(\d+)\s*\(([^)]*)\)\s*(.*)$/i.exec(lab || "");
+    if (m) return "\u0905\u0932\u0902\u0915\u093e\u0930 " + m[1] + " \u00b7 " + (CARD_LABEL[(m[3] || "").trim()] || m[3]);
+    var t = String(lab || "").trim();
+    return CARD_LABEL[t] || t;
+  }
+
   /* build the whole document */
   function exportBuild(l) {
+    /* ANY PAGE THAT IS NOT A RAAG (v8.151.2): its lines, in order - a taal's theka, an
+       alankar page, a kanth song (its grids). One builder for every page. */
+    if (l.group !== "Raag") {
+      var h0 = '<div class="ex-doc"><div class="ex-head"><h1>' + esc(l.title || "") + '</h1>' +
+        '<div class="ex-sub">\u0938\u094d\u0935\u0930\u0938\u093e\u0927\u0928\u093e \u00b7 exported ' + new Date().toLocaleDateString() + '</div></div>';
+      (l.lines || []).forEach(function (ln, i) {
+        if (ln.bandish) h0 += exGrid(l, i, exportLabel(ln.label || ""));
+        else h0 += exLine(exportLabel(ln.label || ""), ln.text || "");
+      });
+      h0 += '</div>';
+      return h0;
+    }
     var secs = [
       { k: "aaroh",  t: "\u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939 \u00b7 \u092a\u0915\u0921\u093c" },
       { k: "mukt",   t: "\u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a" },
@@ -2366,8 +2388,10 @@ var UPLOAD_SEQ = 0;
   function exportAsk(l) {
     var wiz =
       '<div class="set-h">Export ' + esc(l.title || "this raag") + '</div>' +
-      '<div class="set-lab">Every page of this raag \u2014 \u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939 \u00b7 \u092a\u0915\u0921, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, ' +
-        '\u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928 and every \u092c\u0902\u0926\u093f\u0936 \u2014 in one document, with the notation, the taal and the matra columns.</div>' +
+      '<div class="set-lab">' + (l.group === "Raag"
+        ? 'Every page of this raag \u2014 \u0906\u0930\u094b\u0939 \u00b7 \u0905\u0935\u0930\u094b\u0939 \u00b7 \u092a\u0915\u0921, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, ' +
+          '\u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928 and every \u092c\u0902\u0926\u093f\u0936 \u2014 in one document, with the notation, the taal and the matra columns.'
+        : 'This page \u2014 its notation, in order, in one document.') + '</div>' +
       '<div class="ex-ask">' +
         '<button class="sk-btn wiz-go" id="exGo">Open the print view</button>' +
         '<button class="sk-btn" id="exCancel">Cancel</button>' +
@@ -3005,6 +3029,21 @@ var UPLOAD_SEQ = 0;
   function renderList() {
     renderListRaw();
     try { decorateRail(); } catch (e) {}
+    try { wireExportBtns(); } catch (e) {}
+  }
+
+  /* THE EXPORT BUTTON IN ANY RAIL ROW (v8.151.2): every page can be exported, not only a raag.
+     The raag rail wires its own (they share the .mv handler); this catches the rest. */
+  function wireExportBtns() {
+    Array.prototype.forEach.call(document.querySelectorAll("#list .ex-btn"), function (b) {
+      if (b.dataset.wired) return;
+      b.dataset.wired = "1";
+      b.onclick = function (e) {
+        if (e) e.stopPropagation();
+        var l = lesson(b.dataset.export);
+        if (l) exportAsk(l);
+      };
+    });
   }
 
   /* ---------- ONE LOOK FOR EVERY LEFT RAIL ----------
@@ -3084,7 +3123,8 @@ var UPLOAD_SEQ = 0;
           var sl = lesson(song.id);
           var nm = (sl && sl.title) || song.name || "Song";
           kh += '<div class="sk-row"><button class="sk-item' + on + '" data-id="' + song.id + '">' +
-                esc(nm) + "</button>";
+                esc(nm) + "</button>" +
+                '<button class="mv ex-btn" data-export="' + song.id + '" title="Export this song as a PDF">\u2913</button>';
           if (editingNow()) {
             kh += '<input class="bndx-name kn-name" data-id="' + song.id + '" value="' +
                   esc(nm).replace(/"/g, "&quot;") + '" title="Rename this song">' +
@@ -3167,9 +3207,12 @@ var UPLOAD_SEQ = 0;
         /* THE ONE YOU ARE IN IS MARKED. Three rows and no mark meant you could not tell from
            the rail which category the page belonged to. */
         var _curCat = (ALANKAR_CATS.filter(function (c) { return c.id === state.lessonId; })[0] || {}).k;
+        var _cid = (ALANKAR_CATS.filter(function (c) { return c.k === sec.k; })[0] || {}).id || "";
         html += '<div class="sk-sec"><div class="sk-row"><button class="sk-item al-cat' +
           (sec.k === _curCat ? " on" : "") + '" data-cat="' + sec.k + '">' +
-          sec.h + ' <span class="sk-sub">' + items.length + "</span></button></div></div>";
+          sec.h + ' <span class="sk-sub">' + items.length + "</span></button>" +
+          (_cid ? '<button class="mv ex-btn" data-export="' + _cid + '" title="Export this page as a PDF">\u2913</button>' : "") +
+          "</div></div>";
       });
       /* + ADD अलंकार, in the rail, in edit mode */
       if (editingNow()) {
@@ -3209,6 +3252,7 @@ var UPLOAD_SEQ = 0;
             '<span class="sk-big">' + esc(k) + '</span>' +
             (l.sub ? '<span class="sk-dash">\u2013</span><span class="sk-small">' + esc(l.sub) + "</span>" : "") +
             "</button>" +
+            '<button class="mv ex-btn" data-export="' + l.id + '" title="Export this \u0924\u093e\u0932 as a PDF">\u2913</button>' +
             ((editingNow() || state.canEdit) && mineTaal ? '<button class="bndx-x taal-x" data-id="' + l.id + '" title="Remove this \u0924\u093e\u0932">' + ico("close") + "</button>" : "") +
             "</div></div>";
         }
@@ -3217,7 +3261,8 @@ var UPLOAD_SEQ = 0;
           "</div>" +
           g.map(function (l) {
             return '<button class="sk-item' + (l.id === state.lessonId ? " on" : "") + '" data-id="' + l.id + '">' +
-              esc(l.title) + (l.sub ? '<span class="sk-sub">' + esc(l.sub) + "</span>" : "") + "</button>";
+              esc(l.title) + (l.sub ? '<span class="sk-sub">' + esc(l.sub) + "</span>" : "") + "</button>" +
+              '<button class="mv ex-btn" data-export="' + l.id + '" title="Export this \u0924\u093e\u0932 as a PDF">\u2913</button>';
           }).join("") + "</div>";
       }).join("");
       /* + ADD ताल, in the rail, in edit mode - the same place राग and कंठस्थ keep theirs */
@@ -5624,13 +5669,13 @@ var UPLOAD_SEQ = 0;
   var TRANSPORT = {
     /* the block for one unit, or null when that unit has no offset */
     block: function (l, li, ri) {
-      return transportBlock((ri != null) ? rowSeg(li, ri) : offsetForLine(l, li), li, ri);
+      return transportBlock(TIMING.offset(l, li, ri), li, ri);
     },
     /* a card holding several lines (an \u0905\u0932\u0902\u0915\u093e\u0930: \u0906\u0930\u094b\u0939 + \u0905\u0935\u0930\u094b\u0939) shows one block, for the first
        of its lines that has an offset - null when none has one */
     blockFor: function (l, lis) {
       for (var i = 0; i < lis.length; i++) {
-        var o = offsetForLine(l, lis[i]);
+        var o = TIMING.offset(l, lis[i]);
         if (o && o.t != null) return { el: transportBlock(o, lis[i], null), li: lis[i] };
       }
       return null;
@@ -5650,7 +5695,11 @@ var UPLOAD_SEQ = 0;
     toggle: function (li, ri) { transportToggle(li, ri); },
     timeEl: function (key) { return timeElFor(key); }
   };
-  var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921" };
+  /* THE CARD HEADING IS THE PAGE'S WORD, IN DEVANAGARI (v8.151.2). The line labels in the data
+     are English - Aaroh, Sthayi, "Common theka" - and the card heading used them as they were. */
+  var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921",
+                     "Sthayi": "\u0938\u094d\u0925\u093e\u0908", "Antara": "\u0905\u0902\u0924\u0930\u093e",
+                     "Common theka": "\u0920\u0947\u0915\u093e" };
   function lineCards(l, box) {
     if (alankarCatOf(l.id)) return;                 // the alankar pages have their own grouping
     var rows = [].slice.call(box.querySelectorAll(".sk-line"));
@@ -8242,7 +8291,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var mi = 0, m = (o.media || [])[mi];
     while (m && m.hidden) { mi++; m = (o.media || [])[mi]; }
     if (!m) { mkMsg("\u201c" + (o.title || "this alankar") + "\u201d has no recording yet \u2014 open that alankar and add its audio."); return true; }
-    var off = offsetForLine(o, (typeof ln.srcLine === "number") ? ln.srcLine : 0);
+    var off = TIMING.offset(o, (typeof ln.srcLine === "number") ? ln.srcLine : 0);
     var au = document.getElementById("auHolder") && document.querySelector("#auHolder audio:not(#auClip)");
     if (!au) { mkMsg("The player is not ready yet \u2014 try again in a moment."); return true; }
     var src = audioSources(m)[0];
@@ -8422,7 +8471,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
            while the timestamp on screen still reads correctly. Put the playhead back on
            the line first unless we are genuinely paused inside it. */
         var l1 = lesson(state.lessonId);
-        var s2 = segsOf()[li] || (l1 && offsetForLine(l1, li));
+        var s2 = segsOf()[li] || (l1 && TIMING.offset(l1, li));
         var stop = l1 ? endForLine(l1, li) : 1e9;
         if (s2) { if (au.currentTime < s2.t - 0.25 || au.currentTime >= stop - 0.05) { seekTo(au, s2.t); } seekWhenReady(au, s2.t); }
         /* re-arm: a finished segment clears segPlay, so without this the resumed line
@@ -8472,7 +8521,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     /* A LINE WITH NO OFFSET HAS NO PLAY BUTTON (TRANSPORT.block shows the block only when
        there is an offset), so there is nothing to tell the user here - only a stale click
        could arrive, and it does nothing. */
-    var s = offsetForLine(l, li) || segsOf()[li];
+    var s = TIMING.offset(l, li) || segsOf()[li];
     if (!s) return;
     state.playingLine = li;
     startSeg(li);                          // 0:00 is a real time, not a missing one
@@ -8481,7 +8530,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      row displays. Playback used lineEnds(), which reads only the recording currently loaded,
      so a line timed on another recording stopped early on screen but played on. */
   function endForLine(l, li) {
-    var o = offsetForLine(l, li);
+    var o = TIMING.offset(l, li);
     if (o && o.end != null) return o.end;
     var e = lineEnds()[li];
     return (e != null) ? e : 1e9;
@@ -8525,7 +8574,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   function startSeg(li) {
     var l = lesson(state.lessonId);
     var au = state.audio, s = segsOf()[li];
-    var off = l ? offsetForLine(l, li) : null;
+    var off = l ? TIMING.offset(l, li) : null;
     /* a line that has its own clip plays that: it starts at zero, so no seek is needed */
     /* WHILE EDITING, PLAY THE RECORDING, NOT THE COPY. You are finding where lines start and
        end, which needs the parent file; and a copy that has not been published yet made the
@@ -9787,7 +9836,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (len == null) {
         /* the copy's length is not known until it has loaded; the offset it was cut from
            already says how long it is */
-        var off = offsetForLine(lesson(state.lessonId), li);
+        var off = TIMING.offset(lesson(state.lessonId), li);
         if (off && off.end != null && off.end > off.t) len = off.end - off.t;
       }
       var now = (at != null) ? at : au.currentTime;
@@ -9804,7 +9853,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         off = rowSeg(+pr[0], +pr[1]);
       } else {
         var l = lesson(state.lessonId);
-        off = l ? offsetForLine(l, +key) : null;
+        off = l ? TIMING.offset(l, +key) : null;
       }
       /* both ends ride on the URL: changing either makes a new copy, and a new copy must not
          be served from the browser's cache of the old one */
@@ -9889,7 +9938,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       var pr = String(key).split(".");
       off = rowSeg(+pr[0], +pr[1]);
     } else {
-      off = offsetForLine(l, +key);
+      off = TIMING.offset(l, +key);
     }
     if (!off || off.t == null) return;
     var end = (off.end != null) ? off.end : 1e9;
