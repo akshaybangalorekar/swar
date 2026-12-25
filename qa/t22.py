@@ -36,7 +36,7 @@ BODY = """
 
   return (async function () {
     /* the transport is on the card's header now; the line keeps only its clock and stop */
-    var b = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+    var b = q('.tr-block .tr-play');
     chk('the card has a play button', function () { return !!b ? true : 'none'; });
     if (b) b.click();
     /* the retry re-requests the same copy with a cache-busting suffix, so a stale 404 is not
@@ -62,7 +62,7 @@ BODY_NOCOPY = lib.MOCKGIT + """
   return (async function () {
     await loadB64();
     var before = (window.__SENT || []).length;
-    var b = q('.ln-btn.playb');
+    var b = q('.tr-play');
     if (b) b.click();
     var said = msg();          /* what it says the moment you press */
     await wait(1200);
@@ -77,7 +77,7 @@ BODY_NOCOPY = lib.MOCKGIT + """
     /* THE SANDBOX HAS NO SOUND. It can prove the control is wired and that the page did not
        fetch the whole recording; it cannot prove where the playhead lands. Said plainly. */
     chk('the play is wired and nothing was fetched to start it', function () {
-      var b2 = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+      var b2 = q('.tr-block .tr-play');
       return (b2 && typeof b2.onclick === 'function') ? true : 'the card play has no handler'; });
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();

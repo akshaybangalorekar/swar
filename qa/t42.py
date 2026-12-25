@@ -37,14 +37,14 @@ BODY = """
     chk('the recording is loaded', function () { return !!a ? true : 'no audio'; });
     if (!a) return;
 
-    var play = q('.sk-line .ln-btn.playb');
+    var play = q('.sk-line .tr-play');
     if (play) play.click();
     await wait(600);
 
     /* move well past the line's end, then rewind: it must not be stopped by a marker */
     a.currentTime = 8;   // the test file is about ten seconds long
     var back = q('.sk-line .ln-btn.sk5');
-    var minus = [].slice.call(document.querySelectorAll('.lc-tr .lc-b, .al-tr .al-b'))
+    var minus = [].slice.call(document.querySelectorAll('.tr-block .tr-b'))
       .filter(function (b) { return /back/i.test(b.title || ''); })[0];
     chk('the card offers a rewind', function () { return !!minus ? true : 'no rewind button on the card'; });
     if (minus) minus.click();

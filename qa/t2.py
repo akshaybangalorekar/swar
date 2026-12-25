@@ -11,7 +11,7 @@ chk('aaroh draws swar', function(){ return n('.sk-sw')>0 || 'none'; });
 chk('aaroh offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink'); });
 chk('aaroh shows the taal bar? (no - sung lines, not a grid)', function(){ return !has('.sk-taalbar'); });
 /* the transport moved to the card's header; the line keeps only its clock and stop */
-chk('aaroh cards carry the transport', function(){ return n('.lc-tr .lc-play')>0 || 'none'; });
+chk('aaroh cards carry the transport', function(){ return n('.tr-block .tr-play')>0 || 'none'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, sect="aaroh")
 a,b=report("5. RAAG — आरोह", L); P+=a; F+=b

@@ -56,7 +56,7 @@ BODY = """
 VIEW = """
   function q(s){ return document.querySelector(s); }
   return (async function () {
-    var b = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+    var b = q('.tr-block .tr-play');
     if (b) b.click();
     await new Promise(function (r) { setTimeout(r, 600); });
     var c = q('#auClip');

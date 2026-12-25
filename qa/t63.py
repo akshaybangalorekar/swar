@@ -27,11 +27,11 @@ BODY = r"""
 
     chk('every card carries one transport, in its header', function () {
       var cards = document.querySelectorAll('.al-card').length;
-      var plays = document.querySelectorAll('.al-card .al-head .al-play').length;
+      var plays = document.querySelectorAll('.al-card .al-head .tr-play').length;
       return plays === cards ? true : (plays + ' card plays for ' + cards + ' cards'); });
 
     chk('and no line inside a card carries one of its own', function () {
-      var n = document.querySelectorAll('.al-card .sk-line .ln-btn.playb').length;
+      var n = document.querySelectorAll('.al-card .sk-line .tr-play').length;
       return n === 0 ? true : (n + ' per-line plays left'); });
 
     chk('the run is built from the card lines at press time', function () {

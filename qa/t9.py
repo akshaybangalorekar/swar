@@ -76,7 +76,7 @@ BODY_CLIP = """
     window.__PLAYED.push(this.id || this.tagName);
     return _p.apply(this, arguments).catch(function () {});
   };
-  var b = $('.lc-tr .lc-play') || $('.al-tr .al-play'); if (b) b.click();
+  var b = $('.tr-block .tr-play'); if (b) b.click();
   chk('the clip element is created and pointed at the clip', function () {
     var c = document.querySelector('#auClip');
     /* the copy carries its span on the URL now, so a re-cut copy is not served from cache */

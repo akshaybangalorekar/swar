@@ -50,7 +50,7 @@ BODY = """
 
     /* the play lives on the card's header now; the copy state still shows there */
     chk('the card play is present while a copy is being made', function () {
-      var pb = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+      var pb = q('.tr-block .tr-play');
       return !!pb ? true : 'no play on the card'; });
 
     /* moving before playing must not leave the recording unable to play */

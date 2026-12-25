@@ -35,7 +35,7 @@ BODY = """
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   return (async function () {
     /* the transport is on the card's header now */
-    var b = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+    var b = q('.tr-block .tr-play');
     chk('the card has a play button', function () { return !!b ? true : 'none'; });
     if (b) b.click();
     /* three attempts at 3s, 6s, 9s, then it gives up and falls back */

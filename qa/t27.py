@@ -55,7 +55,7 @@ BODY_PLAY = """
   function q(s){ return document.querySelector(s); }
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   return (async function () {
-    var b = q('.ln-btn.playb');
+    var b = q('.tr-play');
     if (b) b.click();
     await wait(600);
     /* headless blocks real playback, so the copy is advanced by hand and its own update is
@@ -76,7 +76,7 @@ BODY_PLAY = """
     var c2 = q('#auClip');
     if (c2) { try { c2.currentTime = 2; } catch (e) {} c2.dispatchEvent(new Event('timeupdate')); }
     /* -5 and +5 are on the CARD'S header now, with the rest of the transport */
-    var btns = [].slice.call(document.querySelectorAll('.lc-tr .lc-b, .al-tr .al-b'));
+    var btns = [].slice.call(document.querySelectorAll('.tr-block .tr-b'));
     var plus = btns.filter(function (b) { return /forward/i.test(b.title || ''); })[0];
     var minus = btns.filter(function (b) { return /back/i.test(b.title || ''); })[0];
     chk('the card offers -5 and +5', function () { return (plus && minus) ? true : 'no skip buttons on the card'; });

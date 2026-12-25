@@ -39,7 +39,7 @@ BODY = """
     if (!a) return;
 
     /* move before playing anything */
-    var fwd = [].slice.call(document.querySelectorAll('.lc-tr .lc-b, .al-tr .al-b'))
+    var fwd = [].slice.call(document.querySelectorAll('.tr-block .tr-b'))
       .filter(function (b) { return /forward/i.test(b.title || ''); })[0];
     chk('the card has a forward button', function () { return !!fwd ? true : 'none'; });
     if (fwd) fwd.click();

@@ -46,7 +46,7 @@ BODY = """
     /* NO TRANSPORT ON THE CARD ANY MORE. The recordings are per line, so a card play could only
        ever start the first line; every line now carries its own. */
     chk('and nothing else carries a transport', function () {
-      var n = document.querySelectorAll('.al-card .sk-line .ln-btn.playb').length;
+      var n = document.querySelectorAll('.al-card .sk-line .tr-play').length;
       return n === 0 ? true : (n + ' per-line plays left in the cards'); });
 
     chk('the lines inside keep their clock', function () {
@@ -57,7 +57,7 @@ BODY = """
     /* ONE TRANSPORT, IN THE CARD'S HEADER - the same on every page. A card holding several
        lines runs them in order. */
     chk('every card carries one transport, in its header', function () {
-      var bad = cards.filter(function (c) { return c.querySelectorAll('.al-head .al-play').length !== 1; });
+      var bad = cards.filter(function (c) { return c.querySelectorAll('.al-head .tr-play').length !== 1; });
       return bad.length === 0 ? true : (bad.length + ' cards without exactly one'); });
 
     chk('the two lines are आरोह and अवरोह', function () {

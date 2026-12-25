@@ -42,7 +42,7 @@ EDIT_PLAYS = """
   function q(s){ return document.querySelector(s); }
   return (async function () {
     var a = q('#auHolder audio:not(#auClip)');
-    var b = q('.lc-tr .lc-play') || q('.al-tr .al-play');
+    var b = q('.tr-block .tr-play');
     chk('the card has a play button', function () { return !!b ? true : 'none'; });
     if (b) b.click();
     await new Promise(function (r) { setTimeout(r, 700); });

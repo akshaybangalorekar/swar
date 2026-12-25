@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.148.0";   // an alankar page is a view of the alankars: one home for the notation
+  var APP_VERSION = "8.149.0";   // one transport rule on every page: no offset, no transport
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4628,16 +4628,29 @@ var UPLOAD_SEQ = 0;
     return au;
   }
   /* the counter on the line or row that is playing, moved by the recording's own clock */
+  /* WHERE A LINE'S OFFSET TEXT IS ON SCREEN. It is inside the one transport block, so it sits
+     in the card's header, on the बंदिश bar above it, or in a कंठस्थ row's own strip.
+     state.rowTimes remembers the rows (their key is "li.ri", not a line index). */
+  function timeElFor(key) {
+    try {
+      if (state.rowTimes && state.rowTimes[key]) return state.rowTimes[key];
+      var row = (state.lineRows || {})[key];
+      if (!row || !row.querySelector) return null;
+      var el = row.querySelector(".ln-time");
+      if (el) return el;
+      var card = row.closest ? row.closest(".lc-card, .al-card") : null;
+      if (!card) return null;
+      el = card.querySelector(".ln-time");
+      if (el) return el;
+      var bar = card.previousElementSibling;
+      if (bar && bar.classList && bar.classList.contains("grp-bar")) return bar.querySelector(".ln-time");
+    } catch (e) {}
+    return null;
+  }
   function tickPlayingLine(au) {
     var key = state.playingLine;
     if (key == null || key === "" || !au) return;
-    var el = null;
-    try {
-      if (state.rowTimes && state.rowTimes[key]) el = state.rowTimes[key];
-      else if (state.lineRows && state.lineRows[key] && state.lineRows[key].querySelector) {
-        el = state.lineRows[key].querySelector(".ln-time");
-      }
-    } catch (e) { return; }
+    var el = timeElFor(key);
     if (!el) return;
     var right = "";
     var m = /\u2013\s*(\S+)\s*$/.exec(el.textContent || "");
@@ -5520,24 +5533,42 @@ var UPLOAD_SEQ = 0;
      The rows are wrapped IN PLACE, so the स्थाई / अंतरा headings stay above their own cards.
      ========================================================================== */
   var CARD_TR = null;
-  /* ---------- ONE TRANSPORT, IN THE CARD'S HEADER ----------
-     The card is the unit: a card holds one line, so its transport plays that line. A card that
-     holds more than one - an \u0905\u0932\u0902\u0915\u093e\u0930 with \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939 - runs them in order. */
-  function cardTransport(li, cls) {
-    var wrap = document.createElement("span");
-    wrap.className = cls || "lc-tr";
+  /* ---------- ONE TRANSPORT, ONE RULE, ON EVERY PAGE (v8.149) ----------
+     The rule lives here and nowhere else:
+       \u00b7 a unit that HAS an offset shows rewind \u00b7 play \u00b7 forward, and under them its time
+         (0:00 \u2013 <length> in view mode; start \u2013 end while editing);
+       \u00b7 a unit with NO offset shows nothing at all.
+     A unit is whatever owns an offset: a line on a card, a \u092c\u0902\u0926\u093f\u0936 part, a \u0915\u0902\u0920\u0938\u094d\u0925 row (ri).
+     Every page puts this same block in its header - no page builds its own transport. */
+  function offsetTransport(off, li, ri) {
+    if (!off || off.t == null) return null;
+    var box = document.createElement("span");
+    box.className = "tr-block";
+    var btns = document.createElement("span");
+    btns.className = "tr-btns";
     function b(icon, title, fn, extra) {
       var x = document.createElement("button");
-      x.type = "button"; x.className = (cls === "al-tr" ? "al-b" : "lc-b") + (extra ? " " + extra : "");
+      x.type = "button"; x.className = "tr-b" + (extra ? " " + extra : "");
       x.innerHTML = ico(icon); x.title = title; x.onclick = fn;
-      wrap.appendChild(x); return x;
+      btns.appendChild(x); return x;
     }
     b("rew", "Back 5 seconds", function () { skipLine(-5); });
-    var pb = b("play", "Play or pause this line", function () { if (li != null) transportToggle(li); },
-               cls === "al-tr" ? "al-play" : "lc-play");
+    var pb = b("play", "Play or pause this line", function () { transportToggle(li, ri); }, "tr-play");
     b("ffw", "Forward 5 seconds", function () { skipLine(5); });
-    if (li != null) state.lineBtns[li] = pb;
-    return wrap;
+    box.appendChild(btns);
+    var tm = document.createElement("span");
+    tm.className = "ln-time tr-time";
+    tm.textContent = offsetTimeText(off);
+    tm.title = state.canEdit ? "This line in the recording: start and end"
+                             : "This line's own copy: 0:00 to its end";
+    box.appendChild(tm);
+    if (ri != null) {
+      state.rowTimes = state.rowTimes || {};
+      state.rowTimes[rowKey(li, ri)] = tm;
+    } else if (li != null) {
+      state.lineBtns[li] = pb;
+    }
+    return box;
   }
   var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921" };
   function lineCards(l, box) {
@@ -5612,26 +5643,7 @@ var UPLOAD_SEQ = 0;
       t.textContent = name;
       head.appendChild(t);
 
-      /* the time, in edit mode only, once the line has one */
-      if (state.canEdit) {
-        try {
-          var off = offsetForLine(l, li);
-          if (off && off.t != null) {
-            var tm = document.createElement("span");
-            tm.className = "lc-time";
-            tm.textContent = offsetTimeText(off);
-            head.appendChild(tm);
-          }
-        } catch (e) {}
-      }
-      /* THE TRANSPORT IS ON THE CARD, in its header, the same on every page. A page whose
-         recording is a Drive video cannot be seeked from here, so it carries a plain note
-         instead of nothing - a card that silently loses its controls looks broken. */
-      /* EVERY CARD GETS ITS TRANSPORT, EVEN ON A PAGE WHOSE RECORDING IS A VIDEO. The reason for
-         withholding it was that Drive's player cannot be seeked - but a line plays its OWN cut
-         copy, which has nothing to do with Drive. Withholding the button left the बंदिश page with
-         cards that could not be played at all. */
-      /* the transport is attached AFTER the card is in the page - see below */
+      /* THE TRANSPORT IS ATTACHED AFTER THE CARD IS IN THE PAGE - see below. */
       card.appendChild(head);
       row.parentNode.insertBefore(card, row);
       card.appendChild(row);
@@ -5639,35 +5651,27 @@ var UPLOAD_SEQ = 0;
          transport goes there; anywhere else it goes in the card's own header. Doing this before
          the card was inserted left previousElementSibling null and the transport in a header that
          is hidden - a card with no buttons. */
-      /* NO TRANSPORT UNTIL THE LINE HAS A TIME. A play button on a card with no offset could only
-         answer "no time set", and a row of buttons that does nothing is the confusion he means. */
-      var _hasOff = false;
-      try { var _o0 = offsetForLine(l, li); _hasOff = !!(_o0 && _o0.t != null); } catch (e) {}
+      /* THE ONE TRANSPORT: only when the line has an offset - and then with its time under it.
+         On a \u092c\u0902\u0926\u093f\u0936 page the bar above the card is the header, so the block goes there. */
       try {
-        if (!_hasOff) {
+        var tr = offsetTransport(offsetForLine(l, li), li, null);
+        if (tr) {
+          var bar = bandishPage ? card.previousElementSibling : null;
+          if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
+            bar.appendChild(tr);
+          } else {
+            head.appendChild(tr);
+            if (bandishPage) head.classList.remove("lc-head-bare");
+          }
+        } else if (bandishPage) {
           /* nothing to play yet: no buttons, and the header is not hidden in their absence */
-          if (bandishPage) head.classList.remove("lc-head-bare");
-        } else {
-        var tr = cardTransport(li, "lc-tr");
-        var bar = bandishPage ? card.previousElementSibling : null;
-        if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
-          bar.appendChild(tr);
-        } else {
-          head.appendChild(tr);
-          if (bandishPage) head.classList.remove("lc-head-bare");
-        }
+          head.classList.remove("lc-head-bare");
         }
       } catch (e) {}
       /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
          line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
       /* every swar carries the kan-host class, with or without a mark - so look for the mark */
       try { if (row.querySelector(".sk-sw .kan")) card.classList.add("has-kan"); } catch (e) {}
-      /* THE OFFSET MOVES UP UNDER THE TRANSPORT. It sat at the left of the row, far from the
-         buttons that play it; in the card it belongs with them, on its own line below. */
-      try {
-        var tmEl = row.querySelector(".ln-time");
-        if (tmEl) { tmEl.classList.add("lc-off"); head.appendChild(tmEl); }
-      } catch (e) {}
     });
   }
 
@@ -5773,26 +5777,11 @@ var UPLOAD_SEQ = 0;
          needed there - it was the only one of the line's buttons that showed, and it sat on
          its own under the स्थाई heading. */
       var _bl = (l.lines || [])[li] || {};
-      var seg = !curIsVideo ? segsOf()[li] : null;   // a video page shows no times at all
-      if (!curIsVideo) {
-        /* The row shows its offset and nothing else. The recording a line is timed against is
-           not named here - that chip was noise, and it appeared in place of the time. A line
-           with no saved time yet simply shows nothing. */
-        /* ONE answer for the row: the line's time read from the recording that line is timed
-           on. The row and the playback must never disagree about where a line ends. */
-        var _off = offsetForLine(l, li);
-        var _t = _off ? _off.t : null;
-        if (_t != null) {
-          var _end = _off.end;
-          var tm = document.createElement("span");
-          tm.className = "ln-time";
-          tm.textContent = offsetTimeText(_off);
-          tm.title = state.canEdit
-            ? "This line in the recording: start and end"
-            : "This line's own copy: 0:00 to its end";
-          var _lc = copyChip(li); if (_lc) ctl.appendChild(_lc);
-          ctl.appendChild(tm);
-        }
+      /* THE TIME IS NOT BUILT HERE. It belongs to the one transport block (offsetTransport),
+         which shows it under the buttons - and shows neither when the line has no offset.
+         The copy chip is the row's own, so it stays. */
+      if (!curIsVideo && offsetForLine(l, li)) {
+        var _lc = copyChip(li); if (_lc) ctl.appendChild(_lc);
       }
       // more than one take on this line?  show which one, and let it be changed
       var _e = !curIsVideo ? entryOf(l.id, li) : null;
@@ -5912,38 +5901,6 @@ var UPLOAD_SEQ = 0;
        drawn, moved into cards - so playback, timing and editing keep working exactly as they
        did, and only the shape of the page changes. */
     try { if (alankarCatOf(l.id)) groupAlankarCards(l, box); else lineCards(l, box); } catch (e) {}
-    /* A SECOND PASS, because the offset element may be built after the card that should hold it.
-       Anything still sitting in a card's row is moved into that card's header here, so the two
-       passes together cannot leave one behind. */
-    try {
-      Array.prototype.forEach.call(box.querySelectorAll(".lc-card, .al-card"), function (card) {
-        var head = card.querySelector(".lc-head, .al-head");
-        if (!head) return;
-        var all = card.querySelectorAll(".ln-time");
-        /* ONE TIME PER CARD. The move could leave a second behind - the same "0:00" shown twice,
-           once under the transport and once beside the notation. The first is kept, the rest go. */
-        var kept = null;
-        Array.prototype.forEach.call(all, function (el) {
-          if (!kept) { kept = el; return; }
-          if (el.parentElement) el.parentElement.removeChild(el);
-        });
-        if (kept) {
-          kept.classList.add("lc-off");
-          /* ON A BANDISH PAGE THE HEADER IS HIDDEN and the bar above is the header - the offset
-             goes there, beside the transport. The first pass had already moved it INTO that
-             hidden header, so "is it in the head" was true and this never ran: the time was on
-             the page and invisible. The move to the bar is done whatever the parent is. */
-          var bar = head.classList.contains("lc-head-bare") ? card.previousElementSibling : null;
-          if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
-            /* after the transport: the bar wraps like a card header, so the time takes a line of
-               its own under the buttons - the same place मुक्त आलाप shows it */
-            bar.appendChild(kept);
-          } else if (kept.parentElement !== head) {
-            head.appendChild(kept);
-          }
-        }
-      });
-    } catch (e2) {}
     /* + ADD, AT THE END OF THE PAGE - a card that joins THIS page, not a new group */
     try {
       if (alankarCatOf(l.id) && state.canEdit) {
@@ -5974,25 +5931,6 @@ var UPLOAD_SEQ = 0;
      One transport on the card could only ever start the first line - आरोह played, and अवरोह
      could not. Now the card's play runs every line it holds, one after another, and each line
      also carries its own play for when you want just that one. */
-  /* ---------- A PLAY ON EACH LINE ----------
-     The recordings are per line, so a line needs its own transport: the card's play runs the
-     whole card in order, and this plays just the line it sits on. */
-  function rowTransport(li) {
-    var wrap = document.createElement("span");
-    wrap.className = "ln-ctl row-tr";
-    function b(icon, title, fn, cls) {
-      var x = document.createElement("button");
-      x.type = "button"; x.className = "ln-btn" + (cls ? " " + cls : "");
-      x.innerHTML = ico(icon); x.title = title;
-      x.onclick = function (e) { if (e) e.stopPropagation(); fn(); };
-      wrap.appendChild(x); return x;
-    }
-    b("rew", "Back 5 seconds", function () { skipLine(-5); }, "sk5");
-    var pb = b("play", "Play or pause this line", function () { transportToggle(li); }, "playb");
-    b("ffw", "Forward 5 seconds", function () { skipLine(5); }, "sk5");
-    if (li != null) state.lineBtns[li] = pb;
-    return wrap;
-  }
   var CARD_SEQ = { lis: [], i: 0, on: false };
   function cardAudio() {
     try { return document.querySelector("#auHolder audio:not(#auClip)"); } catch (e) { return null; }
@@ -6084,21 +6022,30 @@ var UPLOAD_SEQ = 0;
         head.appendChild(x);
       }
 
-      /* THE TRANSPORT IS ON THE CARD, in its header. A card holding one line plays that line;
-         one holding several runs them in order, skipping any with no recording. */
+      /* THE ONE TRANSPORT, as on every other page: the card shows it only when one of its lines
+         has an offset, and then with that offset under the buttons. A card holding several lines
+         plays them in order, skipping any with no recording. */
       var firstLi = g.items.length ? g.items[0].li : null;
-      var tr = cardTransport(firstLi, "al-tr");
-      var playBtn = tr.querySelector(".al-play");
-      if (playBtn && firstLi != null) {
-        playBtn.onclick = function () {
-          lastAlankarSet(g.src);
-          if (CARD_SEQ.on) { cardSeqStop(); try { transportToggle(firstLi); } catch (e) {} return; }
-          var lis = g.items.map(function (x) { return x.li; }).filter(lineHasAudio);
-          if (lis.length <= 1) { try { transportToggle(firstLi); } catch (e) {} return; }
-          cardSeqPlay(lis);
-        };
+      var offLi = null, off0 = null;
+      g.items.forEach(function (x) {
+        if (off0) return;
+        var o = offsetForLine(l, x.li);
+        if (o && o.t != null) { off0 = o; offLi = x.li; }
+      });
+      var tr = offsetTransport(off0, offLi != null ? offLi : firstLi, null);
+      if (tr) {
+        var playBtn = tr.querySelector(".tr-play");
+        if (playBtn && firstLi != null) {
+          playBtn.onclick = function () {
+            lastAlankarSet(g.src);
+            if (CARD_SEQ.on) { cardSeqStop(); try { transportToggle(firstLi); } catch (e) {} return; }
+            var lis = g.items.map(function (x) { return x.li; }).filter(lineHasAudio);
+            if (lis.length <= 1) { try { transportToggle(firstLi); } catch (e) {} return; }
+            cardSeqPlay(lis);
+          };
+        }
+        head.appendChild(tr);
       }
-      head.appendChild(tr);
       card.appendChild(head);
 
       var body = document.createElement("div");
@@ -6980,15 +6927,10 @@ var UPLOAD_SEQ = 0;
     if (line && line.bandish && l.group !== "\u0915\u0902\u0920\u0938\u094d\u0925") {
       var bctl = document.createElement("div");
       bctl.className = "ln-ctl bnd-ctl";
-      var off0 = offsetForLine(l, li);
-      if (off0) {
-        var ot = document.createElement("span");
-        ot.className = "ln-time";
-        ot.textContent = offsetTimeText(off0);
-        ot.title = state.canEdit ? "This part in the recording" : "This part's own copy";
-        var _bc = copyChip(li); if (_bc) bctl.appendChild(_bc);
-        bctl.appendChild(ot);
-      }
+      /* THE TIME IS NOT BUILT HERE. It belongs to the one transport block in the card header
+         (offsetTransport) - the same place every other page shows it. The grid keeps only the
+         clock and the stop, and only while editing. */
+      if (offsetForLine(l, li)) { var _bc = copyChip(li); if (_bc) bctl.appendChild(_bc); }
       var bTimed = pageHasOffsets(l) || state.canEdit;
       /* THE CARD'S HEADER CARRIES THE TRANSPORT; THIS ROW CARRIES ONLY THE CLOCK AND THE STOP.
          Rewind, play and forward here were a second transport, styled differently from the one
@@ -7214,48 +7156,29 @@ var UPLOAD_SEQ = 0;
          to hold four buttons. A bandish part keeps one set for the whole part. */
       var rctl = null;
       if (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
-        rctl = document.createElement("div");
-        rctl.className = "ln-ctl bnd-ctl row-ctl bnd-rowhide";
+        /* THE ONE TRANSPORT, per row: the row's own offset decides. No offset and not editing ->
+           nothing is drawn at all. The clock and the stop stay, because that is how a row is timed. */
         var roff = rowSeg(li, ri);
-        if (roff) {
-          var rot = document.createElement("span");
-          rot.className = "ln-time";
-          /* THE SAME TWO CLOCKS AS A LINE. It showed the start only, so after pressing stop
-             there was no end to see in edit mode and no length to see in view mode. */
-          rot.textContent = offsetTimeText(roff);
-          rot.title = state.canEdit ? "This row in the recording: start and end"
-                                    : "This row's own copy: 0:00 to its end";
-          var _rc = copyChip(rowKey(li, ri)); if (_rc) rctl.appendChild(_rc);
-          state.rowTimes = state.rowTimes || {};
-          state.rowTimes[rowKey(li, ri)] = rot;
-          rctl.appendChild(rot);
-        }
-        var rb5 = document.createElement("button");
-        rb5.className = "ln-btn sk5"; rb5.type = "button"; rb5.innerHTML = ico("rew");
-        rb5.title = "Back 5 seconds";
-        rb5.onclick = function () { skipLine(-5); };
-        rctl.appendChild(rb5);
-        var rf5 = document.createElement("button");
-        rf5.className = "ln-btn sk5"; rf5.type = "button"; rf5.innerHTML = ico("ffw");
-        rf5.title = "Forward 5 seconds";
-        rf5.onclick = function () { skipLine(5); };
-        rctl.appendChild(rf5);
-        var rpl = document.createElement("button");
-        rpl.className = "ln-btn playb"; rpl.type = "button"; rpl.innerHTML = ico("play");
-        rpl.title = "Play this row from its start";
-        rpl.onclick = function () { transportToggle(li, ri); };
-        rctl.appendChild(rpl);
-        if (state.canEdit && !state.video) {
-          var rmk = document.createElement("button");
-          rmk.className = "ln-btn mark"; rmk.type = "button"; rmk.innerHTML = ico("clock");
-          rmk.title = "Set this row's start at the current position";
-          rmk.onclick = function () { markRow(li, ri); };
-          rctl.appendChild(rmk);
-          var rstp = document.createElement("button");
-          rstp.className = "ln-btn mark stopmark"; rstp.type = "button"; rstp.innerHTML = ico("stop");
-          rstp.title = "Set where this row ends, at the current position";
-          rstp.onclick = function () { markRowEnd(li, ri); };
-          rctl.appendChild(rstp);
+        var rtr = offsetTransport(roff, li, ri);
+        if (rtr || (state.canEdit && !state.video)) {
+          rctl = document.createElement("div");
+          rctl.className = "row-ctl";
+          if (rtr) {
+            var _rc = copyChip(rowKey(li, ri)); if (_rc) rctl.appendChild(_rc);
+            rctl.appendChild(rtr);
+          }
+          if (state.canEdit && !state.video) {
+            var rmk = document.createElement("button");
+            rmk.className = "ln-btn mark"; rmk.type = "button"; rmk.innerHTML = ico("clock");
+            rmk.title = "Set this row's start at the current position";
+            rmk.onclick = function () { markRow(li, ri); };
+            rctl.appendChild(rmk);
+            var rstp = document.createElement("button");
+            rstp.className = "ln-btn mark stopmark"; rstp.type = "button"; rstp.innerHTML = ico("stop");
+            rstp.title = "Set where this row ends, at the current position";
+            rstp.onclick = function () { markRowEnd(li, ri); };
+            rctl.appendChild(rstp);
+          }
         }
       }
       if (editingNow() && tFirst) {
@@ -9835,28 +9758,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   /* While a copy plays, its own clock runs 0:00 upwards on the row it belongs to. */
   function updateClipCounter(li, au, at) {
     try {
-      /* A ROW'S COUNTER IS NOT IN state.lineRows - a row's key is "3.1", not a line index -
-         so a कंठस्थ row's counter never moved while its copy played. Rows are remembered
-         where they are drawn. */
-      var el = (state.rowTimes && state.rowTimes[li]) || null;
-      if (!el) {
-        var row = (state.lineRows || {})[li];
-        if (!row || !row.querySelector) return;
-        el = row.querySelector(".ln-time");
-        /* THE TIME IS NOT IN THE ROW ANY MORE. The second pass moves it into the card's header,
-           beside the transport - so the row could not find it and the counter sat at 00:00 while
-           the copy played. The card is searched when the row has none. */
-        if (!el && row.closest) {
-          var card = row.closest(".lc-card, .al-card");
-          if (card) el = card.querySelector(".ln-time, .lc-time");
-          /* on a बंदिश page the time sits on the bar above the card, not inside it */
-          if (!el && card && card.previousElementSibling &&
-              card.previousElementSibling.classList &&
-              card.previousElementSibling.classList.contains("grp-bar")) {
-            el = card.previousElementSibling.querySelector(".ln-time");
-          }
-        }
-      }
+      var el = timeElFor(li);
       if (!el) return;
       var len = (isFinite(au.duration) && au.duration > 0) ? au.duration : null;
       if (len == null) {

@@ -13,8 +13,8 @@ BODY = r"""
   return (async function(){
     await new Promise(function(r){ setTimeout(r, 900); });
     var cards = document.querySelectorAll('.lc-card, .al-card');
-    var trs   = document.querySelectorAll('.lc-head .lc-tr, .al-head .al-tr');
-    var plays = document.querySelectorAll('.lc-head .lc-play, .al-head .al-play');
+    var trs   = document.querySelectorAll('.lc-head .tr-block, .al-head .tr-block');
+    var plays = document.querySelectorAll('.lc-head .tr-play, .al-head .tr-play');
     var lines = document.querySelectorAll('.sk-line');
     var clk   = document.querySelectorAll('.sk-line .ln-btn.mark:not(.stopmark)');
     var stp   = document.querySelectorAll('.sk-line .ln-btn.stopmark');

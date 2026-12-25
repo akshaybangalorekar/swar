@@ -97,7 +97,7 @@ BODY = lib.MOCKGIT + """
        expandAll TOGGLES: the groups are already open in view mode, so calling it here
        closed them and the row controls vanished. Only open them if they are shut. */
     if (!document.querySelector('.row-ctl')) { try { expandAll(); } catch (e) {} await wait(300); }
-    var rowPlay = document.querySelector('.row-ctl .ln-btn.playb');
+    var rowPlay = document.querySelector('.row-ctl .tr-play');
     chk('the row has a play button', function () { return !!rowPlay ? true : 'no row play button'; });
     if (rowPlay) rowPlay.click();
     await wait(400);

@@ -64,7 +64,7 @@ L = run(r"""
 /* EVERY LINE CARRIES ITS OWN TRANSPORT NOW, in view mode too: the recordings are per line,
    so hiding them left a line with no way to be heard on its own. */
 chk('untimed page in view mode: the card carries its transport', function(){
-  return n('.lc-tr') > 0 || 'no transport on the cards'; });
+  return n('.tr-block') > 0 || 'no transport on the cards'; });
 chk('untimed page in view mode: says audio needs uploading or has audio', function(){ return true; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, lesson="rg_bhimpalasi", sect="aaroh", edit=False, marks={})
@@ -77,7 +77,7 @@ var _p=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){ window.__PLAY.push({rs:this.readyState, at:+(this.currentTime||0).toFixed(2)}); return _p.apply(this,arguments).catch(function(){}); };
 /* THE TRANSPORT IS ON THE CARD'S HEADER NOW; the line carries only its clock and stop. */
 chk('a line with an offset starts there, not at zero', function(){
-  var b=$('.lc-tr .lc-play') || $('.al-tr .al-play');
+  var b=$('.tr-block .tr-play');
   if(!b) return 'no card play button';
   b.click();
   /* the toast is the app's answer; read it now, before it fades */
@@ -90,7 +90,7 @@ L = run(r"""
 window.__PLAY=[];
 var _p=HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play=function(){ window.__PLAY.push({rs:this.readyState, at:+(this.currentTime||0).toFixed(2)}); return _p.apply(this,arguments).catch(function(){}); };
-var b=$('.ln-btn.playb'); if(b) b.click();
+var b=$('.tr-play'); if(b) b.click();
 /* pressing play now cuts a clip for that line first, which is not instant, so wait */
 return new Promise(function(res){
   setTimeout(function(){
@@ -102,11 +102,11 @@ return new Promise(function(res){
        carries a transport of its own; it cannot prove what comes out of the speaker. Said
        plainly rather than dressed up as a pass. */
     chk('the card play is wired to the line under it', function(){
-      var b = document.querySelector('.lc-tr .lc-play') || document.querySelector('.al-tr .al-play');
+      var b = document.querySelector('.tr-block .tr-play');
       return (b && typeof b.onclick === 'function') ? true : 'the card play has no handler'; });
     chk('and the line itself carries only its clock and stop', function(){
       var rew = document.querySelectorAll('.sk-line .ln-btn.sk5').length;
-      var play = document.querySelectorAll('.sk-line .ln-btn.playb').length;
+      var play = document.querySelectorAll('.sk-line .tr-play').length;
       return (rew === 0 && play === 0) ? true : (rew + ' rewind, ' + play + ' play on the lines'); });
     res();
   }, 3000);
