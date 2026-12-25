@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.150.0";   // one TRANSPORT wrapper every page calls
+  var APP_VERSION = "8.150.1";   // one media-add function every page calls
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2104,6 +2104,29 @@ var UPLOAD_SEQ = 0;
     '</div>';
   }
 
+
+  /* THE ONE PLACE A RECORDING IS ADDED (v8.150.1).
+     mediaAddRow(l) draws the row (upload audio / paste a video link) and this wires it. Every
+     page with recordings - every section of a raag, ताल, अलंकार, कंठस्थ - draws that same row
+     and calls this same function. मंच has no page recordings (a performance is a YouTube link,
+     added in its own wizard) and नित्य साधना is a checklist, so neither has the row. */
+  function wireMediaAdd(l) {
+    var mf = $("#mtabFile");
+    if (mf) mf.onchange = function () {
+      var fs = mf.files; if (!fs || !fs.length) return;
+      /* uploadRecordings redraws once when it has finished and then says how many got
+         through. This used to redraw again a second later, which wiped that message before
+         anyone could read it. */
+      uploadRecordings(l, fs, $("#mtabNote"), function () {});
+    };
+    var mlink = $("#mtabLink");
+    var mv = $("#mtabVideo");
+    if (mv) mv.onclick = function () {
+      var v = (mlink && mlink.value || "").trim();
+      if (!v) { mkMsg("Paste a link first."); return; }
+      if (addMediaTo(l, "video", v, "")) { mlink.value = ""; renderStage(l); }
+    };
+  }
 
   /* ==========================================================================
      EXPORT A RAAG - every page of it in one document, for print or PDF.
@@ -4527,22 +4550,8 @@ var UPLOAD_SEQ = 0;
       };
     });
 
-    /* and the one place a recording is added */
-    var mf = $("#mtabFile");
-    if (mf) mf.onchange = function () {
-      var fs = mf.files; if (!fs || !fs.length) return;
-      /* uploadRecordings redraws once when it has finished and then says how many got
-         through. This used to redraw again a second later, which wiped that message before
-         anyone could read it. */
-      uploadRecordings(l, fs, $("#mtabNote"), function () {});
-    };
-    var mlink = $("#mtabLink");
-    function addFromLink(kind) {
-      var v = (mlink && mlink.value || "").trim();
-      if (!v) { mkMsg("Paste a link first."); return; }
-      if (addMediaTo(l, kind, v, "")) { mlink.value = ""; renderStage(l); }
-    }
-    var mv = $("#mtabVideo"); if (mv) mv.onclick = function () { addFromLink("video"); };
+    /* the one place a recording is added - the same function on every page */
+    wireMediaAdd(l);
 
     /* The बंदिश page is an index of bandishes: no lines to play and no recording of its own,
        so no player and no recordings panel - only the list, the add button and the photo. */
