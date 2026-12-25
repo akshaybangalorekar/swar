@@ -185,6 +185,16 @@ def run(body, group="Raag", lesson="my_my2vyaz3", sect="aaroh", edit=True, budge
         '--allow-file-access-from-files','--hide-scrollbars','--virtual-time-budget=%d'%budget,
         '--window-size=%d,%d' % (width, height),'--dump-dom','file://'+p],
         capture_output=True, text=True, timeout=200).stdout
+    if 'data-qa' not in out:
+        # chromium could not start here (a full process table, no display): run the same page
+        # in jsdom, which needs no browser. NODE_PATH must point at a node_modules with jsdom.
+        try:
+            r = subprocess.run(['node', os.path.join(ROOT, 'qa', 'jsdom_run.js'), p, '6000'],
+                               capture_output=True, text=True, timeout=300)
+            if 'data-qa' in (r.stdout or ''):
+                out = r.stdout
+        except Exception:
+            pass
     m = re.search(r'data-qa="(.*?)"', out, re.S)
     if not m:
         return ['FAIL  page produced no result (did not boot)']
