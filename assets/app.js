@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.149.2";   // the no-time message is gone: a line without an offset has no play button
+  var APP_VERSION = "8.149.3";   // the circled number is the only number on a card
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5611,12 +5611,15 @@ var UPLOAD_SEQ = 0;
       var _sec = String(state.raagSect || "");
       if (/^bandish:\d+\|tana$/.test(_sec)) name = "\u0924\u093e\u0928";
       else if (/^bandish:\d+\|laikari$/.test(_sec)) name = "\u0932\u092f\u0915\u093e\u0930\u0940";
-      name = String(name).replace(/[\s.\u0964]*[0-9\u0966-\u096f]+[\s.]*$/, "").trim() || name;
+      /* THE CIRCLE IS THE ONLY NUMBER ON THE CARD (v8.149.3). A title that carried a count -
+         "Mukt Aalap 3" - loses it; one that was nothing but the count takes the page's own word
+         (मुक्त आलाप). */
+      name = String(name).replace(/[\s.\u0964]*[0-9\u0966-\u096f]+[\s.]*$/, "").trim();
+      if (!name) name = raagSectLabel(_sec) || "\u0905\u0932\u0902\u0915\u093e\u0930";
       /* EACH PAGE HAS ITS OWN TAAL. बंदिश, its लयकारी and its तान are chosen separately, so the
          card shows the taal of the page it is on - not one taal shared by all three. */
       var _bt = pageTaalOf(l) || ((line.bandish && line.bandish.taal) ? String(line.bandish.taal) : "");
       if (_bt) name = name + " \u2013 " + _bt;
-      if (!name || /^[0-9\u0966-\u096f.\u0964\s-]+$/.test(name)) name = raw || ("Line " + (idx + 1));
       t.textContent = name;
       head.appendChild(t);
 
@@ -5986,7 +5989,9 @@ var UPLOAD_SEQ = 0;
       head.appendChild(num);
       var tt = document.createElement("span");
       tt.className = "al-title";
-      tt.textContent = (owner && owner.title) || ("Alankar " + n);
+      /* THE CIRCLE IS THE ONLY NUMBER ON THE CARD (v8.149.3). The alankar's own title carries
+         its number ("Alankar 7") - the heading says the word alone. */
+      tt.textContent = "\u0905\u0932\u0902\u0915\u093e\u0930";
       head.appendChild(tt);
       /* A SMALL x ON A CARD THE OWNER ADDED. The 19, 22 and 21 are his notation and are never
          offered; a card he added can leave this page, and stays on the pages it is still on. */
@@ -6059,10 +6064,6 @@ var UPLOAD_SEQ = 0;
     [].forEach.call(box.querySelectorAll(".al-card .sk-lbl"), function (el) {
       var t = (el.textContent || "").trim();
       if (DEV[t]) el.textContent = DEV[t];
-    });
-    [].forEach.call(box.querySelectorAll(".al-card .al-title"), function (el) {
-      var m = /^Alankar\s+(\d+)$/i.exec((el.textContent || "").trim());
-      if (m) el.textContent = "\u0905\u0932\u0902\u0915\u093e\u0930 " + m[1];
     });
 
     /* any tap inside a card remembers it */
