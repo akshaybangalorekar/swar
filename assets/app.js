@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.145.0";   // the offset shows on the bandish bar, not in the hidden header
+  var APP_VERSION = "8.146.0";   // the offset sits beside the transport on the bandish bar
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5916,7 +5916,10 @@ var UPLOAD_SEQ = 0;
              the page and invisible. The move to the bar is done whatever the parent is. */
           var bar = head.classList.contains("lc-head-bare") ? card.previousElementSibling : null;
           if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
-            bar.appendChild(kept);
+            /* before the transport, so it reads "स्थाई – झपताल · 0:00 – 0:56 · buttons" */
+            var tr0 = bar.querySelector(".lc-tr");
+            if (tr0 && tr0.parentElement === bar) bar.insertBefore(kept, tr0);
+            else bar.appendChild(kept);
           } else if (kept.parentElement !== head) {
             head.appendChild(kept);
           }

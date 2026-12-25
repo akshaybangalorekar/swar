@@ -2858,3 +2858,10 @@ body::before, body::after { background: none !important; }
 }
 .sk-inset .sk-bnd{ margin-left:0 }
 .sk-inset .sk-item{ width:100% }
+
+/* the offset on the बंदिश bar sits beside the transport, not past the edge.
+   The transport carries margin-left:auto, so anything appended after it was pushed to the far
+   right and clipped - the time was on the bar and could not be seen. */
+.grp-h.grp-bar .ln-time{ margin-left:0; white-space:nowrap }
+.grp-h.grp-bar .lc-tr{ margin-left:auto }
+.grp-h.grp-bar .lc-off{ font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums }
