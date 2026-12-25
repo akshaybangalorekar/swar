@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.144.0";   // on a bandish page the offset sits on the bar and the count is gone
+  var APP_VERSION = "8.145.0";   // the offset shows on the bandish bar, not in the hidden header
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5908,14 +5908,16 @@ var UPLOAD_SEQ = 0;
           if (!kept) { kept = el; return; }
           if (el.parentElement) el.parentElement.removeChild(el);
         });
-        if (kept && kept.parentElement !== head) {
+        if (kept) {
           kept.classList.add("lc-off");
           /* ON A BANDISH PAGE THE HEADER IS HIDDEN and the bar above is the header - the offset
-             goes there, beside the transport. Left in the hidden header it was never seen. */
+             goes there, beside the transport. The first pass had already moved it INTO that
+             hidden header, so "is it in the head" was true and this never ran: the time was on
+             the page and invisible. The move to the bar is done whatever the parent is. */
           var bar = head.classList.contains("lc-head-bare") ? card.previousElementSibling : null;
           if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
             bar.appendChild(kept);
-          } else {
+          } else if (kept.parentElement !== head) {
             head.appendChild(kept);
           }
         }
