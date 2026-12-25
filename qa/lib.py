@@ -140,7 +140,7 @@ MOCKGIT = r"""
   }
 """
 
-def run(body, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, budget=40000,
+def run(body, group="Raag", lesson="my_my2vyaz3", sect="aaroh", edit=True, budget=40000,
         marks=None, edits=True, media=None, purged=True, kanth=None, edits_obj=None,
         token=True, width=1400, height=900):
     s = io.open(APP, encoding='utf-8').read()

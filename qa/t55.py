@@ -74,7 +74,7 @@ BODY = """
 """
 
 print("=== 78. EVERY RAAG IN THE RAIL OPENS ===")
-out(lib.run(BODY, group="Raag", lesson="rg_durga", sect="aaroh", edit=False, marks={}))
+out(lib.run(BODY, group="Raag", lesson="my_my1ix8im", sect="aaroh", edit=False, marks={}))
 
 SRC = io.open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "app.js"), encoding="utf-8").read()
 

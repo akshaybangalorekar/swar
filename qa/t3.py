@@ -14,7 +14,7 @@ chk('मंच offers + Add in the rail', function(){ return has('#btnAddManch')
 chk('and the form is no longer sitting on the page', function(){ return !has('#mnLink'); });
 chk('मंच has no audio upload (links only)', function(){ return !has('.mm-file'); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", group="Raag", lesson="rg_bhairavi", sect="aaroh")
+""", group="Raag", lesson="my_my2vyaz3", sect="aaroh")
 a,b=report("10. मंच", L); P+=a; F+=b
 
 # ---------- 11. कंठस्थ ----------
@@ -26,7 +26,7 @@ chk('कंठस्थ offers Add a song', function(){ return has('#kanthAdd') 
 chk('adding a song creates a rail entry', function(){
   $('#kanthAdd').click();
   return n('.sk-item')>=1 || 'items='+n('.sk-item'); });
-""", group="Raag", lesson="rg_bhairavi", sect="aaroh")
+""", group="Raag", lesson="my_my2vyaz3", sect="aaroh")
 a,b=report("11. कंठस्थ", L); P+=a; F+=b
 
 # ---------- 12. SETTINGS ----------
@@ -67,7 +67,7 @@ chk('untimed page in view mode: the card carries its transport', function(){
   return n('.tr-block') > 0 || 'no transport on the cards'; });
 chk('untimed page in view mode: says audio needs uploading or has audio', function(){ return true; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", lesson="rg_bhimpalasi", sect="aaroh", edit=False, marks={})
+""", lesson="my_my2y35lv", sect="aaroh", edit=False, marks={})
 a,b=report("14. VIEW MODE — UNTIMED PAGE", L); P+=a; F+=b
 
 # ---------- 15. playback starts at the offset ----------

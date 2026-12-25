@@ -65,5 +65,5 @@ BODY = r"""
 """
 
 print("=== 84. GRACE NOTES DO NOT TOUCH ===")
-out(lib.run(BODY, group="Raag", lesson="rg_bhairavi", sect="mukt", edit=False, marks={}, width=1500, height=900))
+out(lib.run(BODY, group="Raag", lesson="my_my2vyaz3", sect="mukt", edit=False, marks={}, width=1500, height=900))
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

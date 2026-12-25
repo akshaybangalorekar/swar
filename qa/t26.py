@@ -21,7 +21,7 @@ def out(rows):
             F += 1
 
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
 

@@ -11,7 +11,7 @@ chk('raag tab is active on boot', function(){ return txt('.sk-tab.on')==='रा
 chk('raag rail lists the three raags', function(){ var c=n('.sk-item'); return c>=3 || 'only '+c; });
 chk('left rail pull tab exists', function(){ return has('#btnRail') || 'no pull tab found'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", group="Raag", lesson="rg_bhairavi", sect="aaroh")
+""", group="Raag", lesson="my_my2vyaz3", sect="aaroh")
 a,b = report("1. NAVIGATION & TABS", L); P+=a; F+=b
 
 # ---------- 2. tab switching ----------
@@ -29,7 +29,7 @@ chk('click मंच switches tab', function(){ tabTo('मंच'); return txt('
 chk('click नित्य साधना switches tab', function(){ tabTo('नित्य साधना'); return txt('.sk-tab.on')==='नित्य साधना'; });
 chk('click कंठस्थ switches tab', function(){ tabTo('कंठस्थ'); return txt('.sk-tab.on')==='कंठस्थ'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", group="Raag", lesson="rg_bhairavi", sect="aaroh")
+""", group="Raag", lesson="my_my2vyaz3", sect="aaroh")
 a,b = report("2. TAB SWITCHING", L); P+=a; F+=b
 
 # ---------- 3. alankar page ----------

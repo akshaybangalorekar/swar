@@ -24,7 +24,7 @@ def out(rows):
 
 
 # only this page's two recordings are visible, so the stage has something to draw
-MEDIA = {"rg_bhairavi": {"hidden": list(range(0, 12)), "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": list(range(0, 12)), "renamed": {}, "order": [], "added": [
     {"aid": "v1", "id": "v1", "kind": "video", "page": "aaroh", "name": "v1.mp4", "src": "https://example.invalid/v1.mp4"},
     {"aid": "a1", "id": "a1", "kind": "audio", "page": "aaroh", "name": "a1.mp3", "src": "qa/fixture_silence.mp3"}]}}
 

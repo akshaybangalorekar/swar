@@ -24,9 +24,9 @@ def out(rows):
             F += 1
 
 
-MARKS = {"rg_bhairavi": {"L": {"0": {"takes": [
-    {"name": "T", "t": 4, "end": 9, "clip": "audio/clips/rg_bhairavi/0_0.mp3", "at": 1}], "cur": 0}}}}
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MARKS = {"my_my2vyaz3": {"L": {"0": {"takes": [
+    {"name": "T", "t": 4, "end": 9, "clip": "audio/clips/my_my2vyaz3/0_0.mp3", "at": 1}], "cur": 0}}}}
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
 
@@ -34,7 +34,7 @@ BODY = """
   function q(s){ return document.querySelector(s); }
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   function stored() {
-    var raw = JSON.parse(localStorage.getItem('sk_seg_rg_bhairavi') || '{}');
+    var raw = JSON.parse(localStorage.getItem('sk_seg_my_my2vyaz3') || '{}');
     var e = (raw.L || {})['0'];
     return (e && e.takes && e.takes[0]) || null;
   }

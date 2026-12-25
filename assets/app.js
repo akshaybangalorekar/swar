@@ -4109,9 +4109,8 @@ var UPLOAD_SEQ = 0;
   /* ONE GATE. Editing is switched on for this page or it is not. There used to be a second
      gate on every line - a pencil that had to be pressed before the field appeared - so
      "edit mode" could be on while the page was still read-only. */
-  function lineEditOpen(l, li) {
-    return !!state.canEdit;
-  }
+  /* lineEditOpen(l, li) returned !!state.canEdit - the same answer as editingNow(); the three
+     callers now ask that one. */
 
 
   /* --------------------------------------------------------------------------
@@ -5928,13 +5927,13 @@ var UPLOAD_SEQ = 0;
           row.appendChild(tctl);
         }
         box.appendChild(row);
-        if (lineEditOpen(l, li)) box.appendChild(notationEditor(l, li));
+        if (editingNow()) box.appendChild(notationEditor(l, li));
         return;
       }
       if (line.bandish) {                 // a bandish gets the swimlane view, not a swar run
         row.appendChild(bandishView(l, li, line));
         box.appendChild(row);
-        if (lineEditOpen(l, li)) box.appendChild(bandishEditor(l, li, line));
+        if (editingNow()) box.appendChild(bandishEditor(l, li, line));
         return;
       }
       var unit = line.unit || 0, noteN = 0, mk = null;
@@ -5961,7 +5960,7 @@ var UPLOAD_SEQ = 0;
          reads as "the content has gone missing". A page the guru has not taught yet is a normal
          state, so say so plainly instead. */
       box.appendChild(row);
-      if (lineEditOpen(l, li)) box.appendChild(notationEditor(l, li));
+      if (editingNow()) box.appendChild(notationEditor(l, li));
     });
     // while editing, one more line can be added right after the last one shown
     if (editingNow() && l.group === "Raag" && state.raagSect) {

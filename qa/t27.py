@@ -21,10 +21,10 @@ def out(rows):
             F += 1
 
 
-MARKS = {"rg_bhairavi": {"L": {
+MARKS = {"my_my2vyaz3": {"L": {
     "0": {"takes": [{"name": "Take 1", "t": 8.55, "end": 14.376, "at": 1}], "cur": 0}}}}
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
 
@@ -47,9 +47,9 @@ BODY_VIEW = """
     return /0:05/.test(t) ? true : ('it reads: ' + t); });
 """
 
-MARKS_CLIP = {"rg_bhairavi": {"L": {
+MARKS_CLIP = {"my_my2vyaz3": {"L": {
     "0": {"takes": [{"name": "Take 1", "t": 8.55, "end": 14.376,
-                     "clip": "audio/clips/rg_bhairavi/3.mp3", "at": 1}], "cur": 0}}}}
+                     "clip": "audio/clips/my_my2vyaz3/3.mp3", "at": 1}], "cur": 0}}}}
 
 BODY_PLAY = """
   function q(s){ return document.querySelector(s); }

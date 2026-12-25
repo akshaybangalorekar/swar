@@ -22,17 +22,17 @@ def out(rows):
             F += 1
 
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_sample", "id": "sample", "kind": "audio", "page": "aaroh",
      "name": "sample.mp3", "src": "qa/fixture_silence.mp3"}]}}
 
 # every timed line already has its own copy
-MARKS_ALL_CUT = {"rg_bhairavi": {"L": {
+MARKS_ALL_CUT = {"my_my2vyaz3": {"L": {
     "0": {"takes": [{"name": "Take 1", "t": 4, "end": 6,
-                     "clip": "audio/clips/rg_bhairavi/0.mp3", "at": 1}], "cur": 0}}}}
+                     "clip": "audio/clips/my_my2vyaz3/0.mp3", "at": 1}], "cur": 0}}}}
 
 # one timed line with no copy yet
-MARKS_NONE_CUT = {"rg_bhairavi": {"L": {
+MARKS_NONE_CUT = {"my_my2vyaz3": {"L": {
     "0": {"takes": [{"name": "Take 1", "t": 4, "end": 6, "at": 1}], "cur": 0}}}}
 
 BODY = """

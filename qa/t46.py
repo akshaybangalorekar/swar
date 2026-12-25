@@ -24,9 +24,9 @@ def out(rows):
             F += 1
 
 
-MARKS = {"rg_bhairavi": {"L": {"0": {"takes": [
+MARKS = {"my_my2vyaz3": {"L": {"0": {"takes": [
     {"name": "T", "t": 4, "end": 9, "at": 1}], "cur": 0}}}}
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
 

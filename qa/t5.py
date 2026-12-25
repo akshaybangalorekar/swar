@@ -26,13 +26,13 @@ def out(rows):
 # Two recordings attached to the same raag, each to a different page. The first is attached
 # to मुक्त आलाप although its NAME says nothing of the sort - that is the point: the page comes
 # from the attachment, not from the file name.
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "aMUKT1", "id": "idMUKT1", "kind": "audio", "page": "mukt",
      "name": "a recording with no helpful name.mp3"},
     {"aid": "aAAROH1", "id": "idAAROH1", "kind": "audio", "page": "aaroh",
      "name": "another one, named nothing in particular.mp3"}]}}
 
-MARKS = {"rg_bhairavi": {
+MARKS = {"my_my2vyaz3": {
     "aMUKT1": {"3": {"takes": [{"name": "Take 1", "t": 42.5, "at": 1}], "cur": 0}},
     "aAAROH1": {"0": {"takes": [{"name": "Take 1", "t": 7.25, "at": 1}], "cur": 0}}}}
 
@@ -63,7 +63,7 @@ BODY_ON_AAROH = HEAD + """
 
 # A third recording inserted in front of the timed one. Keyed by position this moves every
 # offset; keyed by the attachment it must not move at all.
-MEDIA_SHIFTED = {"rg_bhairavi": {"hidden": [], "renamed": {},
+MEDIA_SHIFTED = {"my_my2vyaz3": {"hidden": [], "renamed": {},
   "order": ["aNEW", "aAAROH1", "aMUKT1"], "added": [
     {"aid": "aNEW", "id": "idNEW", "kind": "audio", "page": "mukt",
      "name": "inserted in front.mp3"},
@@ -82,7 +82,7 @@ BODY_AFTER_INSERT = HEAD + """
 # time must STAY on the line - it must simply never jump onto a different recording. The
 # check below was written for the older rule, where a deleted recording took its time away;
 # that is now the wrong behaviour, and the offset surviving is the point.
-MEDIA_DELETED = {"rg_bhairavi": {"hidden": ["aMUKT1"], "renamed": {}, "order": [], "added": [
+MEDIA_DELETED = {"my_my2vyaz3": {"hidden": ["aMUKT1"], "renamed": {}, "order": [], "added": [
     {"aid": "aMUKT1", "id": "idMUKT1", "kind": "audio", "page": "mukt",
      "name": "a recording with no helpful name.mp3"},
     {"aid": "aOTHER", "id": "idOTHER", "kind": "audio", "page": "mukt",

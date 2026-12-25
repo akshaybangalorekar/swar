@@ -103,7 +103,7 @@ BODY = """
 
     chk('the recording is stored with a key made from the file name', function () {
       var raw = JSON.parse(localStorage.getItem('sk_media_edit') || '{}');
-      var added = ((raw.rg_bhairavi || {}).added) || [];
+      var added = ((raw.my_my2vyaz3 || {}).added) || [];
       var e = added[0];
       if (!e) return 'nothing was added';
       return (e.aid === 'f_भैरवी-आरोह-1' && e.id === 'भैरवी-आरोह-1' && e.page === 'aaroh')
@@ -133,7 +133,7 @@ BODY = """
         return x.method === 'PUT' && /\\/contents\\/audio\\/clips\\//.test(x.url); })[0];
       if (!put) return 'no clip PUT was sent';
       var path = decodeURIComponent(put.url.split('/contents/')[1]);
-      return /^audio\\/clips\\/rg_bhairavi\\/0\\.mp3$/.test(path) ? true : path; });
+      return /^audio\\/clips\\/my_my2vyaz3\\/0\\.mp3$/.test(path) ? true : path; });
 
     chk('the clip it sent is real mp3 audio, not an empty body', function () {
       var put = (window.__SENT || []).filter(function (x) {
@@ -148,10 +148,10 @@ BODY = """
              : ('not mp3: ' + head + ',' + second); });
 
     chk('the line now points at its own copy', function () {
-      var raw = JSON.parse(localStorage.getItem('sk_seg_rg_bhairavi') || '{}');
+      var raw = JSON.parse(localStorage.getItem('sk_seg_my_my2vyaz3') || '{}');
       var e = ((raw['L'] || {})['0']) || {};
       var ts = e.takes || (e.t != null ? [e] : []);
-      return (ts[0] && ts[0].clip === 'audio/clips/rg_bhairavi/0.mp3')
+      return (ts[0] && ts[0].clip === 'audio/clips/my_my2vyaz3/0.mp3')
         ? true : JSON.stringify(ts).slice(0, 160); });
 
     chk('the recordings list was pushed to media.json', function () {

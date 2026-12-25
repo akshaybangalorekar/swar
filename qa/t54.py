@@ -64,7 +64,7 @@ for label, kw in [("ताल · दादरा", dict(group="Taal", lesson="tl
                   ("लयकारी", dict(sect="laikari"))]:
     print("  -- " + label)
     out(lib.run(BODY, sect=kw.get("sect", ""), group=kw.get("group", "Raag"),
-                lesson=kw.get("lesson", "rg_bhairavi"), edit=False, marks={}))
+                lesson=kw.get("lesson", "my_my2vyaz3"), edit=False, marks={}))
 
 NO_CARD = """
   chk('a page with no rules of its own carries no card', function () {

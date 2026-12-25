@@ -21,11 +21,11 @@ def out(rows):
 
 
 # a copy that is not on disk - exactly what a just-pushed clip looks like until it is served
-MARKS = {"rg_bhairavi": {"L": {
+MARKS = {"my_my2vyaz3": {"L": {
     "0": {"takes": [{"name": "Take 1", "t": 4, "end": 6,
-                     "clip": "audio/clips/rg_bhairavi/does-not-exist-yet.mp3", "at": 1}], "cur": 0}}}}
+                     "clip": "audio/clips/my_my2vyaz3/does-not-exist-yet.mp3", "at": 1}], "cur": 0}}}}
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
 
@@ -51,7 +51,7 @@ BODY = """
 """
 
 # a line with a time but no copy at all
-MARKS_NOCOPY = {"rg_bhairavi": {"L": {
+MARKS_NOCOPY = {"my_my2vyaz3": {"L": {
     "0": {"takes": [{"name": "Take 1", "t": 4, "end": 6, "at": 1}], "cur": 0}}}}
 
 BODY_NOCOPY = lib.MOCKGIT + """

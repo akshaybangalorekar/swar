@@ -24,9 +24,9 @@ def out(rows):
             F += 1
 
 
-MARKS = {"rg_bhairavi": {"L": {"0": {"takes": [
-    {"name": "Take 1", "t": 4, "end": 9, "clip": "audio/clips/rg_bhairavi/gone.mp3", "at": 1}], "cur": 0}}}}
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MARKS = {"my_my2vyaz3": {"L": {"0": {"takes": [
+    {"name": "Take 1", "t": 4, "end": 9, "clip": "audio/clips/my_my2vyaz3/gone.mp3", "at": 1}], "cur": 0}}}}
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
 
@@ -54,7 +54,7 @@ BODY = """
 
     /* a broken copy is marked so the next cut replaces it, instead of staying broken for ever */
     chk('the broken copy is marked for re-cutting', function () {
-      var raw = JSON.parse(localStorage.getItem('sk_seg_rg_bhairavi') || '{}');
+      var raw = JSON.parse(localStorage.getItem('sk_seg_my_my2vyaz3') || '{}');
       var L = raw.L || {}, e = L['0'], ts = (e && e.takes) || [];
       if (!ts.length) return 'nothing stored';
       return (!ts[0].clip) ? true : ('the clip is still ' + ts[0].clip); });

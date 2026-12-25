@@ -22,7 +22,7 @@ def out(rows):
             F += 1
 
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_sample", "id": "sample", "kind": "audio", "page": "aaroh",
      "name": "sample.mp3", "src": "qa/fixture_silence.mp3"}]}}
 
@@ -44,7 +44,7 @@ BODY = """
       var t = time(); return (t.indexOf('0:04') === 0 && t.indexOf('0:06') > 0) ? true : ('reads: ' + t); });
 
     chk('the time is filed under the LINE, not the recording', function () {
-      var raw = JSON.parse(localStorage.getItem('sk_seg_rg_bhairavi') || '{}');
+      var raw = JSON.parse(localStorage.getItem('sk_seg_my_my2vyaz3') || '{}');
       return raw['L'] ? true : ('stored under: ' + Object.keys(raw).join(', ')); });
 
     /* remove the recording */
@@ -67,7 +67,7 @@ BODY = """
       var t = time(); return (t.indexOf('0:04') === 0 && t.indexOf('0:06') > 0) ? true : ('reads: ' + t); });
 
     chk('and the time is still in the store', function () {
-      var raw = JSON.parse(localStorage.getItem('sk_seg_rg_bhairavi') || '{}');
+      var raw = JSON.parse(localStorage.getItem('sk_seg_my_my2vyaz3') || '{}');
       var e = (raw['L'] || {})['0'] || {};
       var ts = e.takes || (e.t != null ? [e] : []);
       return (ts[0] && ts[0].t === 4) ? true : ('stored: ' + JSON.stringify(raw).slice(0, 140)); });

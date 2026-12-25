@@ -38,10 +38,10 @@ BODY = r"""
 """
 
 CASES = [
-    ("राग आरोह", "Raag", "rg_durga", "aaroh"),
-    ("राग मुक्त", "Raag", "rg_durga", "mukt"),
-    ("राग लयकारी", "Raag", "rg_durga", "laikari"),
-    ("राग तान", "Raag", "rg_durga", "tana"),
+    ("राग आरोह", "Raag", "my_my1ix8im", "aaroh"),
+    ("राग मुक्त", "Raag", "my_my1ix8im", "mukt"),
+    ("राग लयकारी", "Raag", "my_my1ix8im", "laikari"),
+    ("राग तान", "Raag", "my_my1ix8im", "tana"),
     ("अलंकार", "Alankar", "alkomal", ""),
     ("ताल", "Taal", "tl_तीन ताल", ""),
 ]

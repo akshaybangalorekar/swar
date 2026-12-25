@@ -21,7 +21,7 @@ def out(rows):
             F += 1
 
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "aA1", "id": "idA1", "kind": "audio", "page": "aaroh",
      "name": "an aaroh recording.mp3", "src": "qa/fixture_silence.mp3"}]}}
 
@@ -42,7 +42,7 @@ BODY = """
     if (!a || !clocks().length) return 'nothing to press';
     a.currentTime = 4;
     clocks()[0].click();
-    var raw = localStorage.getItem('sk_seg_rg_bhairavi') || '{}';
+    var raw = localStorage.getItem('sk_seg_my_my2vyaz3') || '{}';
     return /"t":4|"t":4\\.0/.test(raw) || ('stored: ' + raw.slice(0, 160)); });
 
   chk('the line now shows its start time', function () {
@@ -68,7 +68,7 @@ BODY = """
     return t.indexOf('0:04') === 0 && t.indexOf('0:06') > 0 ? true : ('the row reads: ' + t); });
 
   chk('the end is stored on the line itself', function () {
-    var raw = localStorage.getItem('sk_seg_rg_bhairavi') || '{}';
+    var raw = localStorage.getItem('sk_seg_my_my2vyaz3') || '{}';
     return /"end":6|"end":6\.0/.test(raw) || ('stored: ' + raw.slice(0, 200)); });
 
   chk('an end before the start is refused', function () {

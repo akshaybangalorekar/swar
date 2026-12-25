@@ -115,6 +115,6 @@ BODY = lib.MOCKGIT + """
 """
 
 print("=== 40. A BRAND NEW RAAG, WITH A FILE AND AN OFFSET ===")
-out(lib.run(BODY, group="Raag", lesson="rg_bhairavi", sect="aaroh", edit=True, media={}, marks={}))
+out(lib.run(BODY, group="Raag", lesson="my_my2vyaz3", sect="aaroh", edit=True, media={}, marks={}))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

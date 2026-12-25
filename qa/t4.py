@@ -120,7 +120,7 @@ chk('अलंकार tab shows an alankar, not the saved raag', function(){
   return /Komal|Shuddha|Taal/.test(on) || ('the rail marks: '+on); });
 chk('it draws notation', function(){ return n('.sk-sw')>0 || 'none'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", group="Alankar", lesson="rg_bhairavi", sect="aaroh")
+""", group="Alankar", lesson="my_my2vyaz3", sect="aaroh")
 a,b=report("22b. TAB AND PAGE MATCH", L); P+=a; F+=b
 
 L = run(r"""
@@ -128,7 +128,7 @@ chk('ताल tab shows a taal, not the saved raag', function(){
   var h=txt('.sk-h1');
   return !/Raag /.test(h) || ('heading was: '+h); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", group="Taal", lesson="rg_durga", sect="aaroh")
+""", group="Taal", lesson="my_my1ix8im", sect="aaroh")
 a,b=report("22c. TAB AND PAGE MATCH — ताल", L); P+=a; F+=b
 
 # ---------- 22d. unsaved text ----------

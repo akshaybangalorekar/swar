@@ -57,10 +57,10 @@ BODY = """
 """
 
 print("=== 60. THE PLAYER RESUMES, AND THE COUNTER MOVES ===")
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
-MARKS = {"rg_bhairavi": {"L": {"0": {"takes": [{"name": "Take 1", "t": 4, "end": 10, "at": 1}], "cur": 0}}}}
+MARKS = {"my_my2vyaz3": {"L": {"0": {"takes": [{"name": "Take 1", "t": 4, "end": 10, "at": 1}], "cur": 0}}}}
 out(lib.run(BODY, sect="aaroh", edit=True, media=MEDIA, marks=MARKS))
 
 SRC = io.open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "app.js"), encoding="utf-8").read()

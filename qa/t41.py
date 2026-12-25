@@ -32,9 +32,9 @@ STALE = """
     return !localStorage.getItem('sk_lesson') ? true : ('sk_lesson is still ' + localStorage.getItem('sk_lesson')); });
 """
 
-MARKS = {"rg_bhairavi": {"L": {"0": {"takes": [
-    {"name": "T", "t": 4, "end": 9, "clip": "audio/clips/rg_bhairavi/gone.mp3", "at": 1}], "cur": 0}}}}
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MARKS = {"my_my2vyaz3": {"L": {"0": {"takes": [
+    {"name": "T", "t": 4, "end": 9, "clip": "audio/clips/my_my2vyaz3/gone.mp3", "at": 1}], "cur": 0}}}}
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "f_s", "id": "s", "kind": "audio", "page": "aaroh",
      "name": "s.mp3", "src": "qa/fixture_silence.mp3"}]}}
 

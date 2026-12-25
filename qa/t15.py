@@ -20,7 +20,7 @@ def out(rows):
             F += 1
 
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "aA1", "id": "idA1", "kind": "audio", "page": "aaroh",
      "name": "the first recording.mp3", "src": "qa/fixture_silence.mp3"},
     {"aid": "aA2", "id": "idA2", "kind": "video", "page": "aaroh",
@@ -67,7 +67,7 @@ BODY = """
   chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
-RENAMED = {"rg_bhairavi": {"hidden": [], "order": [], "added": [],
+RENAMED = {"my_my2vyaz3": {"hidden": [], "order": [], "added": [],
     "renamed": {"1VyQW1iy5ilVGyoKWPm71lE9LzdfGsrGv": "आरोह (my name)"}}}
 
 BODY_RENAME = """

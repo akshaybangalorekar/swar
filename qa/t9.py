@@ -26,7 +26,7 @@ def out(rows):
             F += 1
 
 
-MEDIA = {"rg_bhairavi": {"hidden": [], "renamed": {}, "order": [], "added": [
+MEDIA = {"my_my2vyaz3": {"hidden": [], "renamed": {}, "order": [], "added": [
     {"aid": "aA1", "id": "idA1", "kind": "audio", "page": "aaroh",
      "name": "an aaroh recording.mp3"}]}}
 
@@ -35,7 +35,7 @@ def marks(next_t, own_end=True):
     first = {"name": "Take 1", "t": 10, "at": 1}
     if own_end:
         first["end"] = 50
-    return {"rg_bhairavi": {"aA1": {
+    return {"my_my2vyaz3": {"aA1": {
         "0": {"takes": [first], "cur": 0},
         "3": {"takes": [{"name": "Take 1", "t": next_t, "at": 1}], "cur": 0}}}}
 
@@ -65,7 +65,7 @@ BODY_CONTROL = """
     return t === '0:10 \\u2013 1:30' ? true : t; });
 """
 
-CLIP_MARKS = {"rg_bhairavi": {"aA1": {
+CLIP_MARKS = {"my_my2vyaz3": {"aA1": {
     "0": {"takes": [{"name": "Take 1", "t": 10, "end": 50,
                      "clip": "audio/clips/aA1/0.mp3", "at": 1}], "cur": 0}}}}
 
