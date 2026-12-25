@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.149.3";   // the circled number is the only number on a card
+  var APP_VERSION = "8.150.0";   // one TRANSPORT wrapper every page calls
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4623,7 +4623,7 @@ var UPLOAD_SEQ = 0;
   function tickPlayingLine(au) {
     var key = state.playingLine;
     if (key == null || key === "" || !au) return;
-    var el = timeElFor(key);
+    var el = TRANSPORT.timeEl(key);
     if (!el) return;
     var right = "";
     var m = /\u2013\s*(\S+)\s*$/.exec(el.textContent || "");
@@ -5505,14 +5505,19 @@ var UPLOAD_SEQ = 0;
 
      The rows are wrapped IN PLACE, so the स्थाई / अंतरा headings stay above their own cards.
      ========================================================================== */
-  /* ---------- ONE TRANSPORT, ONE RULE, ON EVERY PAGE (v8.149) ----------
-     The rule lives here and nowhere else:
+  /* ---------- THE TRANSPORT: ONE WRAPPER, CALLED FROM EVERY PAGE (v8.150) ----------
+     The rule, in one place:
        \u00b7 a unit that HAS an offset shows rewind \u00b7 play \u00b7 forward, and under them its time
          (0:00 \u2013 <length> in view mode; start \u2013 end while editing);
        \u00b7 a unit with NO offset shows nothing at all.
-     A unit is whatever owns an offset: a line on a card, a \u092c\u0902\u0926\u093f\u0936 part, a \u0915\u0902\u0920\u0938\u094d\u0925 row (ri).
-     Every page puts this same block in its header - no page builds its own transport. */
-  function offsetTransport(off, li, ri) {
+     A unit is whatever owns an offset: a line on a card, a \u092c\u0902\u0926\u093f\u0936 part, a \u0915\u0902\u0920\u0938\u094d\u0925 row.
+     NO PAGE looks for an offset or builds play buttons itself. It calls TRANSPORT:
+       TRANSPORT.block(l, li, ri)       the block for one unit (ri null = a line), or null
+       TRANSPORT.blockFor(l, lis)       one block for a card holding several lines
+       TRANSPORT.place(el, card, head)  put it in the card's header, or the \u092c\u0902\u0926\u093f\u0936 bar
+       TRANSPORT.toggle(li, ri)         play / pause that unit
+       TRANSPORT.timeEl(key)            the time text on screen (the counters write into it) */
+  function transportBlock(off, li, ri) {
     if (!off || off.t == null) return null;
     var box = document.createElement("span");
     box.className = "tr-block";
@@ -5547,6 +5552,35 @@ var UPLOAD_SEQ = 0;
     }
     return box;
   }
+  var TRANSPORT = {
+    /* the block for one unit, or null when that unit has no offset */
+    block: function (l, li, ri) {
+      return transportBlock((ri != null) ? rowSeg(li, ri) : offsetForLine(l, li), li, ri);
+    },
+    /* a card holding several lines (an \u0905\u0932\u0902\u0915\u093e\u0930: \u0906\u0930\u094b\u0939 + \u0905\u0935\u0930\u094b\u0939) shows one block, for the first
+       of its lines that has an offset - null when none has one */
+    blockFor: function (l, lis) {
+      for (var i = 0; i < lis.length; i++) {
+        var o = offsetForLine(l, lis[i]);
+        if (o && o.t != null) return { el: transportBlock(o, lis[i], null), li: lis[i] };
+      }
+      return null;
+    },
+    /* where a card's block goes: the \u092c\u0902\u0926\u093f\u0936 bar above the card when there is one, else its header.
+       Returns the element it was put in. */
+    place: function (el, card, head) {
+      /* ONLY THE \u092c\u0902\u0926\u093f\u0936 BAR (grp-bar) is a header. A plain group heading (grp-h) above a
+         card - the \u0932\u092f\u0915\u093e\u0930\u0940 heading, say - is not: the block goes in the card's own header. */
+      var bar = card && card.previousElementSibling;
+      if (bar && bar.classList && bar.classList.contains("grp-bar")) {
+        bar.appendChild(el); return bar;
+      }
+      if (head) head.appendChild(el);
+      return head;
+    },
+    toggle: function (li, ri) { transportToggle(li, ri); },
+    timeEl: function (key) { return timeElFor(key); }
+  };
   var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921" };
   function lineCards(l, box) {
     if (alankarCatOf(l.id)) return;                 // the alankar pages have their own grouping
@@ -5634,19 +5668,11 @@ var UPLOAD_SEQ = 0;
       /* THE ONE TRANSPORT: only when the line has an offset - and then with its time under it.
          On a \u092c\u0902\u0926\u093f\u0936 page the bar above the card is the header, so the block goes there. */
       try {
-        var tr = offsetTransport(offsetForLine(l, li), li, null);
-        if (tr) {
-          var bar = bandishPage ? card.previousElementSibling : null;
-          if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
-            bar.appendChild(tr);
-          } else {
-            head.appendChild(tr);
-            if (bandishPage) head.classList.remove("lc-head-bare");
-          }
-        } else if (bandishPage) {
-          /* nothing to play yet: no buttons, and the header is not hidden in their absence */
-          head.classList.remove("lc-head-bare");
-        }
+        var tr = TRANSPORT.block(l, li, null);
+        var host = tr ? TRANSPORT.place(tr, card, head) : null;
+        /* a \u092c\u0902\u0926\u093f\u0936 card's own header is hidden only while the bar above carries its block;
+           with no offset the header stays, so the card is not left without a name */
+        if (bandishPage && host !== card.previousElementSibling) head.classList.remove("lc-head-bare");
       } catch (e) {}
       /* ONLY A LINE THAT CARRIES A KAN NEEDS THE EXTRA ROOM. Padding every row made a plain
          line sit low in a tall card; a line with no kan reads best compact, tight to its header. */
@@ -5757,12 +5783,11 @@ var UPLOAD_SEQ = 0;
          needed there - it was the only one of the line's buttons that showed, and it sat on
          its own under the स्थाई heading. */
       var _bl = (l.lines || [])[li] || {};
-      /* THE TIME IS NOT BUILT HERE. It belongs to the one transport block (offsetTransport),
+      /* THE TIME IS NOT BUILT HERE. It belongs to the transport block (TRANSPORT.block),
          which shows it under the buttons - and shows neither when the line has no offset.
-         The copy chip is the row's own, so it stays. */
-      if (!curIsVideo && offsetForLine(l, li)) {
-        var _lc = copyChip(li); if (_lc) ctl.appendChild(_lc);
-      }
+         The copy chip is the row's own, so it stays; copyChip() is null unless a copy is
+         being made, so this does not need the offset looked up again. */
+      if (!curIsVideo) { var _lc = copyChip(li); if (_lc) ctl.appendChild(_lc); }
       // more than one take on this line?  show which one, and let it be changed
       var _e = !curIsVideo ? entryOf(l.id, li) : null;
       var _all = takesOf(_e);
@@ -5941,7 +5966,7 @@ var UPLOAD_SEQ = 0;
     if (!CARD_SEQ.on) return;
     if (CARD_SEQ.i >= CARD_SEQ.lis.length) { cardSeqStop(); return; }
     var li = CARD_SEQ.lis[CARD_SEQ.i++];
-    try { transportToggle(li); } catch (e) { cardSeqStop(); return; }
+    try { TRANSPORT.toggle(li); } catch (e) { cardSeqStop(); return; }
     var au = cardAudio();
     if (!au) { cardSeqStop(); return; }
     var once = function () {
@@ -6008,25 +6033,19 @@ var UPLOAD_SEQ = 0;
          has an offset, and then with that offset under the buttons. A card holding several lines
          plays them in order, skipping any with no recording. */
       var firstLi = g.items.length ? g.items[0].li : null;
-      var offLi = null, off0 = null;
-      g.items.forEach(function (x) {
-        if (off0) return;
-        var o = offsetForLine(l, x.li);
-        if (o && o.t != null) { off0 = o; offLi = x.li; }
-      });
-      var tr = offsetTransport(off0, offLi != null ? offLi : firstLi, null);
-      if (tr) {
-        var playBtn = tr.querySelector(".tr-play");
+      var tb = TRANSPORT.blockFor(l, g.items.map(function (x) { return x.li; }));
+      if (tb) {
+        var playBtn = tb.el.querySelector(".tr-play");
         if (playBtn && firstLi != null) {
           playBtn.onclick = function () {
             lastAlankarSet(g.src);
-            if (CARD_SEQ.on) { cardSeqStop(); try { transportToggle(firstLi); } catch (e) {} return; }
+            if (CARD_SEQ.on) { cardSeqStop(); try { TRANSPORT.toggle(firstLi); } catch (e) {} return; }
             var lis = g.items.map(function (x) { return x.li; }).filter(lineHasAudio);
-            if (lis.length <= 1) { try { transportToggle(firstLi); } catch (e) {} return; }
+            if (lis.length <= 1) { try { TRANSPORT.toggle(firstLi); } catch (e) {} return; }
             cardSeqPlay(lis);
           };
         }
-        head.appendChild(tr);
+        head.appendChild(tb.el);
       }
       card.appendChild(head);
 
@@ -6905,10 +6924,10 @@ var UPLOAD_SEQ = 0;
     if (line && line.bandish && l.group !== "\u0915\u0902\u0920\u0938\u094d\u0925") {
       var bctl = document.createElement("div");
       bctl.className = "ln-ctl bnd-ctl";
-      /* THE TIME IS NOT BUILT HERE. It belongs to the one transport block in the card header
-         (offsetTransport) - the same place every other page shows it. The grid keeps only the
+      /* THE TIME IS NOT BUILT HERE. It belongs to the transport block in the card header
+         (TRANSPORT.block) - the same place every other page shows it. The grid keeps only the
          clock and the stop, and only while editing. */
-      if (offsetForLine(l, li)) { var _bc = copyChip(li); if (_bc) bctl.appendChild(_bc); }
+      var _bc = copyChip(li); if (_bc) bctl.appendChild(_bc);
       /* THE CARD'S HEADER CARRIES THE TRANSPORT; THIS ROW CARRIES ONLY THE CLOCK AND THE STOP.
          Rewind, play and forward here were a second transport, styled differently from the one
          on मुक्त आलाप, and inside a line card they showed twice over. */
@@ -7135,8 +7154,7 @@ var UPLOAD_SEQ = 0;
       if (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
         /* THE ONE TRANSPORT, per row: the row's own offset decides. No offset and not editing ->
            nothing is drawn at all. The clock and the stop stay, because that is how a row is timed. */
-        var roff = rowSeg(li, ri);
-        var rtr = offsetTransport(roff, li, ri);
+        var rtr = TRANSPORT.block(l, li, ri);
         if (rtr || (state.canEdit && !state.video)) {
           rctl = document.createElement("div");
           rctl.className = "row-ctl";
@@ -8155,7 +8173,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var live = state.video || state.audio;
     if (!live) { mkMsg("Pick a recording above first, then press play."); return; }
     var s = rowSeg(li, ri);
-    if (!s) return;                        // no offset, no transport (see offsetTransport)
+    if (!s) return;                        // no offset, no transport (see TRANSPORT.block)
     seekWhenReady(live, s.t);
     state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
     ensureLoop();
@@ -8387,7 +8405,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     /* THE LINE'S OWN TIME COMES FIRST. This asked only the old per-recording store, so a
        line timed under the new model - or one whose recording has been deleted, with its
        clip still there - was reported as "no time set" and never played its copy. */
-    /* A LINE WITH NO OFFSET HAS NO PLAY BUTTON (offsetTransport shows the block only when
+    /* A LINE WITH NO OFFSET HAS NO PLAY BUTTON (TRANSPORT.block shows the block only when
        there is an offset), so there is nothing to tell the user here - only a stale click
        could arrive, and it does nothing. */
     var s = offsetForLine(l, li) || segsOf()[li];
@@ -9698,7 +9716,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   /* While a copy plays, its own clock runs 0:00 upwards on the row it belongs to. */
   function updateClipCounter(li, au, at) {
     try {
-      var el = timeElFor(li);
+      var el = TRANSPORT.timeEl(li);
       if (!el) return;
       var len = (isFinite(au.duration) && au.duration > 0) ? au.duration : null;
       if (len == null) {
