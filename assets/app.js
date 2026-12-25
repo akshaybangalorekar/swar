@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.3";   // every page creator ends in createPage
+  var APP_VERSION = "8.151.4";   // the MEDIA / TRANSPORT aliases point straight at the functions
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2143,11 +2143,12 @@ var UPLOAD_SEQ = 0;
        MEDIA.deleteFile(id, cb)                     the mp3 itself, from the repo
      ========================================================================== */
   var MEDIA = {
-    row: function (l) { return mediaAddRow(l); },
-    wire: function (l) { wireMediaAdd(l); },
-    upload: function (l, files, statusEl, onAllDone) { return uploadRecordings(l, files, statusEl, onAllDone); },
-    add: function (l, kind, url, name, quiet) { return addMediaTo(l, kind, url, name, quiet); },
-    deleteFile: function (id, cb) { return deleteRepoFile(id, cb); },
+    /* the aliases point straight at the functions - no wrapper closures (v8.151.4) */
+    row: mediaAddRow,
+    wire: wireMediaAdd,
+    upload: uploadRecordings,
+    add: addMediaTo,
+    deleteFile: deleteRepoFile,
     remove: function (l, idx) {
       var m = (l.media || [])[idx];
       if (!m) return;
@@ -5686,8 +5687,8 @@ var UPLOAD_SEQ = 0;
       if (head) head.appendChild(el);
       return head;
     },
-    toggle: function (li, ri) { transportToggle(li, ri); },
-    timeEl: function (key) { return timeElFor(key); }
+    toggle: transportToggle,
+    timeEl: timeElFor
   };
   /* THE CARD HEADING IS THE PAGE'S WORD, IN DEVANAGARI (v8.151.2). The line labels in the data
      are English - Aaroh, Sthayi, "Common theka" - and the card heading used them as they were. */
