@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.143.0";   // the counter under the transport counts while a card's copy plays
+  var APP_VERSION = "8.144.0";   // on a bandish page the offset sits on the bar and the count is gone
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4883,6 +4883,9 @@ var UPLOAD_SEQ = 0;
     } else {
       b.classList.add("grp-bar");
       var car = b.querySelector(".grp-car"); if (car) car.style.display = "none";
+      /* and no count either: this bar is the card's header, and "1" in the middle of it was the
+         line count sitting where the offset belongs */
+      var cnt = b.querySelector(".grp-n"); if (cnt) cnt.style.display = "none";
     }
     /* No "Edit" button on the heading. Every line under it already has its own pencil, so a
        second one here was a third way to start editing - the Settings switch, this, and the
@@ -5905,7 +5908,17 @@ var UPLOAD_SEQ = 0;
           if (!kept) { kept = el; return; }
           if (el.parentElement) el.parentElement.removeChild(el);
         });
-        if (kept && kept.parentElement !== head) { kept.classList.add("lc-off"); head.appendChild(kept); }
+        if (kept && kept.parentElement !== head) {
+          kept.classList.add("lc-off");
+          /* ON A BANDISH PAGE THE HEADER IS HIDDEN and the bar above is the header - the offset
+             goes there, beside the transport. Left in the hidden header it was never seen. */
+          var bar = head.classList.contains("lc-head-bare") ? card.previousElementSibling : null;
+          if (bar && bar.classList && (bar.classList.contains("grp-h") || bar.classList.contains("grp-bar"))) {
+            bar.appendChild(kept);
+          } else {
+            head.appendChild(kept);
+          }
+        }
       });
     } catch (e2) {}
     /* + ADD, AT THE END OF THE PAGE - a card that joins THIS page, not a new group */
@@ -9782,6 +9795,12 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         if (!el && row.closest) {
           var card = row.closest(".lc-card, .al-card");
           if (card) el = card.querySelector(".ln-time, .lc-time");
+          /* on a बंदिश page the time sits on the bar above the card, not inside it */
+          if (!el && card && card.previousElementSibling &&
+              card.previousElementSibling.classList &&
+              card.previousElementSibling.classList.contains("grp-bar")) {
+            el = card.previousElementSibling.querySelector(".ln-time");
+          }
         }
       }
       if (!el) return;
