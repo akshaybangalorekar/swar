@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.4";   // the MEDIA / TRANSPORT aliases point straight at the functions
+  var APP_VERSION = "8.151.5";   // one uploader: a single file is a list of one
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1917,142 +1917,144 @@ var UPLOAD_SEQ = 0;
     (state.retryFiles || []).slice().forEach(function (item) {
       var l = lesson(item.lessonId) || (state.lessonId && lesson(state.lessonId));
       if (!l) return;
-      uploadRecording(l, item.file, null, function () {
+      uploadRecordings(l, [item.file], null, function (added) {
+        if (!added) return;
         state.retryFiles = (state.retryFiles || []).filter(function (x) { return x !== item; });
         try { renderList(); renderStage(l); } catch (e) {}
         mkMsg("\u201c" + item.file.name + "\u201d reached the repo at last.");
-      }, null, true);
+      }, true);
     });
   }
 
-  function uploadRecording(l, file, statusEl, onDone, onEnd, isRetry) {
-    var ended = false;
-    var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
-    var say = function (t, cls) {
-      /* FRESH LOOKUP, AND REMEMBERED. A redraw replaces this element, so the message at the
-         end was written into the discarded one and never appeared; and a redraw that came
-         afterwards wiped it anyway. */
-      state.uploadNote = { t: t, cls: cls || "" };
-      var el = document.getElementById("mtabNote") || statusEl;
-      if (!el) return;
-      el.textContent = t;
-      el.className = "mm-state" + (cls ? " " + cls : "");
-    };
-    var tok = getToken();
-    if (!tok) {
-      say("add your GitHub token in Settings first \u2014 that is what lets the app save the file", "bad");
-      if (!isRetry) queueRetry(l, file, "there is no GitHub token, so nothing could be sent");
-      return end(false);
-    }
-    if (!file) return end(false);
-    /* Only audio is uploaded. A video is a LINK - Drive or YouTube - because the app plays it in
-       that provider's own player. The uploader used to accept video and write it to
-       audio/<id>.mp3, which produced a file nothing could play. */
-    if (!/^audio\//i.test(file.type || "") && !/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i.test(file.name || "")) {
-      say("\u201c" + (file.name || "that file") + "\u201d is not audio \u2014 videos are added as a link, not an upload", "bad");
-      return end(false);
-    }
-    if (file.size > UPLOAD_MAX) {
-      say("\u201c" + file.name + "\u201d is " + Math.round(file.size / 1048576) + " MB \u2014 keep recordings under 50 MB", "bad");
-      return end(false);
-    }
-    var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
-    if (/^bandish(:|$)/.test(state.raagSect || "") && !bm) {
-      say("open the bandish itself first, then add its recording", "bad");
-      return end(false);
-    }
-    /* THE FILE KEEPS ITS OWN NAME in the repo, only made safe for a URL: spaces and the few
-       characters that break a path become dashes, Devanagari is left alone (it is valid once
-       percent-encoded). A suffix is added only if that name is already taken, so two files
-       with the same name never overwrite each other. */
-    var id = safeAudioName(file.name);
-    var attempt = 0, asked = false;
-    say("reading the file\u2026");
-    var fr = new FileReader();
-    fr.onerror = function () { say("could not read that file", "bad"); end(false); };
-    fr.onload = function () {
-      var b64s = String(fr.result || "").split(",")[1] || "";
-      if (!b64s) { say("could not read that file", "bad"); return end(false); }
-      var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      function putFile(useId, sha) {
-        var theId = useId || id;
-        say("uploading\u2026 " + Math.round(file.size / 1024) + " KB" + (attempt ? " (as " + theId + ")" : ""));
-        var api = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(theId);
-        var body = { message: (sha ? "Replace recording: " : "Add recording: ") + file.name, branch: "main", content: b64s };
-        if (sha) body.sha = sha;
-        return fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) })
-          .then(function (r) {
-            if (!r) { say("upload failed", "bad"); return end(false); }
-            if (r.ok) {
-              say("uploaded \u2014 it plays now", "ok");
-              MEDIA.add(l, "audio", id, file.name, true);
-              if (onDone) onDone(id);
-              return end(true);
-            }
-            /* 422 without a sha means that name is already in the repo. Ask. */
-            if (r.status === 422 && !asked) {
-              asked = true;
-              return askNameClash(file.name, safeAudioName(file.name, 1), function (choice) {
-                if (choice === "both") { attempt = 1; id = safeAudioName(file.name, 1); return putFile(); }
-                if (choice === "replace") {
-                  /* replacing needs the sha of the file that is already there */
-                  say("looking up the old file\u2026");
-                  var api2 = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id);
-                  return fetch(api2, { headers: ghHdr(tok), cache: "no-store" })
-                    .then(function (r2) { return r2 && r2.ok ? r2.json() : null; })
-                    .then(function (j) {
-                      if (!j || !j.sha) { say("could not find the old file to replace", "bad"); return end(false); }
-                      return putFile(id, j.sha);
-                    })
-                    .catch(function () { say("could not reach the repo to replace it", "bad"); end(false); });
-                }
-                say("left it alone \u2014 nothing was uploaded", "");
-                return end(false);
-              });
-            }
-            return r.text().then(function (t) {
-              var why = "";
-              try { why = (JSON.parse(t) || {}).message || ""; } catch (e) {}
-              /* THE FILE CHANGED UNDER US. GitHub answers 409 "does not match <sha>" when the sha
-                 sent is not the one the file has now - which happens when the same upload went
-                 through twice, or two tabs are open on the page. Reading the sha again and
-                 sending it once more settles it; without this the upload failed and was retried
-                 with the same stale sha for as long as the page stayed open. */
-              if ((r.status === 409 || r.status === 422) && /does not match|sha/i.test(why) && !window.__shaRetry) {
-                window.__shaRetry = true;
-                return fetch("https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id),
-                             { headers: ghHdr(tok), cache: "no-store" })
-                  .then(function (r3) { return r3 && r3.ok ? r3.json() : null; })
-                  .then(function (j3) {
-                    window.__shaRetry = false;
-                    if (j3 && j3.sha) { asked = true; return putFile(id, j3.sha); }
-                    say("upload failed: " + (why || ("HTTP " + r.status)), "bad");
-                    end(false);
-                  })
-                  .catch(function () { window.__shaRetry = false; end(false); });
+  /* ONE UPLOADER (v8.151.5): a single file is a list of one. One at a time, deliberately: the
+     GitHub API rate-limits bursts and a parallel batch also makes the progress message
+     meaningless. Files are APPENDED to the page's recordings, never inserted, because saved
+     timings are keyed by media position - inserting in the middle would shift every later
+     recording and play each line against the wrong file. */
+  function uploadRecordings(l, files, statusEl, onAllDone, isRetry) {
+    function one(file, statusEl, onDone, onEnd, isRetry) {
+      var ended = false;
+      var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
+      var say = function (t, cls) {
+        /* FRESH LOOKUP, AND REMEMBERED. A redraw replaces this element, so the message at the
+           end was written into the discarded one and never appeared; and a redraw that came
+           afterwards wiped it anyway. */
+        state.uploadNote = { t: t, cls: cls || "" };
+        var el = document.getElementById("mtabNote") || statusEl;
+        if (!el) return;
+        el.textContent = t;
+        el.className = "mm-state" + (cls ? " " + cls : "");
+      };
+      var tok = getToken();
+      if (!tok) {
+        say("add your GitHub token in Settings first \u2014 that is what lets the app save the file", "bad");
+        if (!isRetry) queueRetry(l, file, "there is no GitHub token, so nothing could be sent");
+        return end(false);
+      }
+      if (!file) return end(false);
+      /* Only audio is uploaded. A video is a LINK - Drive or YouTube - because the app plays it in
+         that provider's own player. The uploader used to accept video and write it to
+         audio/<id>.mp3, which produced a file nothing could play. */
+      if (!/^audio\//i.test(file.type || "") && !/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i.test(file.name || "")) {
+        say("\u201c" + (file.name || "that file") + "\u201d is not audio \u2014 videos are added as a link, not an upload", "bad");
+        return end(false);
+      }
+      if (file.size > UPLOAD_MAX) {
+        say("\u201c" + file.name + "\u201d is " + Math.round(file.size / 1048576) + " MB \u2014 keep recordings under 50 MB", "bad");
+        return end(false);
+      }
+      var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
+      if (/^bandish(:|$)/.test(state.raagSect || "") && !bm) {
+        say("open the bandish itself first, then add its recording", "bad");
+        return end(false);
+      }
+      /* THE FILE KEEPS ITS OWN NAME in the repo, only made safe for a URL: spaces and the few
+         characters that break a path become dashes, Devanagari is left alone (it is valid once
+         percent-encoded). A suffix is added only if that name is already taken, so two files
+         with the same name never overwrite each other. */
+      var id = safeAudioName(file.name);
+      var attempt = 0, asked = false;
+      say("reading the file\u2026");
+      var fr = new FileReader();
+      fr.onerror = function () { say("could not read that file", "bad"); end(false); };
+      fr.onload = function () {
+        var b64s = String(fr.result || "").split(",")[1] || "";
+        if (!b64s) { say("could not read that file", "bad"); return end(false); }
+        var h = ghHdr(tok); h["Content-Type"] = "application/json";
+        function putFile(useId, sha) {
+          var theId = useId || id;
+          say("uploading\u2026 " + Math.round(file.size / 1024) + " KB" + (attempt ? " (as " + theId + ")" : ""));
+          var api = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(theId);
+          var body = { message: (sha ? "Replace recording: " : "Add recording: ") + file.name, branch: "main", content: b64s };
+          if (sha) body.sha = sha;
+          return fetch(api, { method: "PUT", headers: h, body: JSON.stringify(body) })
+            .then(function (r) {
+              if (!r) { say("upload failed", "bad"); return end(false); }
+              if (r.ok) {
+                say("uploaded \u2014 it plays now", "ok");
+                MEDIA.add(l, "audio", id, file.name, true);
+                if (onDone) onDone(id);
+                return end(true);
               }
-              if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
-              say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
-              if (!isRetry) queueRetry(l, file, why || ("GitHub refused it (HTTP " + r.status + ")"));
+              /* 422 without a sha means that name is already in the repo. Ask. */
+              if (r.status === 422 && !asked) {
+                asked = true;
+                return askNameClash(file.name, safeAudioName(file.name, 1), function (choice) {
+                  if (choice === "both") { attempt = 1; id = safeAudioName(file.name, 1); return putFile(); }
+                  if (choice === "replace") {
+                    /* replacing needs the sha of the file that is already there */
+                    say("looking up the old file\u2026");
+                    var api2 = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id);
+                    return fetch(api2, { headers: ghHdr(tok), cache: "no-store" })
+                      .then(function (r2) { return r2 && r2.ok ? r2.json() : null; })
+                      .then(function (j) {
+                        if (!j || !j.sha) { say("could not find the old file to replace", "bad"); return end(false); }
+                        return putFile(id, j.sha);
+                      })
+                      .catch(function () { say("could not reach the repo to replace it", "bad"); end(false); });
+                  }
+                  say("left it alone \u2014 nothing was uploaded", "");
+                  return end(false);
+                });
+              }
+              return r.text().then(function (t) {
+                var why = "";
+                try { why = (JSON.parse(t) || {}).message || ""; } catch (e) {}
+                /* THE FILE CHANGED UNDER US. GitHub answers 409 "does not match <sha>" when the sha
+                   sent is not the one the file has now - which happens when the same upload went
+                   through twice, or two tabs are open on the page. Reading the sha again and
+                   sending it once more settles it; without this the upload failed and was retried
+                   with the same stale sha for as long as the page stayed open. */
+                if ((r.status === 409 || r.status === 422) && /does not match|sha/i.test(why) && !window.__shaRetry) {
+                  window.__shaRetry = true;
+                  return fetch("https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id),
+                               { headers: ghHdr(tok), cache: "no-store" })
+                    .then(function (r3) { return r3 && r3.ok ? r3.json() : null; })
+                    .then(function (j3) {
+                      window.__shaRetry = false;
+                      if (j3 && j3.sha) { asked = true; return putFile(id, j3.sha); }
+                      say("upload failed: " + (why || ("HTTP " + r.status)), "bad");
+                      end(false);
+                    })
+                    .catch(function () { window.__shaRetry = false; end(false); });
+                }
+                if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
+                say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
+                if (!isRetry) queueRetry(l, file, why || ("GitHub refused it (HTTP " + r.status + ")"));
+                end(false);
+              });
+            })
+            .catch(function () {
+              say("upload failed \u2014 check the connection", "bad");
+              if (!isRetry) queueRetry(l, file, "the connection failed");
               end(false);
             });
-          })
-          .catch(function () {
-            say("upload failed \u2014 check the connection", "bad");
-            if (!isRetry) queueRetry(l, file, "the connection failed");
-            end(false);
-          });
-      }
-      putFile();
-    };
-    fr.readAsDataURL(file);
-  }
+        }
+        putFile();
+      };
+      fr.readAsDataURL(file);
+    }
 
-  /* Several files at once. One at a time, deliberately: the GitHub API rate-limits bursts and a
-     parallel batch also makes the progress message meaningless. Files are APPENDED to the page's
-     recordings, never inserted, because saved timings are keyed by media position - inserting in
-     the middle would shift every later recording and play each line against the wrong file. */
-  function uploadRecordings(l, files, statusEl, onAllDone) {
     var list = Array.prototype.slice.call(files || []);
     if (!list.length) return;
     if (list.length === 1) {
@@ -2060,10 +2062,10 @@ var UPLOAD_SEQ = 0;
          The redraw matters: a single file used to get one from the caller a second later,
          and when that was removed the new tab did not appear until something else redrew
          the page. */
-      uploadRecording(l, list[0], statusEl, null, function (good) {
+      one(list[0], statusEl, null, function (good) {
         if (good) { try { renderList(); renderStage(l); } catch (e) {} }
         if (onAllDone) onAllDone(good ? 1 : 0);
-      });
+      }, isRetry);
       return;
     }
     var i = 0, added = 0, failed = 0, bad = [];
@@ -2085,7 +2087,7 @@ var UPLOAD_SEQ = 0;
       var f = list[i];
       say("uploading " + (i + 1) + " of " + list.length + " \u2014 " + f.name);
       i++;
-      uploadRecording(l, f, null, function () { added++; }, function (good) {
+      one(f, null, function () { added++; }, function (good) {
         if (!good) { failed++; bad.push(f.name); }
         setTimeout(step, 300);
       });
