@@ -772,7 +772,7 @@ window.SANGEET ={
   {
    "id": "rg_bhairavi",
    "group": "Raag",
-   "title": "Raag भैरवी",
+   "title": "Raag भैरवी (old)",
    "lines": [
     {
      "label": "Aaroh",
