@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.2";   // headings in Devanagari; every page can be exported
+  var APP_VERSION = "8.151.3";   // every page creator ends in createPage
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1070,15 +1070,17 @@
      once. A page made tomorrow goes through this same door, so whatever a page must have is
      decided here and nowhere else.
      ========================================================================== */
-  function createPage(l, msg) {
+  function createPage(l, msg, openId) {
     /* A PAGE YOU JUST MADE STAYS IN EDIT MODE. Editing is switched on per page, so opening the
        new one switched it off - and the controls that only appear while editing (the + Add on an
        \u0905\u0932\u0902\u0915\u093e\u0930 page, the x that removes a \u0924\u093e\u0932 you made) vanished the moment they were needed. */
     var wasEditing = false;
     try { wasEditing = editingNow(); } catch (e) {}
-    D.lessons.push(l);
+    if (!lesson(l.id)) D.lessons.push(l);
     try { saveAllLocal(); } catch (e) {}
-    try { open(l.id); } catch (e) {}
+    /* openId: the page to open when the new record is not itself a page - an alankar card is
+       added to the page you are on, which is the one that opens again. */
+    try { open(openId || l.id); } catch (e) {}
     if (wasEditing) {
       try { setEditPage(pageKeyNow()); } catch (e) {}
       try { renderStage(lesson(state.lessonId)); } catch (e) {}   /* it needs the lesson */
@@ -1164,12 +1166,9 @@
         { label: "Avroh", text: "", unit: 3 }
       ]
     };
-    D.lessons.push(made);
-    try { saveAllLocal(); } catch (e) {}
-    try { ensureAlankarPages(); } catch (e) {}
-    try { open(l.id); } catch (e) {}
-    try { renderList(); } catch (e) {}
-    try { mkMsg("Added " + made.title + " to " + cat.h + ". Write its \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939."); } catch (e) {}
+    /* THROUGH createPage (v8.151.3): the alankar is added, and the page you are on is the one
+       that opens again - openId is the page, not the alankar. */
+    createPage(made, "Added " + made.title + " to " + cat.h + ". Write its \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939.", l.id);
   }
   function alankarDropFrom(l, alId) {
     var cat = alankarCatOf(l.id);
@@ -1219,22 +1218,15 @@
       wizardClose();
       /* the new page is built, then opened on the next tick so the rail and the stage are
          drawn from the same state */
+      /* THROUGH createPage, LIKE EVERY OTHER PAGE THAT GETS MADE (v8.151.3): the page lesson is
+         built first (ensureAlankarPages), then the one door opens it and keeps edit mode on. */
       setTimeout(function () {
         try { syncMyAlCat(); } catch (e) {}
         try { ensureAlankarPages(); } catch (e) {}
-        try { renderList(); } catch (e) {}
-        try { open("alm" + n); } catch (e) {}
-        /* EDITING STAYS ON FOR THE PAGE YOU JUST MADE - you made it to write in it, and the
-           + Add button only exists while editing. open() sets state.lessonId itself, so the key
-           is read on the tick AFTER it, or the page we are switching on is still the old one. */
-        setTimeout(function () {
-          try { setEditPage(pageKeyNow()); } catch (e) {}
-          /* renderStage() with no lesson does nothing at all - it must be given one */
-          try { renderStage(lesson(state.lessonId)); } catch (e) {}
-          try { renderList(); } catch (e) {}
-        }, 0);
+        var pg = lesson("alm" + n);
+        if (pg) createPage(pg, "Added the page \u201c" + nm + "\u201d. Add \u0905\u0932\u0902\u0915\u093e\u0930s to it from the page.");
+        else { try { renderList(); } catch (e) {} }
       }, 0);
-      try { mkMsg("Added the page \u201c" + nm + "\u201d. Add \u0905\u0932\u0902\u0915\u093e\u0930s to it from the page."); } catch (e) {}
     };
   }
 
@@ -3820,12 +3812,14 @@ var UPLOAD_SEQ = 0;
   }
   function kanthAdd() {
     var id = "kn_" + Date.now().toString(36);
+    var song = { id: id, name: "New song", taal: "\u0924\u0940\u0928 \u0924\u093e\u0932", matras: 16, vibhag: [4, 4, 4, 4] };
     var list = kanthList();
-    list.push({ id: id, name: "New song", taal: "\u0924\u0940\u0928 \u0924\u093e\u0932", matras: 16, vibhag: [4, 4, 4, 4] });
+    list.push(song);
     kanthSet(list);
-    mergeKanth();
-    open(id, null, null);
-    renderList();
+    /* THROUGH createPage, LIKE EVERY OTHER PAGE THAT GETS MADE (v8.151.3): the one door keeps
+       edit mode on for the page just made. A new song used to open in view mode while a new
+       raag, \u0924\u093e\u0932 or \u0905\u0932\u0902\u0915\u093e\u0930 page opened ready to write. */
+    createPage(kanthLesson(song), "Added a song \u2014 write its \u0938\u094d\u0925\u093e\u0908 and \u0905\u0902\u0924\u0930\u093e.");
   }
   function kanthRename(id, name) {
     var list = kanthList();
