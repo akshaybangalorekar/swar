@@ -88,10 +88,10 @@ def chk(name, ok, why=""):
 
 
 chk("the clock works with a video as well as audio",
-    'var live = state.video || state.audio;\n    if (!live) { mkMsg("Pick a recording above first, then press the clock' in SRC,
+    'var live = state.video || state.audio;' in SRC and 'then press the clock' in SRC,
     "the clock still asks only for audio")
 chk("and so does the stop sign",
-    'if (!state.video && !state.audio) { mkMsg("Press play first' in SRC,
+    'var live = state.video || state.audio;' in SRC and 'then stop where it ends' in SRC,
     "the stop sign still asks only for audio")
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

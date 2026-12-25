@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.0";   // a video link is Drive or YouTube - one reader, one player
+  var APP_VERSION = "8.151.1";   // one TIMING method for the clock/stop and one MEDIA method for recordings
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1993,7 +1993,7 @@ var UPLOAD_SEQ = 0;
             if (!r) { say("upload failed", "bad"); return end(false); }
             if (r.ok) {
               say("uploaded \u2014 it plays now", "ok");
-              addMediaTo(l, "audio", id, file.name, true);
+              MEDIA.add(l, "audio", id, file.name, true);
               if (onDone) onDone(id);
               return end(true);
             }
@@ -2129,16 +2129,58 @@ var UPLOAD_SEQ = 0;
       /* uploadRecordings redraws once when it has finished and then says how many got
          through. This used to redraw again a second later, which wiped that message before
          anyone could read it. */
-      uploadRecordings(l, fs, $("#mtabNote"), function () {});
+      MEDIA.upload(l, fs, $("#mtabNote"), function () {});
     };
     var mlink = $("#mtabLink");
     var mv = $("#mtabVideo");
     if (mv) mv.onclick = function () {
       var v = (mlink && mlink.value || "").trim();
       if (!v) { mkMsg("Paste a link first."); return; }
-      if (addMediaTo(l, "video", v, "")) { mlink.value = ""; renderStage(l); }
+      if (MEDIA.add(l, "video", v, "")) { mlink.value = ""; renderStage(l); }
     };
   }
+
+  /* ==========================================================================
+     MEDIA — ONE METHOD FOR A PAGE'S RECORDINGS (v8.151.1)
+     Everything that adds or removes a recording goes through this object:
+       MEDIA.row(l)                                 the add row - the HTML
+       MEDIA.wire(l)                                wires that row
+       MEDIA.upload(l, files, statusEl, onAllDone)  files from the device
+       MEDIA.add(l, kind, url, name, quiet)         a link (Drive / YouTube) or one of our own files
+       MEDIA.remove(l, idx)                         the x on a tab: off the page, then ask about the mp3
+       MEDIA.deleteFile(id, cb)                     the mp3 itself, from the repo
+     ========================================================================== */
+  var MEDIA = {
+    row: function (l) { return mediaAddRow(l); },
+    wire: function (l) { wireMediaAdd(l); },
+    upload: function (l, files, statusEl, onAllDone) { return uploadRecordings(l, files, statusEl, onAllDone); },
+    add: function (l, kind, url, name, quiet) { return addMediaTo(l, kind, url, name, quiet); },
+    deleteFile: function (id, cb) { return deleteRepoFile(id, cb); },
+    remove: function (l, idx) {
+      var m = (l.media || [])[idx];
+      if (!m) return;
+      askConfirm("Take this recording off the page?\n\n" + (m.name || m.id) +
+        "\n\nThe timings on this page stay on their lines \u2014 they belong to the line, not to this file.",
+        function () {
+          hideMedia(l, idx, m.name);
+          /* A FILE WE UPLOADED CAN ALSO GO FROM THE REPO - ask, never assume. Our own files are
+             marked by an aid that starts with "f_"; a link has a random aid. */
+          if (String(m.aid || "").indexOf("f_") === 0) {
+            setTimeout(function () {
+              askConfirm("Delete the mp3 from the repo as well?\n\n" + (m.name || m.id) +
+                "\n\nIf you keep it, the file stays in audio/ with nothing pointing at it.",
+                function () {
+                  MEDIA.deleteFile(m.id, function (ok) {
+                    /* the Settings card is the other half of the same list - keep it true */
+                    try { if (document.getElementById("repoFiles")) renderRepoFiles(); } catch (e) {}
+                    if (ok) { try { mkMsg("Deleted the mp3 from the repo too."); } catch (e2) {} }
+                  });
+                }, "Delete the file");
+            }, 500);
+          }
+        }, "Yes, remove it");
+    }
+  };
 
   /* ==========================================================================
      EXPORT A RAAG - every page of it in one document, for print or PDF.
@@ -3595,7 +3637,7 @@ var UPLOAD_SEQ = 0;
   /* the recordings list itself - which files belong to which page, their order, their
      names. Kept in the repo so a file uploaded on one device reaches every device, and so
      the entry cannot be lost by clearing a browser. */
-  var MEDIA = "https://api.github.com/repos/akshaybangalorekar/swar/contents/media.json";
+  var MEDIA_JSON = "https://api.github.com/repos/akshaybangalorekar/swar/contents/media.json";
   function kanthList() {
     /* Stored as { at, list } so the push carries a timestamp, the same shape मंच uses.
        Reading it as a bare array made kanthList() return an object, and adding a song threw. */
@@ -3650,7 +3692,7 @@ var UPLOAD_SEQ = 0;
   function kanthSchedulePush() { listSchedulePush("kanth", kanthPush); }
   function mediaSnapshot() { return JSON.parse(JSON.stringify(state.mediaEdit || {})); }
   function mediaPush(cb) {
-    listPush(MEDIA, "Update the recordings list", mediaSnapshot, cb);
+    listPush(MEDIA_JSON, "Update the recordings list", mediaSnapshot, cb);
   }
   function mediaSchedulePush() { try { listSchedulePush("media", mediaPush); } catch (e) {} }
   function mediaPull(cb) {
@@ -3658,7 +3700,7 @@ var UPLOAD_SEQ = 0;
        check rejected it every time, so the list never arrived and the मुक्त recording never
        showed up on any device. */
     var tok = getToken();
-    var p = tok ? ghGet(tok, MEDIA).then(function (c) { return c.ok ? c.data : null; })
+    var p = tok ? ghGet(tok, MEDIA_JSON).then(function (c) { return c.ok ? c.data : null; })
                 : fetchPublic("media.json?t=" + Date.now());
     p.then(function (j) {
       if (!j || typeof j !== "object") { if (cb) cb("fail"); return; }
@@ -4436,7 +4478,7 @@ var UPLOAD_SEQ = 0;
       "</div>";
     }
     /* adding a recording lives here, with the tabs, in edit mode only */
-    if (state.canEdit && state.raagSect !== "bandish") html += mediaAddRow(l);
+    if (state.canEdit && state.raagSect !== "bandish") html += MEDIA.row(l);
 
     /* The बंदिश page is an index: it gets no player at all, not even an empty one. */
     if (state.raagSect !== "bandish") {
@@ -4544,40 +4586,13 @@ var UPLOAD_SEQ = 0;
     });
 
 
-    /* the x on a tab takes that recording off the page */
+    /* the x on a tab takes that recording off the page - one method for every page */
     Array.prototype.forEach.call(s.querySelectorAll(".mtab-x"), function (xb) {
-      xb.onclick = function (ev) {
-        ev.stopPropagation();
-        var xi = +xb.dataset.i, xm = l.media[xi];
-        if (!xm) return;
-        askConfirm("Take this recording off the page?\n\n" + (xm.name || xm.id) +
-          "\n\nThe timings on this page stay on their lines \u2014 they belong to the line, not to this file.",
-          function () {
-            hideMedia(l, xi, xm.name);
-            /* A FILE WE UPLOADED CAN ALSO GO FROM THE REPO - ask, never assume.
-               This tested the id for ".mp3", and an id never carries the extension, so the
-               question was never asked and the file was never deleted from the page. Our own
-               files are marked by an aid that starts with "f_"; a link has a random aid. */
-            var ours = String(xm.aid || "").indexOf("f_") === 0;
-            if (ours) {
-              setTimeout(function () {
-                askConfirm("Delete the mp3 from the repo as well?\n\n" + (xm.name || xm.id) +
-                  "\n\nIf you keep it, the file stays in audio/ with nothing pointing at it.",
-                  function () {
-                    deleteRepoFile(xm.id, function (ok) {
-                      /* the Settings card is the other half of the same list - keep it true */
-                      try { if (document.getElementById("repoFiles")) renderRepoFiles(); } catch (e) {}
-                      if (ok) { try { mkMsg("Deleted the mp3 from the repo too."); } catch (e2) {} }
-                    });
-                  }, "Delete the file");
-              }, 500);
-            }
-          }, "Yes, remove it");
-      };
+      xb.onclick = function (ev) { ev.stopPropagation(); MEDIA.remove(l, +xb.dataset.i); };
     });
 
-    /* the one place a recording is added - the same function on every page */
-    wireMediaAdd(l);
+    /* the one place a recording is added - the same method on every page */
+    MEDIA.wire(l);
 
     /* The बंदिश page is an index of bandishes: no lines to play and no recording of its own,
        so no player and no recordings panel - only the list, the add button and the photo. */
@@ -5823,14 +5838,14 @@ var UPLOAD_SEQ = 0;
         var mb = document.createElement("button");
         mb.className = "ln-btn mark"; mb.type = "button"; mb.innerHTML = ico("clock");
         mb.title = "Set this line's start at the current position";
-        mb.onclick = function () { markLine(li); };
+        mb.onclick = function () { TIMING.start(li); };
         ctl.appendChild(mb);
         /* the stop sign: where this line ENDS. Clock at the start, stop at the end, both
            taken from wherever the recording is playing. */
         var sb = document.createElement("button");
         sb.className = "ln-btn mark stopmark"; sb.type = "button"; sb.innerHTML = ico("stop");
         sb.title = "Set where this line ends, at the current position";
-        sb.onclick = function () { markEnd(li); };
+        sb.onclick = function () { TIMING.end(li); };
         ctl.appendChild(sb);
       }
       /* A bandish part keeps its own row of four under the heading, so this lone sun is not
@@ -5899,11 +5914,11 @@ var UPLOAD_SEQ = 0;
           var tclk = document.createElement("button");
           tclk.className = "ln-btn mark"; tclk.type = "button"; tclk.innerHTML = ico("clock");
           tclk.title = "Set this line's start at the current position";
-          tclk.onclick = function () { markLine(li); };
+          tclk.onclick = function () { TIMING.start(li); };
           var tstp = document.createElement("button");
           tstp.className = "ln-btn mark stopmark"; tstp.type = "button"; tstp.innerHTML = ico("stop");
           tstp.title = "Set where this line ends, at the current position";
-          tstp.onclick = function () { markEnd(li); };
+          tstp.onclick = function () { TIMING.end(li); };
           tctl.appendChild(tclk); tctl.appendChild(tstp);
           row.appendChild(tctl);
         }
@@ -6995,14 +7010,14 @@ var UPLOAD_SEQ = 0;
         var bm = document.createElement("button");
         bm.className = "ln-btn mark"; bm.type = "button"; bm.innerHTML = ico("clock");
         bm.title = (trow !== null ? "Set this row's start at the current position" : "Set this part's start at the current position");
-        bm.onclick = function () { markLine(li); };
+        bm.onclick = function () { TIMING.start(li); };
         bctl.appendChild(bm);
         /* and where that row or part ENDS - a clock with no stop leaves the end to be
            guessed from whatever comes next */
         var bstp = document.createElement("button");
         bstp.className = "ln-btn mark stopmark"; bstp.type = "button"; bstp.innerHTML = ico("stop");
         bstp.title = (trow !== null ? "Set where this row ends, at the current position" : "Set where this part ends, at the current position");
-        bstp.onclick = function () { markEnd(li); };
+        bstp.onclick = function () { TIMING.end(li); };
         bctl.appendChild(bstp);
       }
       /* THE ROW IS FOR EDITING ONLY. In view mode its only content was the line's saved time -
@@ -7220,12 +7235,12 @@ var UPLOAD_SEQ = 0;
             var rmk = document.createElement("button");
             rmk.className = "ln-btn mark"; rmk.type = "button"; rmk.innerHTML = ico("clock");
             rmk.title = "Set this row's start at the current position";
-            rmk.onclick = function () { markRow(li, ri); };
+            rmk.onclick = function () { TIMING.start(li, ri); };
             rctl.appendChild(rmk);
             var rstp = document.createElement("button");
             rstp.className = "ln-btn mark stopmark"; rstp.type = "button"; rstp.innerHTML = ico("stop");
             rstp.title = "Set where this row ends, at the current position";
-            rstp.onclick = function () { markRowEnd(li, ri); };
+            rstp.onclick = function () { TIMING.end(li, ri); };
             rctl.appendChild(rstp);
           }
         }
@@ -8131,36 +8146,87 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     return 1e9;
   }
-  /* A bandish or तान row's end, from the same playhead as its start. */
-  function markRowEnd(li, ri) {
-    var live = state.video || state.audio;
-    if (!live) { mkMsg("Pick a recording above first, then set where this row ends."); return; }
-    var _l = lesson(state.lessonId), _store = localSegs();
-    var k = rowKey(li, ri), e = _store[k], ts = takesOf(e);
-    if (!ts || !ts.length) { mkMsg("Set this row's start first \u2014 press the clock \u2014 then set its end."); return; }
-    var t = +live.currentTime.toFixed(2);
-    var start = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)].t;
-    if (t <= start + 0.05) { mkMsg("The end has to come after the start (" + fmtTime(start) + ")."); return; }
-    setTakeEndClip(_store, k, t, "");
-    saveAllLocal();
-    renderNotation(_l);
-    updateMarksMsg();
-    schedulePush();
-    mkMsg("This row ends at " + fmtTime(t) + ".");
-  }
+  /* ==========================================================================
+     TIMING — ONE METHOD FOR A UNIT'S OFFSET (v8.151.1)
+     The clock sets a unit's start at the playhead; the stop sets its end there.
+     A unit is a line (ri == null) or a कंठस्थ row (ri). Every page calls these two -
+     no page has its own clock or stop, and the offset is read the same way.
+     ========================================================================== */
+  var TIMING = {
+    /* the offset a unit owns: a line, or a row of a कंठस्थ song */
+    offset: function (l, li, ri) {
+      return (ri != null) ? rowSeg(li, ri) : offsetForLine(l, li);
+    },
+    /* THE CLOCK: the start at the playhead. */
+    start: function (li, ri) {
+      /* WHICHEVER IS PLAYING. This asked only for an audio element, so on a page whose recording
+         is a video the clock did nothing at all and said nothing. */
+      var live = state.video || state.audio;
+      if (!live) { mkMsg("Pick a recording above first, then press the clock where it begins."); return; }
+      var l = lesson(state.lessonId);
+      if (!l) return;
+      delete state.cleared[state.lessonId];
+      /* A ROW is keyed "li.ri"; a line is the lesson's own - and on an alankar page its time is
+         the alankar's (writeTargetFor). */
+      var tgt = (ri != null) ? { store: localStoreFor(LINE_KEY, l.id), key: rowKey(li, ri) }
+                             : writeTargetFor(l, li);
+      var store = tgt.store, key = tgt.key;
+      writeTake(store, key, +live.currentTime.toFixed(2));
+      store[key].of = mediaNameOf(l, state.mediaIdx);
+      if (ri == null) {
+        /* THE CLOCK STARTS THE RECORDING. Pressing it on the next line should carry on from
+           where the previous line's stop left off, not sit waiting for a separate play. */
+        try { if (live.paused) { live.play().catch(function () {}); } } catch (e) {}
+        /* the span just changed, so a clip cut for the old span is no longer this line */
+        try {
+          var _e = store[key], _ts = takesOf(_e);
+          if (_ts && _ts.length) {
+            var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
+            if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
+            state.clipState[String(li)] = "waiting";
+          }
+        } catch (e) {}
+      }
+      saveAllLocal();
+      renderNotation(l);
+      if (ri == null) { var r = state.lineRows[li]; if (r) r.classList.add("marked"); }
+      updateMarksMsg();
+      schedulePush();
+    },
+    /* THE STOP: the end at the playhead. A line's span is something you decide, not something
+       guessed from the next line. */
+    end: function (li, ri) {
+      /* whichever is playing - the stop sign was audio-only too */
+      var live = state.video || state.audio;
+      if (!live) { mkMsg("Press play first, then stop where it ends."); return; }
+      var l = lesson(state.lessonId);
+      if (!l) return;
+      var tgt = (ri != null) ? { store: localStoreFor(LINE_KEY, l.id), key: rowKey(li, ri) }
+                             : writeTargetFor(l, li);
+      var store = tgt.store, key = tgt.key;
+      var e = store[key], ts = takesOf(e);
+      if (!ts || !ts.length) {
+        mkMsg("Set its start first \u2014 press the clock \u2014 then set its end.");
+        return;
+      }
+      var t = +live.currentTime.toFixed(2);
+      var start = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)].t;
+      if (t <= start + 0.05) {
+        mkMsg("The end has to come after the start (" + fmtTime(start) + ").");
+        return;
+      }
+      /* the old clip covered a different span, so it is no longer the clip for this line */
+      setTakeEndClip(store, key, t, "");
+      /* A LINE'S STOP LEAVES THE RECORDING PAUSED RIGHT THERE, where the next line begins. */
+      if (ri == null) { try { live.pause(); } catch (e) {} }
+      saveAllLocal();
+      renderNotation(l);
+      updateMarksMsg();
+      schedulePush();
+      mkMsg((ri != null ? "This row ends at " : "This line ends at ") + fmtTime(t) + ".");
+    }
+  };
 
-  function markRow(li, ri) {
-    var live = state.video || state.audio;
-    if (!live) { mkMsg("Pick a recording above first, then set where this row begins."); return; }
-    delete state.cleared[state.lessonId];
-    var _l = lesson(state.lessonId), _store = localSegs();
-    writeTake(_store, rowKey(li, ri), +live.currentTime.toFixed(2));
-    _store[rowKey(li, ri)].of = mediaNameOf(_l, state.mediaIdx);
-    saveAllLocal();
-    renderNotation(lesson(state.lessonId));
-    updateMarksMsg();
-    schedulePush();
-  }
   /* ---------- ONE TRANSPORT ----------
      Play/pause, rewind, forward, clock and stop do the same thing everywhere: on a line, on
      a bandish part and on a कंठस्थ row. The row used to have its own play that could not
@@ -8244,41 +8310,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var m = (l && l.media && l.media[i]) || null;
     return m ? String(m.name || m.cls || "") : "";
   }
-  /* ---------- where a line ENDS ----------
-     The clock marks a line's start; this marks its end, from the same playhead. That makes
-     a line's span something you decide rather than something guessed from the next line -
-     which is what keeps one line's offset from moving when its neighbour is retimed. */
-  function markEnd(li) {
-    /* whichever is playing - the stop sign was audio-only too */
-    if (!state.video && !state.audio) { mkMsg("Press play first, then stop where this line ends."); return; }
-    var l = lesson(state.lessonId);
-    if (!l) return;
-    /* the end belongs to the LINE, exactly like its start - it does not need a recording */
-    var _wt2 = writeTargetFor(l, li);
-    var store = _wt2.store, _k2 = _wt2.key;
-    var e = store[_k2], ts = takesOf(e);
-    if (!ts || !ts.length) {
-      mkMsg("Set this line's start first \u2014 press the clock \u2014 then set its end.");
-      return;
-    }
-    var _live = state.video || state.audio;
-    var t = +_live.currentTime.toFixed(2);
-    var start = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)].t;
-    if (t <= start + 0.05) {
-      mkMsg("The end has to come after the start (" + fmtTime(start) + ").");
-      return;
-    }
-    /* the old clip covered a different span, so it is no longer the clip for this line */
-    setTakeEndClip(store, _k2, t, "");
-    /* AND IT LEAVES THE RECORDING PAUSED RIGHT THERE, which is where the next line begins. */
-    try { _live.pause(); } catch (e) {}
-    saveAllLocal();
-    renderNotation(l);
-    updateMarksMsg();
-    schedulePush();
-    mkMsg("This line ends at " + fmtTime(t) + ".");
-  }
-
   /* WHERE AN OFFSET IS WRITTEN. On a category page the line belongs to an alankar, so its
      time is the ALANKAR's - writing it to the category page would set a time nothing reads. */
   function writeTargetFor(l, li) {
@@ -8292,37 +8323,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return { store: localStoreFor(LINE_KEY, l.id), key: li, owner: l };
   }
 
-  function markLine(li) {
-    /* WHICHEVER IS PLAYING. This asked only for an audio element, so on a page whose recording
-       is a video the clock did nothing at all and said nothing - it looked as though an
-       offset could not be set or overwritten. */
-    var live = state.video || state.audio;
-    if (!live) { mkMsg("Pick a recording above first, then press the clock where the line begins."); return; }
-    delete state.cleared[state.lessonId];
-    var _l = lesson(state.lessonId);
-    var _wt = writeTargetFor(_l, li);
-    var _store = _wt.store, _key = _wt.key;
-    /* ONE OFFSET PER LINE: a new start replaces the old one, whatever file it came from. */
-    writeTake(_store, _key, +live.currentTime.toFixed(2));
-    /* THE CLOCK STARTS THE RECORDING. Pressing it on the next line should carry on from where
-       the previous line's stop left off, not sit waiting for a separate play. */
-    try { if (live.paused) { live.play().catch(function () {}); } } catch (e) {}
-    try {
-      /* the span just changed, so a clip cut for the old span is no longer this line */
-      var _e = _store[_key], _ts = takesOf(_e);
-      if (_ts && _ts.length) {
-        var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
-        if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
-        state.clipState[String(li)] = "waiting";
-      }
-    } catch (e) {}
-    _store[_key].of = mediaNameOf(_l, state.mediaIdx);
-    saveAllLocal();
-    renderNotation(lesson(state.lessonId));
-    var r = state.lineRows[li]; if (r) r.classList.add("marked");
-    updateMarksMsg();
-    schedulePush();
-  }
   function clearLineHL() { state.lineRows.forEach(function (r) { if (r) r.classList.remove("playing"); }); }
   function highlightLine(li) {
     clearLineHL();
@@ -9282,7 +9282,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
                  call, the same one the x on a recording uses. Doing it a second way here is
                  what made this refuse. */
               var id = path.replace(/^audio\//, "").replace(/\.mp3$/i, "");
-              deleteRepoFile(id, function (ok) {
+              MEDIA.deleteFile(id, function (ok) {
                 if (!ok) return;
                 /* the row disappears at once, then the list is read again to be sure */
                 try { var row = b.parentElement; if (row && row.parentElement) row.parentElement.removeChild(row); } catch (e) {}
