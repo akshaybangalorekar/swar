@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.150.2";   // a page change stops the line copy; one thing plays at a time
+  var APP_VERSION = "8.151.0";   // a video link is Drive or YouTube - one reader, one player
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -465,10 +465,18 @@
     ];
   }
   function videoSrc(m) {
+    /* A YOUTUBE VIDEO HAS NO FILE TO STREAM HERE - it plays in YouTube's own player
+       (mediaURL), so there is no src for a <video> element. */
+    if (m && m.yt) return "";
     return "https://drive.usercontent.google.com/download?id=" + m.id + "&export=download&confirm=t";
   }
   function mediaURL(m) {
-    if (m.kind === "video") return "https://drive.google.com/file/d/" + m.id + "/preview";
+    if (m.kind === "video") {
+      /* ONE PLACE THAT KNOWS WHERE A VIDEO LIVES: Google Drive or YouTube (v8.151.0). */
+      if (m.yt) return "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(m.id) +
+                       "?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1";
+      return "https://drive.google.com/file/d/" + m.id + "/preview";
+    }
     return audioSources(m)[0];
   }
 
@@ -1651,8 +1659,11 @@
        same file uploaded twice made two entries, and why the page could not offer to delete its
        own mp3 from the repo. */
     var bare = !/^https?:/i.test(url);
+    /* A VIDEO LINK IS DRIVE OR YOUTUBE (v8.151.0). This is the one place that decides: a
+       YouTube link is kept as its video id and marked yt, so it plays in YouTube's player. */
+    var yt = (!bare && kind === "video") ? ytId(url) : "";
     var id = bare ? url.replace(/\.mp3$/i, "")
-                  : ((typeof driveId === "function" && driveId(url)) || url);
+                  : (yt || (typeof driveId === "function" && driveId(url)) || url);
     var e = mediaEditFor(l.id);
     /* which bandish does this belong to, if we are on a bandish page? */
     var bnd = null;
@@ -1675,6 +1686,7 @@
        wrong because the extension has been stripped off it by this point. */
     var entry = { kind: kind, id: id, aid: bare ? ("f_" + id) : newAid(),
                   name: (name && String(name).trim()) || mnNameFromUrl(url, kind, l) };
+    if (yt) entry.yt = true;
     /* A LINK THAT POINTS STRAIGHT AT AN AUDIO FILE PLAYS FROM THERE. Without this the id
        became the whole URL and the player looked for audio/https://... .mp3 - a file that
        cannot exist - so 'Add audio' produced a recording that never played. */
@@ -2098,7 +2110,7 @@ var UPLOAD_SEQ = 0;
         '<input type="file" id="mtabFile" class="mtab-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple></label>' +
       /* The link field is for VIDEOS only. Audio is uploaded, never linked: a linked mp3
          depends on somebody else's server staying up, and cannot be cut into clips. */
-      '<input type="url" id="mtabLink" class="mm-in" placeholder="Paste a video link">' +
+      '<input type="url" id="mtabLink" class="mm-in" placeholder="Paste a Google Drive or YouTube link">' +
       '<button class="sk-btn ghost" id="mtabVideo" type="button">Add video</button>' +
       '<span class="mm-state" id="mtabNote"></span>' +
     '</div>';
@@ -4679,6 +4691,25 @@ var UPLOAD_SEQ = 0;
         p.innerHTML = '<div class="vid-away">' + ico("video") +
           ' <span>Video put away \u2014 tap a video tab to bring it back.</span></div>';
         state.video = null; state.audio = null;
+        return;
+      }
+      /* A YOUTUBE VIDEO PLAYS IN YOUTUBE'S OWN PLAYER - the same arrangement as a Drive file
+         that falls back to Drive's player: no <video> element, so nothing on this page can seek
+         it. The ✕ puts it away exactly as it does for a Drive video. */
+      if (m.yt) {
+        p.innerHTML =
+          '<div class="vidwrap">' +
+            '<iframe class="sk-iframe" src="' + mediaURL(m) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>' +
+            '<button class="vid-x" id="vidX" type="button" title="Put the video away" aria-label="Put the video away">\u2715</button>' +
+          "</div>" +
+          '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">' + ico("video") + " " + esc(m.name) + "</div>";
+        state.video = null; state.audio = null;
+        var vxY = $("#vidX");
+        if (vxY) vxY.onclick = function () {
+          state.videoHidden = true;
+          state.segPlay = null; state.playingLine = null;
+          renderStage(lesson(state.lessonId));
+        };
         return;
       }
       p.innerHTML =
