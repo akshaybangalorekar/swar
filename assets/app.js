@@ -5260,92 +5260,6 @@ var UPLOAD_SEQ = 0;
       (ls.length ? ' \u00b7 changes every grid on this page' : ' \u00b7 the taal this page is set in') + '</span></div>';
   }
 
-  function bandishIndex(l) {
-    var d = document.createElement("div"); d.className = "bndx";
-    var names = bandishNames(l);
-
-    var tbl = document.createElement("table"); tbl.className = "bndx-t";
-    var thead = document.createElement("thead");
-    thead.innerHTML = "<tr><th>\u092c\u0902\u0926\u093f\u0936</th><th>\u0924\u093e\u0932</th><th></th></tr>";
-    tbl.appendChild(thead);
-    var tb = document.createElement("tbody");
-    tbl.appendChild(tb);
-
-    if (!names.length) {
-      var er = document.createElement("tr");
-      var td0 = document.createElement("td"); td0.colSpan = 3;
-      td0.className = "sk-dim"; td0.textContent = "No bandish yet.";
-      er.appendChild(td0); tb.appendChild(er);
-    }
-
-    names.forEach(function (nm, i) {
-      var tr = document.createElement("tr");
-      var curRaw = bandishTaalOf(l, nm);
-      var curT = curRaw ? taalByName(curRaw) : null;
-      var cur = curT ? curT.n : curRaw;          // the spelling the taal list uses
-
-      /* the name: a button that opens the bandish, or a field to rename it while editing */
-      var tdN = document.createElement("td"); tdN.className = "bndx-td-n";
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "bndx-open";
-      /* the row is numbered by its place, in Marathi. A name is optional and sits beside it. */
-      var num = marathiNum(i + 1);
-      var named = nm && nm !== String(i + 1) && nm !== num && !/^\d+$/.test(nm);
-      b.textContent = num + (named ? " \u00b7 " + nm : "");
-      b.onclick = function () { open(l.id, null, "bandish:" + (i + 1)); };
-      tdN.appendChild(b);
-      if (state.canEdit) {
-        var inp = document.createElement("input");
-        inp.className = "bndx-name";
-        inp.value = (nm === String(i + 1) || /^\d+$/.test(nm)) ? "" : nm;
-        inp.placeholder = "name (optional)";
-        inp.title = "Rename this bandish";
-        inp.onchange = function () {
-          /* an empty field means "no name" - fall back to this row's own number, so the
-             bandish keeps a unique name instead of colliding with every other unnamed one */
-          var want = inp.value.trim() || marathiNum(i + 1);
-          renameBandish(l, nm, want);
-        };
-        inp.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); } };
-        tdN.appendChild(inp);
-      }
-      tr.appendChild(tdN);
-
-      /* the taal: chosen here, and the bandish's own grids follow it */
-      /* The taal is SHOWN here and CHANGED on the bandish's own page. The index is a list, and
-         every other grid page carries its taal control above the grids; putting a second
-         editor here meant two controls for one fact, and the index is not a form. */
-      var tdT = document.createElement("td"); tdT.className = "bndx-td-t";
-      var tInfo = cur ? taalByName(cur) : null;
-      tdT.textContent = cur ? (tInfo ? cur + " \u00b7 " + tInfo.m + " \u092e\u093e\u0924\u094d\u0930\u093e" : cur) : "\u2014";
-      tdT.title = "Set on this bandish's own page";
-      tr.appendChild(tdT);
-
-      /* remove */
-      var tdX = document.createElement("td"); tdX.className = "bndx-td-x";
-      if (state.canEdit) {
-        var del = document.createElement("button");
-        del.type = "button"; del.className = "bndx-x"; del.innerHTML = ico("close");
-        del.title = "Remove this bandish";
-        del.onclick = function () { removeBandish(l, nm); };
-        tdX.appendChild(del);
-      }
-      tr.appendChild(tdX);
-      tb.appendChild(tr);
-    });
-
-    d.appendChild(tbl);
-
-    if (state.canEdit) {
-      var add = document.createElement("button");
-      add.type = "button"; add.className = "ed-addbtn";
-      add.textContent = "+ Add a bandish";
-      add.onclick = function () { askNewBandish(l); };
-      d.appendChild(add);
-    }
-    return d;
-  }
-
   /* On the मुक्त आलाप page "Mukt Aalap" adds nothing line after line, so the label reads as a
      plain number and the notation gets the room. The stored label is untouched, so the page
      still knows which part it is. */
@@ -5973,7 +5887,6 @@ var UPLOAD_SEQ = 0;
         box.appendChild(addb);
       }
     }
-    if (state.raagSect === "bandish") box.appendChild(bandishIndex(l));
     /* THE ALANKAR PAGES ARE CARDS. One card per alankar, numbered, with its आरोह and अवरोह
        inside it and ONE set of rewind / play / forward on the card. The rows are the ones just
        drawn, moved into cards - so playback, timing and editing keep working exactly as they
@@ -9975,8 +9888,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var m = /[?&]lesson=([^&#]+)/.exec(location.search);
     var id = m ? decodeURIComponent(m[1]) : (location.hash ? location.hash.slice(1) : "");
     if (id && lesson(id)) { state.lessonId = id; state.group = lesson(id).group; }
-    var tm = /[?&]tool=([^&#]+)/.exec(location.search);
-    if (tm) { state.vadyaOpen = true; }
+    /* ?tool=… opened the vadya panel; that panel is not in the page any more, so the flag it
+       set was never read. */
   })();
   manchLoad();
   photoLoad();

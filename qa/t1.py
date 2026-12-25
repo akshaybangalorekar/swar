@@ -8,7 +8,8 @@ L = run(r"""
 chk('six tabs render', function(){ var t=tabs(); return t.length===6 || 'got '+JSON.stringify(t); });
 chk('tab names and order, left to right', function(){ var t=tabs().join(','); return t==='नित्य साधना,अलंकार,ताल,राग,कंठस्थ,मंच' || 'got '+t; });
 chk('raag tab is active on boot', function(){ return txt('.sk-tab.on')==='राग' || 'active='+txt('.sk-tab.on'); });
-chk('raag rail lists the three raags', function(){ var c=n('.sk-item'); return c>=3 || 'only '+c; });
+/* a raag in the rail is a .sk-raagh card now; .sk-item is the section rows inside the open one */
+chk('raag rail lists the three raags', function(){ var c=n('.sk-raagh'); return c>=3 || 'only '+c; });
 chk('left rail pull tab exists', function(){ return has('#btnRail') || 'no pull tab found'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, group="Raag", lesson="my_my2vyaz3", sect="aaroh")

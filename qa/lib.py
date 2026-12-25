@@ -12,7 +12,7 @@ FIXTURE = json.load(open(os.path.join(ROOT, 'qa', 'fixture_media.json'), encodin
 SEED = ('<script>try{localStorage.clear();'
         + 'localStorage.setItem("sk_can_edit","%s");'
         'localStorage.setItem("sk_edit_page", "%s");'
-        'localStorage.setItem("sk_seen","1");localStorage.setItem("sk_schema","2");'
+        'localStorage.setItem("sk_seen","1");localStorage.setItem("sk_schema","%s");'
         'localStorage.setItem("sk_purge_ghost", "%s");'
         'localStorage.setItem("sk_group","%s");'
         'localStorage.setItem("sk_lesson","%s");'
@@ -24,6 +24,7 @@ SEED = ('<script>try{localStorage.clear();'
         'localStorage.setItem("sk_manch", %s);'
         'localStorage.setItem("sk_media_edit", %s);'
         'localStorage.setItem("sk_kanth", %s);'
+        'localStorage.setItem("sk_raags", %s);'
         'localStorage.removeItem("sk_theme");'
         # a test page is a RETURNING session, not a fresh open - so it must not be forced
         # onto the daily page
@@ -157,9 +158,10 @@ def run(body, group="Raag", lesson="my_my2vyaz3", sect="aaroh", edit=True, budge
             else 'localStorage.removeItem("sk_gh_token");')
     _base = SEED.replace('<script>try{localStorage.clear();',
                          '<script>try{localStorage.clear();' + _tok, 1)
-    seed = _base % ('1' if edit else '0', edit_key, '1' if purged else '', group, lesson, sect,
+    raags = json.load(open(os.path.join(ROOT, 'raags.json'), encoding='utf-8')).get('list', [])
+    seed = _base % ('1' if edit else '0', edit_key, '3', '1' if purged else '', group, lesson, sect,
                    json.dumps(json.dumps(mk)), json.dumps(json.dumps(ed)), json.dumps(json.dumps(mc)),
-                   json.dumps(json.dumps(me)), json.dumps(json.dumps(kn)))
+                   json.dumps(json.dumps(me)), json.dumps(kn), json.dumps(json.dumps(raags)))
     s = s.replace('<script src="assets/data.js', seed + '<script src="assets/data.js', 1)
     fix = ('<script>window.__QAMEDIA = ' + json.dumps(FIXTURE) +
            ';(function(){var M=window.__QAMEDIA;'
