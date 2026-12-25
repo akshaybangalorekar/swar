@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.9";   // the swars of a grid sit on one line, kan or not
+  var APP_VERSION = "8.151.10";   // a gone lesson's store is cleared, not just kept out of the push
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3678,6 +3678,7 @@ var UPLOAD_SEQ = 0;
          missed (offline, a failed call) otherwise stayed only in this browser for ever. */
       if (mine.length > (j.list || []).length) { try { raagsSchedulePush(); } catch (e0) {} }
       try { mergeUserRaags(); } catch (e) {}
+      try { pruneGoneLessons(); } catch (e) {}
       try { renderList(); } catch (e) {}
       if (state.group === "Raag") { var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e2) {} } }
     }, cb);
@@ -8721,6 +8722,27 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var out = {};
     Object.keys(obj || {}).forEach(function (k) { if (knownLessonId(k)) out[k] = obj[k]; });
     return out;
+  }
+  /* THE STORE OF A LESSON THAT IS GONE IS CLEARED (v8.151.10). The push is filtered already, so
+     a deleted lesson can no longer come back into the repo; this clears this browser's own copy
+     of its offsets, notation and recordings list too. It runs once the raags list has been read
+     (local + repo), so a page that is only slow to load is never taken for a deleted one. */
+  function pruneGoneLessons() {
+    var n = 0;
+    Object.keys(state.mediaEdit || {}).forEach(function (k) {
+      if (!knownLessonId(k)) { delete state.mediaEdit[k]; n++; }
+    });
+    if (n) { try { mediaEditSave(); } catch (e) {} }
+    var m = 0;
+    Object.keys(state.segments || {}).forEach(function (k) {
+      if (!knownLessonId(k)) { delete state.segments[k]; m++; }
+    });
+    if (m) { try { saveAllLocal(); } catch (e) {} }
+    var d = 0;
+    Object.keys(state.edits || {}).forEach(function (k) {
+      if (!knownLessonId(k)) { delete state.edits[k]; d++; }
+    });
+    if (d) { try { saveEdits(); } catch (e) {} }
   }
   function localMarks() {
     var out = {};
