@@ -1,20 +1,30 @@
 {
- "at": 1795929214677,
+ "at": 1798172603731,
  "list": [
   {
    "id": "sd1",
-   "head": "ओङ्कार",
-   "note": "Say Om for as long as possible do it 5 times"
-  },
-  {
-   "id": "sd2",
-   "head": "a a kar",
-   "note": "the raag, in tune"
+   "head": "अलंकार",
+   "note": "warm up the voice"
   },
   {
    "id": "sd3",
-   "head": "sa pa",
+   "head": "मुक्त आलाप",
    "note": "let it unfold"
+  },
+  {
+   "id": "sd4",
+   "head": "लयकारी",
+   "note": "stay with the taal"
+  },
+  {
+   "id": "sd5",
+   "head": "तान",
+   "note": "speed, and land on sam"
+  },
+  {
+   "id": "sd6",
+   "head": "बंदिश",
+   "note": "the composition"
   }
  ]
 }
