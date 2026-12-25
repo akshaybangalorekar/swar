@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.6";   // the rail move arrows show only in edit mode
+  var APP_VERSION = "8.151.8";   // a deleted lesson no longer comes back on the next push
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2503,7 +2503,9 @@ var UPLOAD_SEQ = 0;
               " is timed on a recording that is not part of its page");
         }
       });
-      /* bandish parts that disagree on the name */
+      /* bandish parts that disagree on the name - PER BANDISH. A raag may hold more than one
+         bandish (भैरवी has two, each with its own name), so the check is that one bandish's own
+         स्थाई and अंतरा agree, not that every part in the raag carries the same name. */
       var names = [];
       try { names = bandishNames(l); } catch (e) {}
       var parts2 = {};
@@ -2511,12 +2513,17 @@ var UPLOAD_SEQ = 0;
         var m = /^\s*bandish\s*(.*?)\s*\((Sthayi|Antara|\u0938\u094d\u0925\u093e\u0908|\u0905\u0902\u0924\u0930\u093e)\)/i.exec(ln.label || "");
         if (!m) return;
         var nm = (m[1] || "").trim() || "1";
-        parts2[nm] = (parts2[nm] || 0) + 1;
+        var bk = bandishKey(ln.label, names) || "bandish:1";
+        parts2[bk] = parts2[bk] || {};
+        parts2[bk][nm] = true;
       });
-      if (Object.keys(parts2).length > 1) {
-        add((l.title || l.id) + " has bandish parts filed under more than one name: " +
-            Object.keys(parts2).join(", "));
-      }
+      Object.keys(parts2).forEach(function (bk) {
+        var ns = Object.keys(parts2[bk]);
+        if (ns.length > 1) {
+          add((l.title || l.id) + " bandish " + bk.split(":")[1] +
+              " has parts filed under more than one name: " + ns.join(", "));
+        }
+      });
     });
 
     if (problems.length) {
@@ -2885,7 +2892,6 @@ var UPLOAD_SEQ = 0;
     try { syncMyAlCat(); } catch (e) {}
   }
   function myAlCat() { var l = myAlCats(); return l.length ? l[0] : null; }
-  function alCatsAll() { return ALANKAR_CATS.slice(); }
   /* THE FOURTH GROUP IS PUT INTO THE ONE ARRAY every reader already walks, so the rail, the
      stage, the tab's memory and the delete list all see it without being taught about it. */
   function syncMyAlCat() {
@@ -2898,9 +2904,6 @@ var UPLOAD_SEQ = 0;
     });
   }
   try { syncMyAlCat(); } catch (e) {}
-  function alankarCatById(id) {
-    return ALANKAR_CATS.filter(function (c) { return c.id === id; })[0] || null;
-  }
   function alankarCatLabel(k) {
     var c = ALANKAR_CATS.filter(function (x) { return x.k === k; })[0];
     return c ? c.h : k;
@@ -3735,7 +3738,7 @@ var UPLOAD_SEQ = 0;
   }
 
   function kanthSchedulePush() { listSchedulePush("kanth", kanthPush); }
-  function mediaSnapshot() { return JSON.parse(JSON.stringify(state.mediaEdit || {})); }
+  function mediaSnapshot() { return JSON.parse(JSON.stringify(onlyKnownLessons(state.mediaEdit || {}))); }
   function mediaPush(cb) {
     listPush(MEDIA_JSON, "Update the recordings list", mediaSnapshot, cb);
   }
@@ -4951,10 +4954,6 @@ var UPLOAD_SEQ = 0;
   function grpKey(l, g) { return l.id + "|" + (state.raagSect || "") + "|" + g; }
   /* The स्थाई and अंतरा headings start folded — twenty lines at once is a lot to
      scroll past — and open when you tap them. */
-  function grpStartsClosed(g) {
-    /* a bandish heading carries its name, so "स्थाई 2" must behave like "स्थाई" */
-    return /^\u0938\u094d\u0925\u093e\u0908/.test(g || "") || /^\u0905\u0902\u0924\u0930/.test(g || "");
-  }
   function grpOpen(l, g) {
     var f = state.grp[grpKey(l, g)];
     if (f !== undefined) return f !== false;
@@ -5806,18 +5805,6 @@ var UPLOAD_SEQ = 0;
      notation, so it is removed by measurement instead: anything directly inside a card's line
      that is a few pixels tall, has no children and no text is not content - it is a rule that
      nobody asked for. */
-  function stripStrayRules(root) {
-    if (!root || !root.querySelectorAll) return;
-    var els = root.querySelectorAll(".lc-card .sk-line > *, .al-card .sk-line > *");
-    Array.prototype.forEach.call(els, function (el) {
-      try {
-        var r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height <= 6 && !el.children.length && !(el.textContent || "").trim()) {
-          el.style.display = "none";
-        }
-      } catch (e) {}
-    });
-  }
 
   function renderNotation(l) {
     var box = $("#notation");
@@ -6860,7 +6847,7 @@ var UPLOAD_SEQ = 0;
     if (!tok) { if (cb) cb("no-token"); return; }
     ghGet(tok, EDITS).then(function (cur) {
       if (!cur.ok) { if (cb) cb("unreadable"); return; }     // never overwrite an unread file
-      var merged = mergeEdits(cur.data || {}, state.edits || {});
+      var merged = mergeEdits(cur.data || {}, onlyKnownLessons(state.edits || {}));
       var body = { message: "Update notation edits", branch: "main", content: b64(JSON.stringify(merged, null, 1)) };
       if (cur.sha) body.sha = cur.sha;
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
@@ -8243,6 +8230,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (ri == null) { var r = state.lineRows[li]; if (r) r.classList.add("marked"); }
       updateMarksMsg();
       schedulePush();
+      cutSoon(l);                       // the span changed: its copy is cut again, in the background
     },
     /* THE STOP: the end at the playhead. A line's span is something you decide, not something
        guessed from the next line. */
@@ -8275,6 +8263,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       updateMarksMsg();
       schedulePush();
       mkMsg((ri != null ? "This row ends at " : "This line ends at ") + fmtTime(t) + ".");
+      cutSoon(l);                       // the offset is set: its copy starts now, not later
     }
   };
 
@@ -8711,10 +8700,29 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     });
     try { localStorage.setItem("sk_marks_saved", String(Date.now())); } catch (e) {}
   }
+  /* A LESSON THAT IS GONE TAKES ITS RECORDS WITH IT (v8.151.8).
+     Deleting an old raag left its offsets, its notation and its recordings list in this
+     device's store, and the next push brought them back into marks.json / edits.json /
+     media.json - which is what happened twice after the old भैरवी was removed. The ids are
+     checked against the lessons this device knows: the app's own list, the raags list and the
+     songs list, both cached, so a page that is only slow to load is not mistaken for a
+     deleted one. */
+  function knownLessonId(id) {
+    if (lesson(id)) return true;
+    try { if (userRaags().some(function (r) { return r.id === id; })) return true; } catch (e) {}
+    try { if (kanthList().some(function (s) { return s.id === id; })) return true; } catch (e) {}
+    return false;
+  }
+  function onlyKnownLessons(obj) {
+    var out = {};
+    Object.keys(obj || {}).forEach(function (k) { if (knownLessonId(k)) out[k] = obj[k]; });
+    return out;
+  }
   function localMarks() {
     var out = {};
     Object.keys(state.segments).forEach(function (k) {
       if (state.cleared[k]) return;
+      if (!knownLessonId(k)) return;
       out[k] = normalizeLesson(state.segments[k] || {});
     });
     return out;
@@ -9715,13 +9723,31 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return true;
   }
 
+  /* A COPY IS CUT THE MOMENT ITS OFFSET IS SET (v8.151.7).
+     The cut used to wait for edit mode to be switched off, or for the page to be opened again
+     in view mode - so a line timed just now had no copy until later, and the first press of
+     its play button had to wait for one. Now setting the start or the stop starts the cut in
+     the background. One timer, so timing three lines in a row cuts once. */
+  var cutTimer = null;
+  function cutSoon(l) {
+    try {
+      var cur = (l && l.media) ? l.media[state.mediaIdx] : null;
+      /* nothing to cut from (a video tab, a page with no recording) or nowhere to put it */
+      if (!cur || cur.kind !== "audio" || !getToken()) return;
+      clearTimeout(cutTimer);
+      cutTimer = setTimeout(function () {
+        try { cutClipsForPage(l.id, state.raagSect, true); } catch (e) {}
+      }, 500);
+    } catch (e) {}
+  }
+
   /* cut every timed line on the page that is being left in edit mode */
   var cutting = false;
-  function cutClipsForPage(lid, sect) {
+  function cutClipsForPage(lid, sect, onlyEnded) {
     /* A CUT ALREADY RUNNING MUST NOT SWALLOW THE REQUEST. Leaving edit mode while a copy was
        still being made returned here and did nothing - and nothing tried again, so the copies
        stayed missing until a play button asked for one days later. */
-    if (cutting) { setTimeout(function () { try { cutClipsForPage(lid, sect); } catch (e) {} }, 4000); return; }
+    if (cutting) { setTimeout(function () { try { cutClipsForPage(lid, sect, onlyEnded); } catch (e) {} }, 4000); return; }
     /* Named explicitly, because leaving a page pushes the OLD page while the new one is
        already open. Reading state here would cut the wrong page's clips. */
     var useLid = lid || state.lessonId;
@@ -9747,15 +9773,19 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        and never get a copy, and playing it fell back to seeking, which a host without byte
        ranges cannot do. */
     var need = [];
+    /* onlyEnded: the cut that starts the moment an offset is set takes the spans that are
+       finished (start and end both). A line that is only started is still being timed. */
     lines.forEach(function (li) {
       var key = String(li), take = takeOf(key);
       if (!take || take.t == null || take.clip) return;
+      if (onlyEnded && typeof take.end !== "number") return;
       need.push({ key: key, t: take.t, end: take.end });
     });
     Object.keys(store).forEach(function (k) {
       if (k.indexOf(".") < 0) return;                 // a whole line, done above
       var take = takeOf(k);
       if (!take || take.t == null || take.clip) return;
+      if (onlyEnded && typeof take.end !== "number") return;
       need.push({ key: k, t: take.t, end: take.end });
     });
     if (!need.length) return;
