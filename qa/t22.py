@@ -45,7 +45,8 @@ BODY = """
     chk('it retried the copy instead of doing nothing', function () {
       var c = q('#auClip');
       var src = c ? (c.getAttribute('src') || '') : '';
-      return /r=\d+/.test(src) ? true : ('src is: ' + src + ' | message: "' + msg() + '"'); });
+      /* the retry asks for the same clip with a cache-busting suffix - it is ?v= now */
+      return /[?&]v=/.test(src) ? true : ('src is: ' + src + ' | message: "' + msg() + '"'); });
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
 """

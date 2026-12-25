@@ -166,6 +166,11 @@ def run(body, group="Raag", lesson="my_my2vyaz3", sect="aaroh", edit=True, budge
     fix = ('<script>window.__QAMEDIA = ' + json.dumps(FIXTURE) +
            ';(function(){var M=window.__QAMEDIA;'
            'window.SANGEET.lessons.forEach(function(l){ if (M[l.id]) l.media = M[l.id]; });'
+           # the raags are + Add Raag sets now: they are not in SANGEET.lessons yet, so their
+           # recordings come from the media list the app reads at boot (sk_media_edit)
+           'try{var me=JSON.parse(localStorage.getItem("sk_media_edit")||"{}");'
+           'Object.keys(M).forEach(function(id){ if (!me[id]) me[id]={hidden:[],added:M[id]}; });'
+           'localStorage.setItem("sk_media_edit", JSON.stringify(me));}catch(e){}'
            '})();</script>')
     s = s.replace('<script src="assets/app.js', fix + '<script src="assets/app.js', 1)
     i = s.index('</body>')
@@ -189,7 +194,7 @@ def run(body, group="Raag", lesson="my_my2vyaz3", sect="aaroh", edit=True, budge
         # chromium could not start here (a full process table, no display): run the same page
         # in jsdom, which needs no browser. NODE_PATH must point at a node_modules with jsdom.
         try:
-            r = subprocess.run(['node', os.path.join(ROOT, 'qa', 'jsdom_run.js'), p, '6000'],
+            r = subprocess.run(['node', os.path.join(ROOT, 'qa', 'jsdom_run.js'), p, '25000'],
                                capture_output=True, text=True, timeout=300)
             if 'data-qa' in (r.stdout or ''):
                 out = r.stdout

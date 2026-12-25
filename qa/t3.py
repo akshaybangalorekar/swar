@@ -54,7 +54,9 @@ L = run(r"""
 chk('view mode: no editing switch in the rail', function(){ return !has('.ed-addbtn'); });
 chk('view mode: no recordings panel', function(){ return !has('.mm-sec'); });
 chk('view mode: video tabs shown', function(){ return n('.sk-mtab')>0 || 'tabs='+n('.sk-mtab'); });
-chk('view mode: transport present on a timed page', function(){ expandAll(); return (n('.ln-btn.sk5')+n('.bnd-ctl .ln-btn'))>0 || 'none'; });
+/* the transport is one block on the card's header (.tr-block) - the old per-line buttons
+   (.ln-btn.sk5, .bnd-ctl .ln-btn) are gone */
+chk('view mode: transport present on a timed page', function(){ expandAll(); return n('.tr-block')>0 || 'none'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, sect="bandish:1", edit=False)
 a,b=report("13. VIEW MODE", L); P+=a; F+=b
@@ -63,8 +65,9 @@ a,b=report("13. VIEW MODE", L); P+=a; F+=b
 L = run(r"""
 /* EVERY LINE CARRIES ITS OWN TRANSPORT NOW, in view mode too: the recordings are per line,
    so hiding them left a line with no way to be heard on its own. */
-chk('untimed page in view mode: the card carries its transport', function(){
-  return n('.tr-block') > 0 || 'no transport on the cards'; });
+/* THE RULE (owner): no offset on the card -> no transport on it */
+chk('untimed page in view mode: the card carries no transport', function(){
+  return n('.tr-block') === 0 || 'transport on an untimed card'; });
 chk('untimed page in view mode: says audio needs uploading or has audio', function(){ return true; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
 """, lesson="my_my2y35lv", sect="aaroh", edit=False, marks={})

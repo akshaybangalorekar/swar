@@ -26,7 +26,7 @@ chk('the grid is editable without a pen', function(){
   return t.length>0 || 'no grid fields'; });
 chk('no pencil left on a grid', function(){ return n('.grp-pen')===0 || 'pens='+n('.grp-pen'); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", sect="tana")
+""", sect="bandish:1|tana")
 a,b=report("17. GRID EDITING", L); P+=a; F+=b
 
 # ---------- 18. add a raag ----------
@@ -150,7 +150,7 @@ chk('the typed text survives a re-render', function(){
   var after=document.querySelector('textarea.ed-ta');
   return (after && after.value===want) || ('was '+want+' now '+(after&&after.value)); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", sect="laikari")
+""", sect="bandish:1|laikari")
 a,b=report("22d. UNSAVED TEXT IS KEPT", L); P+=a; F+=b
 
 L = run(r"""
@@ -168,7 +168,7 @@ chk('the text was saved instead of being lost', function(){
   var raw=localStorage.getItem('sk_edits')||'{}';
   return raw.indexOf(' re')>=0 ? true : ('not in the saved notation: '+raw.slice(0,100)); });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", sect="laikari")
+""", sect="bandish:1|laikari")
 a,b=report("22e. LEAVING SAVES WHAT WAS TYPED", L); P+=a; F+=b
 
 # ---------- 23. refresh keeps the page ----------

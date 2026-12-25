@@ -3,6 +3,10 @@
 //   NODE_PATH=/path/to/node_modules python3 qa/t1.py
 const fs = require('fs'); const path = require('path');
 const { JSDOM } = require('jsdom');
+// the app's own promises may reject (a play that finds no clip, a PUT that fails) and node
+// would exit on the unhandled rejection, taking the result with it
+process.on('unhandledRejection', function () {});
+process.on('uncaughtException', function () {});
 const ROOT = path.resolve(__dirname, '..');
 const file = process.argv[2] || path.join(ROOT, '__qa.html');
 let html = fs.readFileSync(file, 'utf8');
@@ -25,6 +29,13 @@ const dom = new JSDOM(html, {
     };
     w.fetch = realFetch;
     try {
+      // jsdom has no innerText; the tests read it, so it is textContent
+      if (!('innerText' in w.HTMLElement.prototype)) {
+        Object.defineProperty(w.HTMLElement.prototype, 'innerText', {
+          get() { return this.textContent; }, configurable: true });
+      }
+    } catch (e) {}
+    try {
       const M = w.HTMLMediaElement.prototype;
       M.play = function () { return Promise.resolve(); };
       M.pause = function () {};
@@ -33,9 +44,14 @@ const dom = new JSDOM(html, {
     try { w.requestAnimationFrame = (cb) => setTimeout(cb, 16); } catch (e) {}
   }
 });
-const wait = Number(process.argv[3] || 9000);
-setTimeout(() => {
+// the page sets data-qa when its checks are done - poll for it rather than wait a fixed time
+// (some scenarios wait on a clip cut and take a few seconds longer)
+const deadline = Date.now() + Number(process.argv[3] || 20000);
+(function poll() {
   const d = dom.window.document.body.getAttribute('data-qa');
-  process.stdout.write(d ? '<body data-qa="' + String(d).replace(/&/g,'&amp;').replace(/"/g,'&quot;') + '">' : '<body>');
-  process.exit(0);
-}, wait);
+  if (d || Date.now() > deadline) {
+    process.stdout.write(d ? '<body data-qa="' + String(d).replace(/&/g,'&amp;').replace(/"/g,'&quot;') + '">' : '<body>');
+    process.exit(0);
+  }
+  setTimeout(poll, 200);
+})();

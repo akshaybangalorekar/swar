@@ -55,7 +55,8 @@ BODY = lib.MOCKGIT + """
       return /Bhoopali/i.test(rail) ? true : ('the rail reads: ' + rail.slice(0, 60)); });
 
     chk('it has its five pages, all empty and ready', function () {
-      var items = [].slice.call(document.querySelectorAll('.sk-item')).map(function (b) { return b.textContent.trim(); });
+      /* the बंदिश head is a .sk-item-head span (the bandish card), the pages are .sk-item */
+      var items = [].slice.call(document.querySelectorAll('.sk-item, .sk-item-head')).map(function (b) { return b.textContent.trim(); });
       var want = ['आरोह', 'अवरोह', 'पकड़', 'मुक्त', 'लयकारी', 'तान', 'बंदिश'];
       var missing = want.filter(function (w) { return !items.some(function (i) { return i.indexOf(w) >= 0; }); });
       return missing.length === 0 ? true : ('missing: ' + missing.join(', ') + ' in ' + items.join(' | ')); });
