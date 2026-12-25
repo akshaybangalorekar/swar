@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.149.0";   // one transport rule on every page: no offset, no transport
+  var APP_VERSION = "8.149.1";   // one transport rule on every page; dead transport helpers removed
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2871,12 +2871,6 @@ var UPLOAD_SEQ = 0;
       if (!cur) D.lessons.push(page);
     });
   }
-  /* the lesson that OWNS a line's timing - the alankar it came from, or the page itself */
-  function lineOwner(l, li) {
-    var ln = (l && l.lines && l.lines[li]) || null;
-    if (ln && ln.srcLesson) { var o = lesson(ln.srcLesson); if (o) return o; }
-    return l;
-  }
 
   /* alankars 1..21 are the ones practised with a taal */
   var ALANKAR_WITH_TAAL = 21;
@@ -4108,27 +4102,6 @@ var UPLOAD_SEQ = 0;
   }
 
 
-  /* Does anything on this page have a time?
-     A play button, and -5/+5, promise to move around inside a recording. On a page where no
-     line has a time there is nothing to move to: pressing play only produced "no time set".
-     So the transport controls are shown only where there is something to transport. The clock
-     stays, because it is how the first time gets set. */
-  function pageHasOffsets(l) {
-    if (!l) return false;
-    var idx = [];
-    try {
-      if (l.group === "Raag" && state.raagSect) {
-        var p = raagSectParts(l, state.raagSect);
-        idx = (p && p.lines) || [];
-      } else {
-        idx = (l.lines || []).map(function (_, i) { return i; });
-      }
-    } catch (e) { idx = (l.lines || []).map(function (_, i) { return i; }); }
-    for (var i = 0; i < idx.length; i++) {
-      try { if (offsetForLine(l, idx[i])) return true; } catch (e) {}
-    }
-    return false;
-  }
 
 
 
@@ -5532,7 +5505,6 @@ var UPLOAD_SEQ = 0;
 
      The rows are wrapped IN PLACE, so the स्थाई / अंतरा headings stay above their own cards.
      ========================================================================== */
-  var CARD_TR = null;
   /* ---------- ONE TRANSPORT, ONE RULE, ON EVERY PAGE (v8.149) ----------
      The rule lives here and nowhere else:
        \u00b7 a unit that HAS an offset shows rewind \u00b7 play \u00b7 forward, and under them its time
@@ -6931,7 +6903,6 @@ var UPLOAD_SEQ = 0;
          (offsetTransport) - the same place every other page shows it. The grid keeps only the
          clock and the stop, and only while editing. */
       if (offsetForLine(l, li)) { var _bc = copyChip(li); if (_bc) bctl.appendChild(_bc); }
-      var bTimed = pageHasOffsets(l) || state.canEdit;
       /* THE CARD'S HEADER CARRIES THE TRANSPORT; THIS ROW CARRIES ONLY THE CLOCK AND THE STOP.
          Rewind, play and forward here were a second transport, styled differently from the one
          on मुक्त आलाप, and inside a line card they showed twice over. */
