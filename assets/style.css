@@ -423,10 +423,20 @@ body{
 .bnd-nums .bnd-cell{font-size:11px; color:var(--dim); padding-bottom:6px}
 .bnd-swar .bnd-cell{font-weight:700; font-size:16px; color:var(--ink); line-height:1.35}
 .bnd-lyr .bnd-cell{font-size:17px; color:var(--lyric); line-height:1.35; padding-bottom:9px}   /* a touch bigger than the swar, in a warm orange */
+/* THE GRID IS THE SAME HAND AS THE LINES (v8.151.14).
+   The notation face (Kalam) is set on .sk-run, the lane a sung line is written in; a grid is
+   its sibling, not its child, so every swar in a तान / बंदिश / कंठस्थ / ठेका grid came out in
+   the sans - two hands on one page. Both lanes take the face now, at the weight the lines use
+   (Kalam ships one weight; the old 700 was made up by the browser) and a touch larger, the
+   same compensation .sk-run makes. */
+.bnd-swar .bnd-cell, .bnd-lyr .bnd-cell{
+  font-family:"Kalam","Noto Sans Devanagari",system-ui,sans-serif;
+  font-weight:400;
+}
 /* the lyric lane is written in the same notation, so the marks are drawn here too —
    the same shapes as the swar lane, in the quieter lyric colour */
 .bnd-lyr .mk-grp{padding-bottom:12px}
-.bnd-lyr .sk-sw{padding:1px 0; font-size:17px; font-weight:400; color:var(--lyric)}   /* words, not notes, so keep them tight */
+.bnd-lyr .sk-sw{padding:1px 0; font-size:18px; font-weight:400; color:var(--lyric)}   /* words, not notes, so keep them tight */
 .bnd-lyr .sk-sep{color:var(--lyric)}
 .bnd-lyr .sk-sw.komal{text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px}
 .bnd-lyr .sk-sw.kan-host{padding-top:26px}
@@ -479,7 +489,7 @@ body{
 .mk-grp{position:relative; display:inline-block; padding-bottom:15px}
 .mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1px; height:11px;
   border:2px solid var(--saffron); border-top:0; border-radius:0 0 11px 11px; opacity:1}
-.bnd-swar .sk-sw{padding:1px 2px; font-size:15px}
+.bnd-swar .sk-sw{padding:1px 2px; font-size:16px}
 .bnd-swar .mk-grp{padding-bottom:12px}
 .bnd-swar .sk-sw.kan-host{padding-top:32px}
 .bnd-swar .sk-sw .kan{font-size:13.5px}
@@ -1097,7 +1107,8 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   background:var(--panel2);min-height:0;padding:6px 12px}
 .ed-syn-in{color:var(--saffron);font-weight:700;font-size:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   word-break:break-all}
-.ed-syn-out{color:var(--ink);font-weight:700;font-size:18px;line-height:1.2;padding-top:26px}
+.ed-syn-out{color:var(--ink);font-weight:400;font-size:18px;line-height:1.2;padding-top:26px;
+  font-family:"Kalam","Noto Sans Devanagari",system-ui,sans-serif}   /* the sample notation is the same hand as the notation */
 .ed-syn-say{color:var(--dim);font-size:12.5px;line-height:1.4}
 .ed-syn-out .sk-sw.kan-host{padding-top:30px}
 .ed-syn-out .kan{top:4px}
@@ -1367,7 +1378,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .bnd.merged .bnd-cell{padding-top:0; padding-bottom:0}
 
 
-.bnd.merged .bnd-swar .bnd-cell{font-size:17px}
+.bnd.merged .bnd-swar .bnd-cell{font-size:18px}
 
 /* ---------- every main swar starts at the same height ----------
    The kan needs room above it, but giving that room to the kan's own cell pushed its main swar
@@ -2682,7 +2693,7 @@ body::before, body::after { background: none !important; }
 .al-card .bnd .bnd-hide{ display:none }
 /* and the grid reads at the size of the rest of the notation, not a size smaller */
 .lc-card .bnd-swar .bnd-cell,
-.al-card .bnd-swar .bnd-cell{ font-size:19px }
+.al-card .bnd-swar .bnd-cell{ font-size:20px }
 .lc-card .bnd-nums .bnd-cell,
 .al-card .bnd-nums .bnd-cell{ font-size:12.5px }
 .lc-card .bnd-head b,
@@ -2706,8 +2717,8 @@ body::before, body::after { background: none !important; }
 .bnd-flat .bnd-head b{ font-size:18px }
 .bnd-flat .bnd-head span{ font-size:13px }
 .bnd-flat .bnd-nums .bnd-cell{ font-size:13px }
-.bnd-flat .bnd-swar .bnd-cell{ font-size:20px }
-.bnd-flat .bnd-lyr .bnd-cell{ font-size:17px }
+.bnd-flat .bnd-swar .bnd-cell{ font-size:21px }
+.bnd-flat .bnd-lyr .bnd-cell{ font-size:18px }
 
 /* nothing draws a rule above the grid's own heading */
 .bnd-flat .bnd-head{ border-top:0; margin-top:0; padding-top:0 }
