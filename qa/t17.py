@@ -77,12 +77,30 @@ BODY_CONTROL = """
   }
 
   return (async function () {
+    /* THE RULE (v8.151.13): a copy is cut when its offset is set, and at no other time.
+       A timed line with no copy, opened in view mode and left alone, is not cut. */
     var sw = q('#btnEdit');
     if (sw) { sw.checked = false; sw.dispatchEvent(new Event('change')); }
-    await wait(700);
-    chk('CONTROL - a line with no copy IS cut', function () {
+    await wait(1400);
+    chk('CONTROL - opening a page in view mode cuts nothing', function () {
       var n = clipCalls();
-      return n >= 1 ? true : 'no clip upload was attempted for a line that has none'; });
+      return n === 0 ? true : (n + ' clip uploads on a page nobody touched'); });
+
+    /* now set the offset: the clock, then the stop - and the cut starts by itself */
+    if (sw) { sw.checked = true; sw.dispatchEvent(new Event('change')); }
+    await wait(500);
+    var a = q('#auHolder audio:not(#auClip)');
+    var cl = q('.ln-btn.mark'), st = q('.ln-btn.mark.stopmark');
+    if (a) a.currentTime = 4;
+    if (cl) cl.click();
+    await wait(300);
+    if (a) a.currentTime = 6;
+    if (st) st.click();
+    await wait(2500);
+    chk('CONTROL - setting an offset cuts its copy', function () {
+      var n = clipCalls();
+      return n >= 1 ? true : 'no clip upload after the offset was set';
+    });
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
 """

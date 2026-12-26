@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.12";   // dead code removed, the alankar x takes the shared look
+  var APP_VERSION = "8.151.13";   // a copy is cut when its offset is set, and only then
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4624,17 +4624,10 @@ var UPLOAD_SEQ = 0;
     var boxWanted = (l.lines && l.lines.length && secHasLines) || (state.canEdit && alankarCatOf(l.id));
     if (boxWanted) { renderNotation(l); if (!curVideo && !bareLesson) wireControls(l); }
 
-    /* THE COPIES ARE MADE WITHOUT WAITING TO BE ASKED. A line with an offset but no copy used to
-       be cut only when its play button was pressed, so the first press always said "getting the
-       copy ready" and the sound came a moment later. In view mode the page now cuts what it is
-       missing, once per page, in the background. */
-    if (!state.canEdit && boxWanted) {
-      var _ck = String(l.id) + "|" + String(state.raagSect || "");
-      if (state._autoCutFor !== _ck) {
-        state._autoCutFor = _ck;
-        setTimeout(function () { try { cutClipsForPage(l.id, state.raagSect); } catch (e) {} }, 900);
-      }
-    }
+    /* NO CUT JUST BECAUSE A PAGE IS OPEN (v8.151.13). A copy is cut when its offset is set and
+       at no other time - opening a page in view mode used to cut every line on it that had a
+       time and no copy, so a page said "cutting 2 clips" with nothing done to it. The one
+       trigger is cutSoon(), called from TIMING.start / TIMING.end. */
     /* each line carries its own ✎, so there is no page-level one */
     var ubtn = $("#btnUndo");
     if (ubtn) ubtn.onclick = function () { doUndo(); };
@@ -8882,9 +8875,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     try { flushPush(); } catch (e) {}               // offsets -> marks.json
     try { flushEdits(); } catch (e) {}              // notation -> edits.json
     try { mediaSchedulePush(); } catch (e) {}       // links -> media.json
-    /* the copies are made again on the next open too, so the once-per-page guard is reset */
-    try { state._autoCutFor = null; } catch (e) {}
-    try { cutClipsForPage(lid, sect); } catch (e) {}  // and then the clips
+    /* no cut here: the copy was cut when its offset was set (cutSoon) */
     try { reportAfterPush(0); } catch (e) {}         // and say whether it reached the repo
     return committed;
   }
@@ -9623,11 +9614,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return true;
   }
 
-  /* A COPY IS CUT THE MOMENT ITS OFFSET IS SET (v8.151.7).
-     The cut used to wait for edit mode to be switched off, or for the page to be opened again
-     in view mode - so a line timed just now had no copy until later, and the first press of
-     its play button had to wait for one. Now setting the start or the stop starts the cut in
-     the background. One timer, so timing three lines in a row cuts once. */
+  /* THE ONE TRIGGER FOR A CUT (v8.151.13): the moment an offset is set.
+     Setting the start or the stop calls cutSoon(); nothing else cuts. Leaving edit mode and
+     opening a page in view mode used to cut too, so a page nobody had touched said "cutting
+     2 clips" - both are gone. One timer, so timing three lines in a row cuts once. */
   var cutTimer = null;
   function cutSoon(l) {
     try {
@@ -9641,7 +9631,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     } catch (e) {}
   }
 
-  /* cut every timed line on the page that is being left in edit mode */
   var cutting = false;
   function cutClipsForPage(lid, sect, onlyEnded) {
     /* A CUT ALREADY RUNNING MUST NOT SWALLOW THE REQUEST. Leaving edit mode while a copy was
@@ -9840,7 +9829,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
               st[key] = copy;
               saveAllLocal();
               try { schedulePush(); } catch (x) {}
-              mkMsg("This line\u2019s copy is not ready yet. It plays from the recording now, and a fresh copy is made when you finish editing.");
+              mkMsg("This line\u2019s copy is not ready yet. It plays from the recording now \u2014 set its offset again to cut a fresh copy.");
               return;
             }
           }
