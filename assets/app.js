@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.14";   // a grid is written in the same hand as the lines
+  var APP_VERSION = "8.151.15";   // one rail button, one rail heading, in every rail
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3218,9 +3218,12 @@ var UPLOAD_SEQ = 0;
              small x the \u0930\u093e\u0917 rows carry. The five that came with the app are not offered,
              because they are his notation, not something the app invented. */
           var mineTaal = !!l.taalMeta;
+          /* THE SAME ROW AS EVERY OTHER RAIL (v8.151.15): the name, then its second line in
+             .sk-sub - as a ताल in a group, an अलंकार category and a raag's own pages read. This
+             one row used .sk-big / .sk-dash / .sk-small, so the ताल rail was the only rail in
+             bold 17px with "– 10 matra" beside the name. */
           return '<div class="sk-sec"><div class="sk-row"><button class="sk-item' + (l.id === state.lessonId ? " on" : "") + '" data-id="' + l.id + '">' +
-            '<span class="sk-big">' + esc(k) + '</span>' +
-            (l.sub ? '<span class="sk-dash">\u2013</span><span class="sk-small">' + esc(l.sub) + "</span>" : "") +
+            esc(k) + (l.sub ? '<span class="sk-sub">' + esc(l.sub) + "</span>" : "") +
             "</button>" +
             '<button class="mv ex-btn" data-export="' + l.id + '" title="Export this \u0924\u093e\u0932 as a PDF">\u2913</button>' +
             ((editingNow() || state.canEdit) && mineTaal ? '<button class="bndx-x taal-x" data-id="' + l.id + '" title="Remove this \u0924\u093e\u0932">' + ico("close") + "</button>" : "") +

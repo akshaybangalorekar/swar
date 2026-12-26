@@ -987,11 +987,9 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-btn.stop:hover, .sk-btn.stop:active{background:var(--maroon); color:#fff; border-color:var(--maroon)}
 .sk-stoprow .sk-hint{margin:0}
 
-/* ---------- rail: big names, taal/raag typography ---------- */
-.sk-big{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
-  letter-spacing:.2px}
-.sk-dash{color:var(--dim); margin:0 5px}
-.sk-small{font-size:12.5px; color:var(--dim)}
+/* ---------- rail: big names, taal/raag typography ----------
+   .sk-big / .sk-dash / .sk-small were used by the one-lesson ताल row only; that row is a plain
+   .sk-item + .sk-sub now, like every other rail, so the three rules are gone. */
 .sk-sec-h.raag{font-family:"Noto Sans Devanagari","Baloo 2",sans-serif; font-size:17px; font-weight:800; color:var(--ink);
   text-transform:none; letter-spacing:.2px; margin:4px 4px 7px}
 
@@ -1024,9 +1022,15 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 .sk-raagh{display:flex; align-items:center; gap:6px}
 .sk-raagh .sk-sec-h{flex:1 1 auto; margin:4px 0 7px 4px}
 .sk-move{display:flex; gap:3px; flex:0 0 auto}
-.sk-move .mv{border:1px solid var(--line); background:var(--bg2); color:var(--dim);
-  border-radius:6px; font-size:9px; line-height:1; padding:4px 5px; cursor:pointer; font-family:inherit}
-.sk-move .mv:hover{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron)}
+/* THE SMALL RAIL BUTTON LOOKS THE SAME IN EVERY RAIL (v8.151.15).
+   It was styled only inside .sk-move, which only the raag rail wraps its buttons in - so the
+   ⤓ on the ताल, कंठस्थ and अलंकार rails was a browser button, and .sk-row's align-items:stretch
+   stretched it to the height of the row: a tall grey box. The class alone carries the look
+   now, and the button keeps its own height in a stretched row. */
+.mv{border:1px solid var(--line); background:var(--bg2); color:var(--dim);
+  border-radius:6px; font-size:9px; line-height:1; padding:4px 5px; cursor:pointer; font-family:inherit;
+  flex:0 0 auto; align-self:center}
+.mv:hover{background:var(--saffron); color:var(--on-accent); border-color:var(--saffron)}
 
 /* ---------- native video + self-hiding controls ---------- */
 .sk-video{width:100%; aspect-ratio:16/9; background:#000; border-radius:12px; display:block}
@@ -1736,7 +1740,8 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 .mm-note{font-size:11.5px; margin-top:10px; line-height:1.5}
 
 /* ---------- export: the ask dialog and the rail button ---------- */
-.ex-btn{color:var(--amber)}
+/* .ex-btn coloured itself with var(--amber), which is not defined anywhere - so it fell back to
+   the .mv colour. The rule is gone: the export button is a .mv like the rest. */
 .ex-ask{display:flex; gap:9px; margin:16px 0 10px; flex-wrap:wrap}
 .ex-note{font-size:12px; color:var(--dim); line-height:1.55; margin-top:10px;
   border-top:1px solid var(--line); padding-top:10px}
@@ -1807,7 +1812,10 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
 /* ---------- one look for every left rail ----------
    The raag rail is the reference: a card of sections, each heading foldable. These rules
    apply to ताल, कंठस्थ, मंच and नित्य साधना as well, so every rail reads the same. */
-.sk-sec-h.foldable{display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none}
+.sk-sec-h.foldable{display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none;
+  /* the name sits beside its chevron, as a raag's does; space-between pushed it to the far
+     edge of the rail, which read as a different rail from the raag one */
+  justify-content:flex-start}
 .sk-sec-h.foldable .car{display:inline-flex; opacity:.65; transition:transform .15s}
 .sk-sec.closed > *:not(.sk-sec-h){display:none}
 .sk-sec.closed .sk-sec-h.foldable .car{transform:rotate(-90deg)}
