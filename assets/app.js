@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.24";   // an alankar line is edited in the two-lane laikari box
+  var APP_VERSION = "8.151.25";   // an alankar edit box sits under its own row, inside the card
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6058,13 +6058,20 @@ var UPLOAD_SEQ = 0;
       g.body = body;
     });
 
-    /* move the drawn rows into their cards, in order */
+    /* move the drawn rows into their cards, in order - AND THE EDIT BOX THAT FOLLOWS EACH ROW
+       (v8.151.25). The editors are appended to the page after each row, but only the rows
+       moved into the cards: in edit mode every edit box sat at the foot of the page, away from
+       the alankar it edits. Row, then its own editor, then the next row - as on every other
+       page. */
     var idx = 0;
     groups.forEach(function (g) {
       g.items.forEach(function (it) {
         var row = rows[idx++];
         if (!row) return;
+        var ed = row.nextElementSibling;
+        if (!(ed && ed.classList && ed.classList.contains("ed"))) ed = null;
         g.body.appendChild(row);
+        if (ed) g.body.appendChild(ed);
       });
     });
     box.appendChild(frag);
