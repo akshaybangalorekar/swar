@@ -461,9 +461,6 @@ body{
 .ed-brow{display:flex; flex-direction:column; gap:2px; margin-bottom:10px}
 .ed-bn{font-size:12px; color:var(--saffron); font-weight:700; letter-spacing:.2px}
 .ed-bandish .ed-ta{min-height:40px; line-height:1.7; white-space:pre-wrap}
-/* THE बोल LANE ON AN अलंकार IS THERE BUT EMPTY (v8.151.24): an अलंकार has swars only, so the
-   box is read-only and dimmed - it is the same lane a लयकारी has, with nothing to write. */
-.ed-ta[readonly]{background:var(--bg2); color:var(--dim); cursor:default}
 .ed-bar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px}
 .ed-btn{
   border:1px solid var(--saffron); background:var(--saffron); color:var(--on-accent);

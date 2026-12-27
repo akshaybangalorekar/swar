@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.25";   // an alankar edit box sits under its own row, inside the card
+  var APP_VERSION = "8.151.26";   // one alankar card: both views, then both editors, swar only
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6058,21 +6058,23 @@ var UPLOAD_SEQ = 0;
       g.body = body;
     });
 
-    /* move the drawn rows into their cards, in order - AND THE EDIT BOX THAT FOLLOWS EACH ROW
-       (v8.151.25). The editors are appended to the page after each row, but only the rows
-       moved into the cards: in edit mode every edit box sat at the foot of the page, away from
-       the alankar it edits. Row, then its own editor, then the next row - as on every other
-       page. */
+    /* ONE CARD HOLDS THE WHOLE ALANKAR - both views, then both editors (v8.151.26).
+       The editors are appended to the page after each row, but only the rows moved into the
+       cards: in edit mode every edit box sat at the foot of the page, away from the alankar it
+       edits. Now the rows go into the card first and the editors follow them in the same order:
+       आरोह view, अवरोह view, आरोह edit, अवरोह edit - all inside the one card. */
     var idx = 0;
     groups.forEach(function (g) {
+      var eds = [];
       g.items.forEach(function (it) {
         var row = rows[idx++];
         if (!row) return;
         var ed = row.nextElementSibling;
         if (!(ed && ed.classList && ed.classList.contains("ed"))) ed = null;
         g.body.appendChild(row);
-        if (ed) g.body.appendChild(ed);
+        if (ed) eds.push(ed);
       });
+      eds.forEach(function (ed) { g.body.appendChild(ed); });
     });
     box.appendChild(frag);
 
@@ -7438,31 +7440,30 @@ function notationEditor(l, li) {
     if (bar.children.length) d.appendChild(bar);
     return d;
   }
-  /* THE अलंकार EDIT VIEW IS THE लयकारी ONE (v8.151.24): the same two labelled lanes, स्वर and
-     बोल. An अलंकार has no words, so the बोल lane is drawn and left empty; the line itself
-     stays a text line - the | colour groups live in that text - so only the box changed. */
+  /* THE अलंकार EDIT VIEW IS THE लयकारी ONE, WITH THE स्वर LANE ONLY (v8.151.24, v8.151.26):
+     an अलंकार has no words, so there is no बोल lane. The line itself stays a text line - the
+     | colour groups live in that text - so only the box changed. */
   function alankarEditor(l, li) {
     var d = document.createElement("div"); d.className = "ed ed-bandish";
     var dk = draftKey(l, li);
     var dv = draftGet(dk);
-    function lane(label, cls, value, title, ro) {
+    function lane(label, cls, value, title) {
       var wrap = document.createElement("div"); wrap.className = "ed-brow";
       var lb = document.createElement("span"); lb.className = "ed-bn"; lb.textContent = label;
       var ta = document.createElement("textarea");
       ta.className = "ed-ta" + (cls ? " " + cls : "");
       ta.rows = 2;
       ta.value = value; ta.title = title;
-      if (ro) { ta.readOnly = true; ta.tabIndex = -1; }
       wrap.appendChild(lb); wrap.appendChild(ta);
       return { wrap: wrap, ta: ta };
     }
+    /* SWAR ONLY - an \u0905\u0932\u0902\u0915\u093e\u0930 has no words, so there is no \u092c\u094b\u0932 lane here
+       (v8.151.26). The box is the \u0932\u092f\u0915\u093e\u0930\u0940 one, one lane. */
     var sw = lane("\u0938\u094d\u0935\u0930", "", (dv !== null) ? dv : lineText(l, li),
       "the swar line \u2014 one swar per matra, and a | where the colour changes");
     sw.ta.setAttribute("data-dkey", dk);
     trackTa(sw.ta);
-    var ly = lane("\u092c\u094b\u0932", "lyr", "",
-      "an \u0905\u0932\u0902\u0915\u093e\u0930 has swars only \u2014 there are no words to write here", true);
-    d.appendChild(sw.wrap); d.appendChild(ly.wrap);
+    d.appendChild(sw.wrap);
     var bar = document.createElement("div"); bar.className = "ed-bar";
     /* No Save button: leaving edit mode saves the page, as on every other editor. */
     function commitLine() {
