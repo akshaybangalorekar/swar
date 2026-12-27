@@ -67,18 +67,39 @@ MEDIA_PAGE = {"alkomal": {"hidden": [], "renamed": {}, "order": [], "added": [
 MARKS_CARD = {"al1": {"L": {"0": {"takes": [{"name": "Take 1", "t": 5, "at": 1, "end": 56.88}], "cur": 0}}}}
 
 BODY_CARD_PLAY = """
-chk('a card whose alankar has no recording of its own plays the page recording', function () {
-  window.SANGEET.lessons.forEach(function (l) { if (l.id === 'al1') l.media = []; });
-  var b = document.querySelector('.al-card .tr-play');
-  if (!b) return 'no card play button';
-  b.click();
-  var au = document.querySelector('#auHolder audio:not(#auClip)');
-  var src = au ? decodeURIComponent(au.getAttribute('src') || '') : '';
-  var msg = (document.querySelector('#mkMsg') || {}).textContent || '';
-  if (/has no recording yet/.test(msg)) return msg;
-  return /अलंकार[- ]?१/.test(src) ? true : ('src: ' + src + ' | msg: ' + msg);
-});
-chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
+  function pauseIcon(b) { return b && b.innerHTML.indexOf('M9.2 5.5v13') >= 0; }   /* the pause path */
+  chk('a card whose alankar has no recording of its own plays the page recording', function () {
+    window.SANGEET.lessons.forEach(function (l) { if (l.id === 'al1') l.media = []; });
+    var b = document.querySelector('.al-card .tr-play');
+    if (!b) return 'no card play button';
+    b.click();
+    var au = document.querySelector('#auHolder audio:not(#auClip)');
+    var src = au ? decodeURIComponent(au.getAttribute('src') || '') : '';
+    var msg = (document.querySelector('#mkMsg') || {}).textContent || '';
+    if (/has no recording yet/.test(msg)) return msg;
+    return /अलंकार[- ]?१/.test(src) ? true : ('src: ' + src + ' | msg: ' + msg);
+  });
+  chk('the card play button turns to pause while the recording plays', function () {
+    var b = document.querySelector('.al-card .tr-play');
+    var au = document.querySelector('#auHolder audio:not(#auClip)');
+    if (!b || !au) return 'nothing to play';
+    /* jsdom cannot play: say the element is running, as a browser would */
+    try { Object.defineProperty(au, 'paused', { value: false, configurable: true }); } catch (e) {}
+    au.dispatchEvent(new Event('play'));
+    return pauseIcon(b) ? true : ('the button stayed on play: ' + b.innerHTML.slice(0, 120));
+  });
+  chk('pressing it again pauses', function () {
+    var b = document.querySelector('.al-card .tr-play');
+    var au = document.querySelector('#auHolder audio:not(#auClip)');
+    if (!b || !au) return 'nothing to pause';
+    b.click();
+    try { Object.defineProperty(au, 'paused', { value: true, configurable: true }); } catch (e) {}
+    au.dispatchEvent(new Event('pause'));
+    /* pausing redraws the stage, so the old button is gone - read the one on screen */
+    var b2 = document.querySelector('.al-card .tr-play');
+    return (b2 && !pauseIcon(b2)) ? true : 'the button stayed on pause after a second press';
+  });
+  chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
 """
 
 print("=== 33. THE ALANKAR NOTATION SHOWS WITHOUT ANY RECORDING ===")

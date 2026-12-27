@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.17";   // an alankar card plays the page recording for its alankar
+  var APP_VERSION = "8.151.18";   // a playing line is found by the transport whatever its key type
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8202,9 +8202,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     stopClip();
     seekWhenReady(au, at);
     state.playingLine = String(li);
+    /* the transport's button follows state.audio - if the player was drawn before this
+       recording was known, it has no element of its own yet */
+    if (!state.audio) { try { state.audio = au; } catch (e) {} }
     state.segPlay = { line: String(li), start: at, end: (off && off.end != null) ? off.end : 1e9, loop: false };
     ensureLoop();
     au.play().catch(function () {});
+    try { syncLineBtns(); } catch (e) {}
     mkMsg("Playing " + (o.title || "this alankar") + (off && off.t != null ? " from " + fmtTime(off.t) : "") + ".");
     return true;
   }
@@ -8215,7 +8219,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var live = state.video || state.audio;
     var clipGoing = !!(clip && clip.getAttribute("src") && !clip.paused);
     var liveGoing = !!(live && !live.paused);
-    if (state.playingLine === key && (clipGoing || liveGoing)) {
+    /* playingLine is a NUMBER for a line played the usual way and a STRING for one played
+       through playOwnedLine / playFromRecording - compared as strings so both pause (v8.151.18) */
+    if (String(state.playingLine) === key && (clipGoing || liveGoing)) {
       if (clip) { try { clip.pause(); } catch (e) {} }
       if (live) { try { live.pause(); } catch (e) {} }
       state.segPlay = null;
@@ -8340,8 +8346,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     Object.keys(state.lineBtns).forEach(function (k) {
       var b = state.lineBtns[k]; if (!b) return;
       var live = vd || au;
-      var playing = (state.playingLine === +k && live && !live.paused);
-      var held = (state.playingLine === +k && live && live.paused && !live.ended);
+      /* the same string compare: an alankar card's line is set as a string, and the number
+         compare left its button on the play icon while the recording was playing */
+      var mine = (String(state.playingLine) === String(k));
+      var playing = (mine && live && !live.paused);
+      var held = (mine && live && live.paused && !live.ended);
       b.innerHTML = playing ? ico("pause") : (held ? ico("resume") : ico("play"));
       b.classList.toggle("on", !!playing);
     });
@@ -8360,13 +8369,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }
     var vd = state.video, l0 = lesson(state.lessonId);
     if (vd && l0 && (l0.media[state.mediaIdx] || {}).kind === "video") {
-      if (state.playingLine === li) { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); }
+      if (String(state.playingLine) === String(li)) { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); }
       else videoLine(li);
       syncLineBtns();
       return;
     }
     var au = state.audio;
-    if (state.playingLine === li && au) {          // same line: pause, or resume
+    if (String(state.playingLine) === String(li) && au) {          // same line: pause, or resume
       if (au.paused) {
         /* A re-render (the background sync does one) rebuilds the audio element, which
            drops it back to 0:00. Resuming naively would then play the top of the file
