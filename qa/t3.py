@@ -122,6 +122,27 @@ return new Promise(function(res){
       live.dispatchEvent(new Event('play'));
       var b = document.querySelector('.tr-block .tr-play');
       return b && b.innerHTML.indexOf('M9.2 5.5v13') >= 0 ? true : ('button: ' + (b ? b.innerHTML.slice(0, 120) : 'none')); });
+    /* REWIND AND FORWARD BY 5 SECONDS, on whichever element is really playing - the copy in
+       view mode, the recording while editing. */
+    chk('forward 5 moves the line on and back 5 brings it back', function(){
+      var c = document.querySelector('#auClip');
+      var au = document.querySelector('#auHolder audio:not(#auClip)');
+      var live = (c && c.getAttribute('src')) ? c : au;
+      if (!live) return 'nothing is playing';
+      /* jsdom has no media pipeline: say what a loaded file would say */
+      try {
+        Object.defineProperty(live, 'readyState', { value: 3, configurable: true });
+        Object.defineProperty(live, 'duration', { value: 60, configurable: true });
+        Object.defineProperty(live, 'currentTime', { value: 10, configurable: true, writable: true });
+      } catch (e) {}
+      var fw = document.querySelector('.tr-block [title="Forward 5 seconds"]');
+      var bw = document.querySelector('.tr-block [title="Back 5 seconds"]');
+      if (!fw || !bw) return 'no rewind or forward button on the transport';
+      fw.click();
+      var a = live.currentTime;
+      bw.click();
+      var b2 = live.currentTime;
+      return (Math.abs(a - 15) < 0.6 && Math.abs(b2 - 10) < 0.6) ? true : ('after +5: ' + a + ', after -5: ' + b2); });
     res();
   }, 3000);
 });
