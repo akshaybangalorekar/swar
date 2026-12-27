@@ -107,6 +107,24 @@ BODY = lib.MOCKGIT + """
       if (!c) return 'no clip element';
       return /\\/\\d+_\\d+\\.mp3(\\?|$)/.test(c.getAttribute('src') || '') ? true : ('playing: ' + c.getAttribute('src')); });
 
+    /* THE ROW'S BUTTON FOLLOWS ITS COPY (v8.151.19): a copy plays in its own element, so the
+       recording is paused and the button used to stay on the play icon. */
+    chk('the row play button turns to pause while its copy plays', function () {
+      var c = q('#auClip');
+      if (!c) return 'no clip element';
+      try { Object.defineProperty(c, 'paused', { value: false, configurable: true }); } catch (e) {}
+      c.dispatchEvent(new Event('play'));
+      var b = document.querySelector('.row-ctl .tr-play');
+      return b && b.innerHTML.indexOf('M9.2 5.5v13') >= 0 ? true : ('button: ' + (b ? b.innerHTML.slice(0, 120) : 'none'));
+    });
+    chk('and back to play when the copy ends', function () {
+      var c = q('#auClip');
+      try { Object.defineProperty(c, 'paused', { value: true, configurable: true }); } catch (e) {}
+      c.dispatchEvent(new Event('ended'));
+      var b = document.querySelector('.row-ctl .tr-play');
+      return b && b.innerHTML.indexOf('M9.2 5.5v13') < 0 ? true : 'still pause after the copy ended';
+    });
+
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
 """

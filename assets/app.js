@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.18";   // a playing line is found by the transport whatever its key type
+  var APP_VERSION = "8.151.19";   // every play button is play or pause, and follows what plays
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4861,10 +4861,12 @@ var UPLOAD_SEQ = 0;
           au.pause();
         }
       };
+      /* PLAY <-> PAUSE, the same two icons as every other play button in the app
+         (v8.151.19). This one showed a circular "resume" arrow when paused and the bare
+         glyph "▶" when the recording ended. */
       au.addEventListener("play", function () { playBtn.innerHTML = ico("pause"); });
-      /* paused part-way shows a circular arrow — press it and it carries on from here */
-      au.addEventListener("pause", function () { if (!au.ended) playBtn.innerHTML = ico("resume"); });
-      au.addEventListener("ended", function () { playBtn.textContent = "▶"; });
+      au.addEventListener("pause", function () { playBtn.innerHTML = ico("play"); });
+      au.addEventListener("ended", function () { playBtn.innerHTML = ico("play"); });
       au.addEventListener("timeupdate", upd);
       au.addEventListener("loadedmetadata", function () {
         if (au._pendingSeek != null) { try { au.currentTime = au._pendingSeek; } catch (e) {} au._pendingSeek = null; }
@@ -5539,11 +5541,18 @@ var UPLOAD_SEQ = 0;
     tm.title = state.canEdit ? "This line in the recording: start and end"
                              : "This line's own copy: 0:00 to its end";
     box.appendChild(tm);
+    /* EVERY TRANSPORT BUTTON IS REGISTERED, a कंठस्थ row and a बंदिश row as much as a line
+       (v8.151.19). A row's button was never kept, so syncLineBtns could not find it and it
+       stayed on the play icon while its row was playing. The key is the unit's own:
+       "li.ri" for a row, the line index for a line - the same key state.playingLine holds. */
+    var bkey = (ri != null) ? rowKey(li, ri) : (li != null ? String(li) : null);
+    if (bkey != null) {
+      state.lineBtns = state.lineBtns || {};
+      state.lineBtns[bkey] = pb;
+    }
     if (ri != null) {
       state.rowTimes = state.rowTimes || {};
       state.rowTimes[rowKey(li, ri)] = tm;
-    } else if (li != null) {
-      state.lineBtns[li] = pb;
     }
     return box;
   }
@@ -8254,9 +8263,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!s) return;                        // no offset, no transport (see TRANSPORT.block)
     stopClip();
     seekWhenReady(live, s.t);
+    /* THE ROW'S OWN PLAY BUTTON FOLLOWS IT (v8.151.19): this never set state.playingLine, so
+       syncLineBtns could not tell the row was playing and its button stayed on play. */
+    state.playingLine = rowKey(li, ri);
     state.segPlay = { line: rowKey(li, ri), start: s.t, end: rowEnd(li, ri), loop: false };
     ensureLoop();
     live.play().catch(function () {});
+    try { syncLineBtns(); } catch (e) {}
   }
   
   /* Which recording a saved time belongs to, so the app can say "this line was timed on
@@ -8343,15 +8356,20 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
 
   function syncLineBtns() {
     var au = state.audio, vd = state.video;
+    /* A LINE IN VIEW MODE PLAYS ITS OWN COPY (#auClip), NOT THE RECORDING - so the recording
+       is paused and the button stayed on play while the copy was playing (v8.151.19). The
+       copy is a source of "playing" too, and only for the line it belongs to. */
+    var clip = document.getElementById("auClip");
+    var clipGoing = !!(clip && clip.getAttribute("src") && !clip.paused);
     Object.keys(state.lineBtns).forEach(function (k) {
       var b = state.lineBtns[k]; if (!b) return;
       var live = vd || au;
-      /* the same string compare: an alankar card's line is set as a string, and the number
-         compare left its button on the play icon while the recording was playing */
+      /* THE BUTTON IS PLAY OR PAUSE, NOTHING ELSE: it showed a circular "resume" arrow when
+         the line was paused part-way, which reads as a third state nobody asked for. */
       var mine = (String(state.playingLine) === String(k));
-      var playing = (mine && live && !live.paused);
-      var held = (mine && live && live.paused && !live.ended);
-      b.innerHTML = playing ? ico("pause") : (held ? ico("resume") : ico("play"));
+      var onClip = clipGoing && (String(state.clipLine) === String(k));
+      var playing = (mine && (onClip || (live && !live.paused)));
+      b.innerHTML = playing ? ico("pause") : ico("play");
       b.classList.toggle("on", !!playing);
     });
   }
@@ -9852,6 +9870,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        an empty catch. Retry with a cache-busting URL and say what is happening. */
     au.onerror = function () { clipNotReady(li, src, attempt); };
     au.ontimeupdate = function () { updateClipCounter(li, au); };
+    /* the transport's button follows the copy, like it follows the recording */
+    au.onplay = function () { try { syncLineBtns(); } catch (e) {} };
+    au.onpause = function () { try { syncLineBtns(); } catch (e) {} };
+    au.onended = function () {
+      state.playingLine = -1;
+      try { clearLineHL(); } catch (e) {}
+      try { syncLineBtns(); } catch (e) {}
+    };
     try { au.currentTime = 0; } catch (e) {}
     au.play().then(function () { try { mkMsg(""); } catch (e) {} })
       .catch(function () { clipNotReady(li, src, attempt); });

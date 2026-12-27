@@ -111,6 +111,17 @@ return new Promise(function(res){
       var rew = document.querySelectorAll('.sk-line .ln-btn.sk5').length;
       var play = document.querySelectorAll('.sk-line .tr-play').length;
       return (rew === 0 && play === 0) ? true : (rew + ' rewind, ' + play + ' play on the lines'); });
+    /* PLAY <-> PAUSE (v8.151.19). The line plays its own copy in #auClip (the recording is
+       paused), so the button has to follow whichever element is really playing. */
+    chk('the play button turns to pause while the line plays', function(){
+      var c = document.querySelector('#auClip');
+      var au = document.querySelector('#auHolder audio:not(#auClip)');
+      var live = (c && c.getAttribute('src')) ? c : au;
+      if (!live) return 'nothing is playing';
+      try { Object.defineProperty(live, 'paused', { value: false, configurable: true }); } catch (e) {}
+      live.dispatchEvent(new Event('play'));
+      var b = document.querySelector('.tr-block .tr-play');
+      return b && b.innerHTML.indexOf('M9.2 5.5v13') >= 0 ? true : ('button: ' + (b ? b.innerHTML.slice(0, 120) : 'none')); });
     res();
   }, 3000);
 });
