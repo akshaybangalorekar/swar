@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.16";   // a rail group heading reads as a rail row
+  var APP_VERSION = "8.151.17";   // an alankar card plays the page recording for its alankar
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5934,7 +5934,9 @@ var UPLOAD_SEQ = 0;
       if (!ln) return false;
       var o = ln.srcLesson ? lesson(ln.srcLesson) : l;
       if (!o) return false;
-      return (o.media || []).some(function (m) { return m && !m.hidden; });
+      if ((o.media || []).some(function (m) { return m && !m.hidden; })) return true;
+      /* an alankar whose recording sits on the page, not on the alankar itself */
+      return pageRecordingForAlankar(l, o) >= 0;
     } catch (e) { return false; }
   }
   function cardSeqPlay(lis) {
@@ -6214,8 +6216,11 @@ var UPLOAD_SEQ = 0;
   function applyAdds() {
     D.lessons.forEach(function (l) {
       /* AN ALANKAR PAGE HAS NO LINES OF ITS OWN TO REBUILD: it reads them from the alankars
-         (ensureAlankarPages), so there is nothing here for an added line or an edit to do. */
-      if (alankarCatOf(l.id)) return;
+         (ensureAlankarPages), so there is nothing here for an added line or an edit to do.
+         ITS RECORDINGS ARE STILL APPLIED (v8.151.17): the recordings of an अलंकार page sit on
+         the page, and skipping the whole loop left its media list empty until a pull happened
+         to land after the page opened - so the page had no player and no tabs. */
+      if (alankarCatOf(l.id)) { try { applyMediaEdits(l); } catch (e) {} return; }
       if (!l._base) l._base = (l.lines || []).slice();
       try { foldStrayBandish(l); } catch (e) {}
       try { nameOldBandish(l); } catch (e) {}
@@ -8148,6 +8153,33 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   /* A LINE ON A CATEGORY PAGE BELONGS TO AN ALANKAR, so its play button plays THAT alankar's
      own recording - loaded into the one player, from that alankar's own offset. This is what
      makes one page hold twenty alankars without pretending they share a recording. */
+  /* AN ALANKAR CARD'S RECORDING (v8.151.17).
+     The recordings of the अलंकार pages sit on the PAGE - "अलंकार १ - कोमल.mp3" and so on - not
+     on the alankar lesson, so a card asked lesson(srcLesson).media, found nothing, and said
+     "has no recording yet" however much was recorded. An alankar with its own recording still
+     wins; otherwise the page's recording for that alankar is found by its number in the name. */
+  function pageRecordingForAlankar(page, o) {
+    if (!page || !o) return -1;
+    var n = alNumber(o);
+    if (!n) return -1;
+    var dn = String(n).replace(/[0-9]/g, function (d) {
+      return "\u0966\u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e\u096f"[+d];
+    });
+    var re = new RegExp("\u0905\u0932\u0902\u0915\u093e\u0930\\s*" + dn + "(?![0-9\u0966-\u096f])");
+    var cat = (alankarCatOf(page.id) || {}).k || "";
+    var word = { komal: "\u0915\u094b\u092e\u0932", shuddha: "\u0936\u0941\u0926\u094d\u0927" }[cat] || "";
+    var ms = page.media || [], hit = -1;
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (!m || m.hidden) continue;
+      var nm = String(m.name || m.cls || m.id || "");
+      if (!re.test(nm)) continue;
+      if (word && nm.indexOf(word) >= 0) return i;      // the page's own take
+      if (hit < 0) hit = i;
+    }
+    return hit;
+  }
+
   function playOwnedLine(li) {
     var l = lesson(state.lessonId);
     var ln = l && l.lines && l.lines[li];
@@ -8155,6 +8187,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     if (!o) return false;
     var mi = 0, m = (o.media || [])[mi];
     while (m && m.hidden) { mi++; m = (o.media || [])[mi]; }
+    if (!m) {
+      /* the recording is on the अलंकार page, under the alankar's number */
+      var pi = pageRecordingForAlankar(l, o);
+      if (pi >= 0) m = l.media[pi];
+    }
     if (!m) { mkMsg("\u201c" + (o.title || "this alankar") + "\u201d has no recording yet \u2014 open that alankar and add its audio."); return true; }
     var off = TIMING.offset(o, (typeof ln.srcLine === "number") ? ln.srcLine : 0);
     var au = document.getElementById("auHolder") && document.querySelector("#auHolder audio:not(#auClip)");
@@ -9667,10 +9704,17 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     /* onlyEnded: the cut that starts the moment an offset is set takes the spans that are
        finished (start and end both). A line that is only started is still being timed. */
     lines.forEach(function (li) {
-      var key = String(li), take = takeOf(key);
+      /* WHERE THIS LINE'S OFFSET IS FILED. On an अलंकार page the line belongs to the alankar,
+         so its time (and its clip) are the alankar's - reading the page's own store found
+         nothing, so a timed alankar card never got its copy (v8.151.17). */
+      var tgt = writeTargetFor(l, li);
+      var owner = tgt.owner || l;
+      var e = entryOn(owner, tgt.key, LINE_KEY), ts = takesOf(e);
+      var take = (ts && ts.length) ? ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)] : null;
       if (!take || take.t == null || take.clip) return;
       if (onlyEnded && typeof take.end !== "number") return;
-      need.push({ key: key, t: take.t, end: take.end });
+      need.push({ key: String(tgt.key), li: li, t: take.t, end: take.end,
+                  store: tgt.store, owner: owner });
     });
     Object.keys(store).forEach(function (k) {
       if (k.indexOf(".") < 0) return;                 // a whole line, done above
@@ -9721,10 +9765,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
            path with two dots - the kind of thing a static host's routing gets wrong. The key
            stays "0.0" in the data; only the file name is flattened. */
         var fname = String(it.key).replace(/\./g, "_");
-        var path = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" + fname + ".mp3";
-        var up = await ghPutFile(path, cut.bytes, "Clip for " + String(l.title || l.id) + " " + it.key);
+        var own = it.owner || l;
+        var path = "audio/clips/" + encodeURIComponent(String(own.id)) + "/" + fname + ".mp3";
+        var up = await ghPutFile(path, cut.bytes, "Clip for " + String(own.title || own.id) + " " + it.key);
         if (!up.ok) { state.clipState[it.key] = "failed"; failed++; continue; }
-        setTakeEndClip(store, it.key, +cut.end.toFixed(3), path);
+        setTakeEndClip(it.store || store, it.key, +cut.end.toFixed(3), path);
         delete state.clipState[it.key];
         done++;
       }

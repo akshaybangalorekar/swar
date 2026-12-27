@@ -59,8 +59,32 @@ BODY_OPEN_ALL = """
   })();
 """
 
+# ---------- 33b. a card plays the page recording for its alankar ----------
+# The recordings of an अलंकार page sit on the PAGE ("अलंकार १ - कोमल.mp3"), not on the alankar
+# lesson. A card whose alankar has no recording of its own used to say "has no recording yet".
+MEDIA_PAGE = {"alkomal": {"hidden": [], "renamed": {}, "order": [], "added": [
+    {"kind": "audio", "id": "अलंकार-१-कोमल", "aid": "f_al1", "name": "अलंकार १ - कोमल.mp3", "page": ""}]}}
+MARKS_CARD = {"al1": {"L": {"0": {"takes": [{"name": "Take 1", "t": 5, "at": 1, "end": 56.88}], "cur": 0}}}}
+
+BODY_CARD_PLAY = """
+chk('a card whose alankar has no recording of its own plays the page recording', function () {
+  window.SANGEET.lessons.forEach(function (l) { if (l.id === 'al1') l.media = []; });
+  var b = document.querySelector('.al-card .tr-play');
+  if (!b) return 'no card play button';
+  b.click();
+  var au = document.querySelector('#auHolder audio:not(#auClip)');
+  var src = au ? decodeURIComponent(au.getAttribute('src') || '') : '';
+  var msg = (document.querySelector('#mkMsg') || {}).textContent || '';
+  if (/has no recording yet/.test(msg)) return msg;
+  return /अलंकार[- ]?१/.test(src) ? true : ('src: ' + src + ' | msg: ' + msg);
+});
+chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
+"""
+
 print("=== 33. THE ALANKAR NOTATION SHOWS WITHOUT ANY RECORDING ===")
 out(lib.run(BODY, group="Alankar", lesson="al1", sect="", edit=False))
 out(lib.run(BODY_OPEN_ALL, group="Alankar", lesson="al1", sect="", edit=False))
+out(lib.run(BODY_CARD_PLAY, group="Alankar", lesson="alkomal", sect="", edit=False,
+            media=MEDIA_PAGE, marks=MARKS_CARD))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))
