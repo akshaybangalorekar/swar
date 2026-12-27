@@ -1816,6 +1816,18 @@ body.boot .sk-foot{animation:ryFadeIn .5s ease both; animation-delay:.20s}
   /* the name sits beside its chevron, as a raag's does; space-between pushed it to the far
      edge of the rail, which read as a different rail from the raag one */
   justify-content:flex-start}
+/* A GROUP HEADING IN A RAIL READS AS A ROW (v8.151.16).
+   In the ताल rail the तीन ताल group has a heading that folds; every other taal is one .sk-item
+   row. The heading was a .sk-sec-h - 11.5px, letter-spaced, saffron - so the one group looked
+   like a different kind of thing from the taals beside it. (कंठस्थ's "गीत" and मंच's heading
+   are the same construct.) A foldable heading now takes the row's own type: the same size,
+   colour and padding as .sk-item, with the chevron to fold it. The raag heading is left alone:
+   it is a button that opens the raag, not a fold. */
+.sk-sec-h.foldable:not(.raag){
+  font-size:16px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--ink);
+  padding:11px 12px; border-radius:10px; min-height:44px; margin:2px 4px 4px;
+}
+.sk-sec-h.foldable:not(.raag):hover{background:var(--panel2); color:var(--ink)}
 .sk-sec-h.foldable .car{display:inline-flex; opacity:.65; transition:transform .15s}
 .sk-sec.closed > *:not(.sk-sec-h){display:none}
 .sk-sec.closed .sk-sec-h.foldable .car{transform:rotate(-90deg)}

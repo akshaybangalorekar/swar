@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.15";   // one rail button, one rail heading, in every rail
+  var APP_VERSION = "8.151.16";   // a rail group heading reads as a rail row
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3229,7 +3229,6 @@ var UPLOAD_SEQ = 0;
             ((editingNow() || state.canEdit) && mineTaal ? '<button class="bndx-x taal-x" data-id="' + l.id + '" title="Remove this \u0924\u093e\u0932">' + ico("close") + "</button>" : "") +
             "</div></div>";
         }
-        var sc2 = { kind: "taal", key: k };
         return '<div class="sk-sec"><div class="sk-sec-h"><span>' + esc(k) + "</span>" +
           "</div>" +
           g.map(function (l) {
