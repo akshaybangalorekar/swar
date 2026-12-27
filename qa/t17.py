@@ -106,8 +106,8 @@ BODY_CONTROL = """
 """
 
 # ---------- a clip that could not be cut says WHY ----------
-# "no clips were cut - 1 failed" told the owner nothing: a refused upload, a start past the
-# end of the recording and a file that is not an mp3 are three different things.
+# A failed cut says ONE thing, in one shape: "no clip could be cut - <why>". A refused upload,
+# a start past the end of the recording and a file that is not an mp3 are three different things.
 BODY_REFUSED = lib.MOCKGIT + """
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   return (async function () {
@@ -123,10 +123,12 @@ BODY_REFUSED = lib.MOCKGIT + """
     if (au) au.currentTime = 9;
     st.click();
     await wait(2000);
-    chk('a refused clip upload says so', function () {
+    chk('a refused clip upload says so, in words', function () {
       var m = (document.querySelector('#mkMsg') || {}).textContent || '';
-      if (!/refused/.test(m)) return 'message: ' + (m || '(none)');
-      return /403/.test(m) ? true : ('no status in: ' + m); });
+      if (!/no clip could be cut/.test(m)) return 'message: ' + (m || '(none)');
+      if (!/token cannot write/.test(m)) return 'the reason is not named: ' + m;
+      /* the bare HTTP number is gone - it says what the answer means instead */
+      return /HTTP|\b403\b/.test(m) ? ('a raw status is still printed: ' + m) : true; });
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
 """

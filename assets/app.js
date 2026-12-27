@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.20";   // a clip that could not be cut says why; each line cut from its own recording
+  var APP_VERSION = "8.151.24";   // an alankar line is edited in the two-lane laikari box
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -353,7 +353,7 @@
     });
     return out.length > 1 ? out : null;
   }
-  function swarEl(tk, unit, noteN) {
+  function swarEl(tk, unit, noteN, cgrp) {
     var parts = splitSwar(tk.t);
     if (parts) {                        // several swar inside one token
       var grp = document.createElement("span");
@@ -375,11 +375,11 @@
         if (p.oct === 1) { sub.octUp = true; sub.octDn = false; }
         if (p.oct === -1) { sub.octDn = true; sub.octUp = false; }
         sub.kan = ""; sub.shruti = "";            // a mark belongs to one swar
-        grp.appendChild(oneSwar(sub, unit, noteN + i));
+        grp.appendChild(oneSwar(sub, unit, noteN + i, cgrp));
       });
       return grp;
     }
-    return oneSwar(tk, unit, noteN);
+    return oneSwar(tk, unit, noteN, cgrp);
   }
   /* the Devanagari name of a mark, shown when you hover it */
   function markName(tk) {
@@ -394,7 +394,7 @@
     if (!out.length) return "\u0936\u0941\u0926\u094d\u0927 \u0938\u094d\u0935\u0930";
     return out.join(" ");
   }
-  function oneSwar(tk, unit, noteN) {
+  function oneSwar(tk, unit, noteN, cgrp) {
     var sw = document.createElement("span");
     sw.className = "sk-sw" + ((tk.octUp || tk.oct === 1) ? (tk.dbl ? " oct1 oct2" : " oct1") : "") +
       ((tk.octDn || tk.oct === -1) ? (tk.dbl ? " octm octm2" : " octm") : "") +
@@ -404,9 +404,13 @@
     /* THE ALTERNATING COLOURS NEED A GROUP TO DIVIDE BY. They were only applied when a taal
        said how many matras a vibhag holds, so a line with no taal - every alankar - came out
        in one colour. Four swars to a group when there is no taal to say otherwise. */
+    /* THE COLOUR CHANGES AT EACH | IN THE NOTATION (v8.151.22). The caller counts the bars
+       and hands the group number in; a line with no bar keeps the old rule - every unit
+       swars, or four when the line carries no unit. */
+    var _byBar = (typeof cgrp === "number");
     var _u = (unit > 1) ? unit : 4;
-    var g = Math.floor(noteN / _u);
-    sw.className += (g % 2 ? " grpB" : " grpA") + (noteN % _u === 0 ? " gstart" : "");
+    var g = _byBar ? cgrp : Math.floor(noteN / _u);
+    sw.className += (g % 2 ? " grpB" : " grpA") + (!_byBar && noteN % _u === 0 ? " gstart" : "");
     sw.textContent = tk.t;
     if (tk.kan) {                       // the small note rides above the main one
       sw.className += tk.kanBelow ? " kan-host kan-below" : " kan-host";
@@ -1561,8 +1565,7 @@
           var good = !!(r2 && r2.ok);
           /* say WHAT the repo answered: "refused" with no reason leaves nothing to act on */
           mkMsg(good ? "Deleted the file from the repo too."
-                     : "Could not delete it \u2014 the repo answered " + (r2 && r2.status) +
-                       ". A fine-grained token needs Contents: read and write on this repo.");
+                     : "Could not delete the file \u2014 " + ghWhy(r2 && r2.status) + ".");
           if (cb) cb(good);
         });
       })
@@ -2033,14 +2036,14 @@ var UPLOAD_SEQ = 0;
                     .then(function (j3) {
                       window.__shaRetry = false;
                       if (j3 && j3.sha) { asked = true; return putFile(id, j3.sha); }
-                      say("upload failed: " + (why || ("HTTP " + r.status)), "bad");
+                      say("upload failed \u2014 " + (why || ghWhy(r.status)), "bad");
                       end(false);
                     })
                     .catch(function () { window.__shaRetry = false; end(false); });
                 }
-                if (r.status === 401 || r.status === 403) why = "the GitHub token cannot write to this repo \u2014 it needs Contents: Read and write";
-                say("upload failed" + (why ? ": " + why : " (HTTP " + r.status + ")"), "bad");
-                if (!isRetry) queueRetry(l, file, why || ("GitHub refused it (HTTP " + r.status + ")"));
+                if (r.status === 401 || r.status === 403) why = ghWhy(r.status);
+                say("upload failed \u2014 " + (why || ghWhy(r.status)), "bad");
+                if (!isRetry) queueRetry(l, file, why || ghWhy(r.status));
                 end(false);
               });
             })
@@ -5855,6 +5858,9 @@ var UPLOAD_SEQ = 0;
         return;
       }
       var unit = line.unit || 0, noteN = 0, mk = null;
+      /* THE COLOUR GROUPS ARE THE | IN THE NOTATION (v8.151.22): black before the first bar,
+         blue after it, black after the second, blue after the third, and so on. */
+      var _txt = lineText(l, li), _grp = 0, _bars = /\|/.test(_txt);
       /* The swars get their own lane. A run of notation must never break across two
          visual rows: the kan sits above its swar and the murki below it by absolute
          position, so a wrap left them stranded - the kan of a wrapped swar landed at
@@ -5864,13 +5870,14 @@ var UPLOAD_SEQ = 0;
       var run = document.createElement("span");
       run.className = "sk-run";
       row.appendChild(run);
-      tokenize(lineText(l, li)).forEach(function (tk) {
+      tokenize(_txt).forEach(function (tk) {
         if (tk.mkOpen || tk.mdOpen) { mk = document.createElement("span"); mk.className = (tk.mdOpen ? "md-grp" : "mk-grp"); mk.setAttribute("data-mark", tk.mdOpen ? "\u092e\u0940\u0902\u0921" : "\u092e\u0941\u0930\u094d\u0915\u0940"); run.appendChild(mk); }
         if (tk.sep) {
           if ((tk.mkClose || tk.mdClose) && mk) mk = null;   // a bar right after the brace sits outside the curve
           (mk || run).appendChild(sepEl(tk.t));
+          if (tk.t === "|") _grp++;
         } else if (tk.t) {
-          (mk || run).appendChild(swarEl(tk, unit, noteN)); noteN++;
+          (mk || run).appendChild(swarEl(tk, unit, noteN, _bars ? _grp : null)); noteN++;
           if ((tk.mkClose || tk.mdClose) && mk) mk = null;   // the last swar of the group is inside it
         } else if ((tk.mkClose || tk.mdClose) && mk) { mk = null; }
       });
@@ -5878,7 +5885,9 @@ var UPLOAD_SEQ = 0;
          reads as "the content has gone missing". A page the guru has not taught yet is a normal
          state, so say so plainly instead. */
       box.appendChild(row);
-      if (editingNow()) box.appendChild(notationEditor(l, li));
+      /* AN अलंकार LINE IS EDITED IN THE लयकारी BOX (v8.151.24): the same two lanes, स्वर and
+         बोल. Every other text line keeps the one plain box. */
+      if (editingNow()) box.appendChild(l.group === "Alankar" ? alankarEditor(l, li) : notationEditor(l, li));
     });
     // while editing, one more line can be added right after the last one shown
     if (editingNow() && l.group === "Raag" && state.raagSect) {
@@ -7422,6 +7431,48 @@ function notationEditor(l, li) {
     if (bar.children.length) d.appendChild(bar);
     return d;
   }
+  /* THE अलंकार EDIT VIEW IS THE लयकारी ONE (v8.151.24): the same two labelled lanes, स्वर and
+     बोल. An अलंकार has no words, so the बोल lane is drawn and left empty; the line itself
+     stays a text line - the | colour groups live in that text - so only the box changed. */
+  function alankarEditor(l, li) {
+    var d = document.createElement("div"); d.className = "ed ed-bandish";
+    var dk = draftKey(l, li);
+    var dv = draftGet(dk);
+    function lane(label, cls, value, title, ro) {
+      var wrap = document.createElement("div"); wrap.className = "ed-brow";
+      var lb = document.createElement("span"); lb.className = "ed-bn"; lb.textContent = label;
+      var ta = document.createElement("textarea");
+      ta.className = "ed-ta" + (cls ? " " + cls : "");
+      ta.rows = 2;
+      ta.value = value; ta.title = title;
+      if (ro) { ta.readOnly = true; ta.tabIndex = -1; }
+      wrap.appendChild(lb); wrap.appendChild(ta);
+      return { wrap: wrap, ta: ta };
+    }
+    var sw = lane("\u0938\u094d\u0935\u0930", "", (dv !== null) ? dv : lineText(l, li),
+      "the swar line \u2014 one swar per matra, and a | where the colour changes");
+    sw.ta.setAttribute("data-dkey", dk);
+    trackTa(sw.ta);
+    var ly = lane("\u092c\u094b\u0932", "lyr", "",
+      "an \u0905\u0932\u0902\u0915\u093e\u0930 has swars only \u2014 there are no words to write here", true);
+    d.appendChild(sw.wrap); d.appendChild(ly.wrap);
+    var bar = document.createElement("div"); bar.className = "ed-bar";
+    /* No Save button: leaving edit mode saves the page, as on every other editor. */
+    function commitLine() {
+      draftClear(dk); clearDirty(sw.ta);
+      flashSaved(l, null, editKeyFor(l, li), { t: sw.ta.value });
+    }
+    sw.ta._commit = commitLine;
+    if (dv !== null) sw.ta.classList.add("dirty");
+    if (l.lines[li] && l.lines[li].added) {
+      var rm = document.createElement("button");
+      rm.className = "ed-btn ghost"; rm.type = "button"; rm.textContent = "Remove this line";
+      rm.onclick = function () { removeAddedLine(l, li); };
+      bar.appendChild(rm);
+    }
+    if (bar.children.length) d.appendChild(bar);
+    return d;
+  }
   /* Split a row into one entry per matra. A group in braces stays whole however many
      spaces it holds inside, so {re ma pa dha ma pa dha}2 is a single matra carrying a
      count — not seven matras with the braces torn apart. */
@@ -7776,17 +7827,15 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      line simply played the old audio until it changed. Each line now says what is happening to
      its own copy. */
   function copyChip(key) {
+    /* ONE CHIP, AND ONLY WHILE A COPY IS BEING MADE (v8.151.23). "no copy yet — set its stop…"
+       and "could not make a copy — playing the recording" said in a chip what the toast says
+       once; both are gone. */
     var st = (state.clipState || {})[String(key)];
-    if (!st) return null;
+    if (st !== "cutting") return null;
     var el = document.createElement("span");
-    el.className = "ln-copy" + (st === "failed" ? " bad" : "") + (st === "cutting" ? " wait" : "");
+    el.className = "ln-copy wait";
     el.setAttribute("data-key", String(key));
-    /* A COPY IS CUT WHEN THE SPAN IS SET (v8.151.13), so "waiting" no longer means "finish
-       editing" - it means the span has a start but no stop yet, and a copy needs both. */
-    el.textContent = st === "waiting" ? "no copy yet \u2014 set its stop and a copy is cut"
-                   : st === "cutting" ? copyWaitText(key)
-                   : st === "failed"  ? "could not make a copy \u2014 playing the recording"
-                   : "ready";
+    el.textContent = copyWaitText(key);
     return el;
   }
   /* a plain count, so waiting has a shape: "making a fresh copy \u2026 4s" */
@@ -8524,23 +8573,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
          later and starting to play on its own, which is why sound kept appearing every few
          minutes. Play from the recording where it stands, and say the copy is not made yet.
          Copies are made in one go when you leave edit mode. */
-      if (cutting) {
-        /* THE COPIES ARE BEING CUT RIGHT NOW. This used to say "will play in a moment" and
-           play nothing at all. Play from the recording instead, and say that is what it is. */
-        seekInstead(li);
-        mkMsg("Playing from the recording \u2014 this page is still cutting its copies.");
-        return;
-      }
-      /* seek FIRST: the redraw that follows replaces the message element, so a message set
-         before it would be wiped before anyone could read it */
+      /* ONE MESSAGE, AND NONE WHILE EDITING (v8.151.23). While editing the recording is what
+         you play, so there is nothing to say. In view mode a line with no copy says one
+         sentence - the four different ones it used to say are gone. */
       seekInstead(li);
-      /* say the true thing: while editing you are always on the recording, whether or not a
-         copy exists */
-      /* A copy is cut when the span is set, not when Edit is switched off (v8.151.13) - the
-         old wording sent the owner to switch Edit off for something that no longer happens. */
-      mkMsg(off && off.clip
-        ? "Playing from the recording \u2014 its own copy is used when Edit is off."
-        : "This line has no copy yet \u2014 playing from the recording. Set its offset again to cut one.");
+      if (!state.canEdit) mkMsg("Playing from the recording \u2014 no copy for this line yet.");
       return;
     }
     state.clipLine = -1;
@@ -9146,10 +9183,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
             ". If saving still fails, the token can read but not write \u2014 it needs Contents: Read and write.");
         return;
       }
-      if (r.status === 401) { say("GitHub rejected the token (401). It has been revoked, deleted, or has a typo. Make a new one.", true); return; }
-      if (r.status === 403) { say("GitHub refused (403). Either the token lacks Contents: Read and write, or the API is rate-limited for a few minutes.", true); return; }
-      if (r.status === 404) { say("GitHub cannot see the repository with this token (404). The token was probably created without access to akshaybangalorekar/swar.", true); return; }
-      say("GitHub answered " + r.status + ".", true);
+      /* THE THREE ANSWERS THAT MEAN SOMETHING DIFFERENT, in words - no bare numbers. */
+      if (r.status === 401) { say("GitHub rejected the token. It has been revoked, deleted, or has a typo. Make a new one.", true); return; }
+      if (r.status === 403) { say("GitHub refused. Either the token lacks Contents: Read and write, or the API is rate-limited for a few minutes.", true); return; }
+      if (r.status === 404) { say("GitHub cannot see the repository with this token. The token was probably created without access to akshaybangalorekar/swar.", true); return; }
+      say("GitHub refused the request \u2014 " + ghWhy(r.status) + ".", true);
     }).catch(function () {
       say("Could not reach GitHub at all. Check the internet connection on this device.", true);
     });
@@ -9422,7 +9460,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         pushMarks(function (r, st) {
           $("#setMsg").textContent = r === "ok"
             ? "Connected \u2014 marks now save automatically"
-            : "Save failed" + (st ? " (HTTP " + st + ")" : "") + " \u2014 the token needs Contents: Read and write on this repo.";
+            : "Save failed \u2014 " + ghWhy(st) + ".";
           updateMarksMsg(r, st);
         });
       });
@@ -9432,7 +9470,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       pullMarks(function () {
         dirty = true;
         pushMarks(function (r, st) {
-          $("#setMsg").textContent = r === "ok" ? "Synced \u2014 marks are up to date." : "Sync failed" + (st ? " (HTTP " + st + ")" : "") + ".";
+          $("#setMsg").textContent = r === "ok" ? "Synced \u2014 marks are up to date." : "Sync failed \u2014 " + ghWhy(st) + ".";
           updateMarksMsg(r, st);
         });
       });
@@ -9650,6 +9688,20 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   }
 
   /* write one file into the repo, replacing it if it is already there */
+  /* ONE PLACE THAT SAYS WHAT A GITHUB ANSWER MEANS (v8.151.21).
+     Only the four answers that need a different reply are named: the token is wrong (401),
+     it cannot write (403), the repo or the file is not there for this token (404), and a
+     write that clashed with another (409/422). Every other status is the same answer, and
+     the bare number is no longer printed anywhere in the app. */
+  function ghWhy(st) {
+    if (st === 401) return "the GitHub token was rejected \u2014 make a new one in Settings";
+    if (st === 403) return "the token cannot write to this repo \u2014 it needs Contents: Read and write";
+    if (st === 404) return "the repo or the file is not there for this token";
+    if (st === 409 || st === 422) return "the write clashed with another one \u2014 try again";
+    if (!st) return "no connection to the repo";
+    return "GitHub did not accept it";
+  }
+
   function ghPutFile(path, bytes, message) {
     return new Promise(function (resolve) {
       var tok = getToken();
@@ -9791,18 +9843,19 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       return l.media[state.mediaIdx];
     }
 
+    /* ONE FAILURE LINE FOR ALL OF IT (v8.151.23): "no clip could be cut — <why>". The three
+       sentences that said the same thing in their own words are gone. */
     if (!need.some(function (it) { var r = recFor(it); return r && r.kind === "audio"; })) {
       var anyAudio = (l.media || []).some(function (m) { return m && m.kind === "audio" && !m.hidden; });
-      mkMsg(anyAudio ? "Clips are cut from an audio recording \u2014 pick the audio tab above first."
-                     : "This page has no audio recording, so there is nothing to cut clips from.");
+      mkMsg("no clip could be cut \u2014 " + (anyAudio ? "pick the audio tab first" : "this page has no audio recording"));
       return;
     }
-    if (!getToken()) { mkMsg("Clips are cut into the repo \u2014 add the GitHub token in Settings first."); return; }
+    if (!getToken()) { mkMsg("no clip could be cut \u2014 there is no GitHub token in Settings"); return; }
 
     cutting = true;
     (async function () {
+      /* NO "cutting N clips…" TOAST: the line's own chip counts the seconds (v8.151.23). */
       var done = 0, failed = 0;
-      mkMsg("cutting " + need.length + " clip" + (need.length === 1 ? "" : "s") + "\u2026");
       var bufs = {}, bufSrc = "";
       var failWhy = "";
       function noteFail(why) { if (!failWhy) failWhy = why; }
@@ -9821,10 +9874,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
             bufSrc = rsrc;
           } catch (e) {
             cutting = false;
-            /* SAY WHICH: a 404 is a file that is not in the repo, no number at all is the network */
-            mkMsg("Could not read the recording to cut from it" +
-                  (e && e.status ? " (HTTP " + e.status + ")" : " (no connection)") +
-                  " \u2014 no clips were cut.");
+            mkMsg("no clip could be cut \u2014 " + (e && e.status ? ghWhy(e.status) : "no connection"));
             return;
           }
         }
@@ -9855,9 +9905,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var up = await ghPutFile(path, cut.bytes, "Clip for " + String(own.title || own.id) + " " + it.key);
         if (!up.ok) {
           state.clipState[it.key] = "failed"; failed++;
-          noteFail(up.why === "network" ? "the repo could not be reached"
-                  : up.why === "no token" ? "there is no GitHub token in Settings"
-                  : "the repo refused the file (HTTP " + (up.status || "?") + ")");
+          noteFail(up.why === "no token" ? "there is no GitHub token in Settings"
+                  : ghWhy(up.why === "network" ? 0 : up.status));
           continue;
         }
         setTakeEndClip(it.store || store, it.key, +cut.end.toFixed(3), path);
@@ -9870,9 +9919,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (state.lessonId === useLid) {
         var l2 = lesson(useLid); if (l2) { try { renderStage(l2); } catch (e) {} }
       }
-      if (done) mkMsg("cut " + done + " clip" + (done === 1 ? "" : "s") +
-                      (failed ? " \u2014 " + failed + " could not be cut: " + failWhy : ""));
-      else if (failed) mkMsg("no clips were cut \u2014 " + failWhy);
+      /* SILENT WHEN IT WORKED (v8.151.23): the chip goes and the copy plays. A failure is
+         said once, in the one shape. */
+      if (failed) mkMsg((done ? failed + " of " + (done + failed) + " clips could not be cut \u2014 "
+                              : "no clip could be cut \u2014 ") + failWhy);
     })();
   }
 
@@ -9976,20 +10026,19 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
               st[key] = copy;
               saveAllLocal();
               try { schedulePush(); } catch (x) {}
-              mkMsg("This line\u2019s copy is not ready yet. It plays from the recording now \u2014 set its offset again to cut a fresh copy.");
               return;
             }
           }
         } catch (x) {}
-        mkMsg("This line\u2019s copy is not ready yet. Playing from the recording instead.");
       };
       fetch(plain, { method: "GET", cache: "no-store" })
         .then(function () { dropBroken(); })
         .catch(function () { dropBroken(); });
       playFromRecording(li);
+      mkMsg("Playing from the recording \u2014 no copy for this line yet.");
       return;
     }
-    mkMsg("Getting this line\u2019s copy ready\u2026");
+    /* NO "Getting this line's copy ready…" TOAST while it retries (v8.151.23). */
     setTimeout(function () {
       var bust = src + (src.indexOf("?") >= 0 ? "&" : "?") + "r=" + Date.now();
       playClipForLine(li, bust, attempt + 1);
