@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.19";   // every play button is play or pause, and follows what plays
+  var APP_VERSION = "8.151.20";   // a clip that could not be cut says why; each line cut from its own recording
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7781,7 +7781,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     var el = document.createElement("span");
     el.className = "ln-copy" + (st === "failed" ? " bad" : "") + (st === "cutting" ? " wait" : "");
     el.setAttribute("data-key", String(key));
-    el.textContent = st === "waiting" ? "finish editing and a fresh copy is made"
+    /* A COPY IS CUT WHEN THE SPAN IS SET (v8.151.13), so "waiting" no longer means "finish
+       editing" - it means the span has a start but no stop yet, and a copy needs both. */
+    el.textContent = st === "waiting" ? "no copy yet \u2014 set its stop and a copy is cut"
                    : st === "cutting" ? copyWaitText(key)
                    : st === "failed"  ? "could not make a copy \u2014 playing the recording"
                    : "ready";
@@ -8522,15 +8524,23 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
          later and starting to play on its own, which is why sound kept appearing every few
          minutes. Play from the recording where it stands, and say the copy is not made yet.
          Copies are made in one go when you leave edit mode. */
-      if (cutting) { mkMsg("this page is still cutting its copies \u2014 this line will play in a moment"); return; }
+      if (cutting) {
+        /* THE COPIES ARE BEING CUT RIGHT NOW. This used to say "will play in a moment" and
+           play nothing at all. Play from the recording instead, and say that is what it is. */
+        seekInstead(li);
+        mkMsg("Playing from the recording \u2014 this page is still cutting its copies.");
+        return;
+      }
       /* seek FIRST: the redraw that follows replaces the message element, so a message set
          before it would be wiped before anyone could read it */
       seekInstead(li);
       /* say the true thing: while editing you are always on the recording, whether or not a
          copy exists */
+      /* A copy is cut when the span is set, not when Edit is switched off (v8.151.13) - the
+         old wording sent the owner to switch Edit off for something that no longer happens. */
       mkMsg(off && off.clip
-        ? "playing from the recording \u2014 its own copy is used when Edit is off."
-        : "this line has no copy yet \u2014 playing from the recording. Switch Edit off once to make its copy.");
+        ? "Playing from the recording \u2014 its own copy is used when Edit is off."
+        : "This line has no copy yet \u2014 playing from the recording. Set its offset again to cut one.");
       return;
     }
     state.clipLine = -1;
@@ -9680,6 +9690,19 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     return true;
   }
 
+  /* WHY A CLIP COULD NOT BE CUT, in words. "1 failed" said nothing about what to do: a span
+     shorter than a tenth of a second, a start past the end of the recording and a file that
+     is not an mp3 are three different things. */
+  function cutWhyText(buf, t, end) {
+    var w = null;
+    try { w = cutWhy(buf, t, end); } catch (e) {}
+    if (!w) return "the cut could not be made";
+    if (w.why === "not-mp3") return "the file is not an mp3 the app can cut";
+    if (w.why === "past-end") return "its start is past the end of the recording (" + fmtTime(w.total) + " long)";
+    if (w.why === "short") return "its stop is at or before its start (or under a tenth of a second after it)";
+    return "the cut could not be made";
+  }
+
   /* THE ONE TRIGGER FOR A CUT (v8.151.13): the moment an offset is set.
      Setting the start or the stop calls cutSoon(); nothing else cuts. Leaving edit mode and
      opening a page in view mode used to cut too, so a page nobody had touched said "cutting
@@ -9752,9 +9775,26 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     });
     if (!need.length) return;
 
-    var cur = l.media[state.mediaIdx];
-    if (!cur || cur.kind !== "audio") {
-      mkMsg("Clips are cut from an audio recording \u2014 open one of its tabs first.");
+    /* WHICH RECORDING A LINE IS CUT FROM. An अलंकार card belongs to its alankar, and the card
+       plays that alankar's recording - not whichever tab happens to be selected on the page
+       (v8.151.20). Cutting from the selected tab sliced the wrong file, and an offset that
+       started past the end of it cut nothing at all. */
+    function recFor(it) {
+      if (it.owner && it.owner !== l) {
+        var ms = it.owner.media || [];
+        for (var i = 0; i < ms.length; i++) {
+          if (ms[i] && !ms[i].hidden && ms[i].kind === "audio") return ms[i];
+        }
+        var pi = pageRecordingForAlankar(l, it.owner);
+        if (pi >= 0) return l.media[pi];
+      }
+      return l.media[state.mediaIdx];
+    }
+
+    if (!need.some(function (it) { var r = recFor(it); return r && r.kind === "audio"; })) {
+      var anyAudio = (l.media || []).some(function (m) { return m && m.kind === "audio" && !m.hidden; });
+      mkMsg(anyAudio ? "Clips are cut from an audio recording \u2014 pick the audio tab above first."
+                     : "This page has no audio recording, so there is nothing to cut clips from.");
       return;
     }
     if (!getToken()) { mkMsg("Clips are cut into the repo \u2014 add the GitHub token in Settings first."); return; }
@@ -9763,18 +9803,32 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     (async function () {
       var done = 0, failed = 0;
       mkMsg("cutting " + need.length + " clip" + (need.length === 1 ? "" : "s") + "\u2026");
-      var buf;
-      try {
-        var r = await fetch(audioSources(cur)[0]);
-        if (!r || !r.ok) throw new Error("read " + (r && r.status));
-        buf = new Uint8Array(await r.arrayBuffer());
-      } catch (e) {
-        cutting = false;
-        mkMsg("could not read that recording to cut clips from it");
-        return;
-      }
+      var bufs = {}, bufSrc = "";
+      var failWhy = "";
+      function noteFail(why) { if (!failWhy) failWhy = why; }
       for (var j = 0; j < need.length; j++) {
         var it = need[j];
+        /* read the recording this line belongs to, once per recording */
+        var rec = recFor(it);
+        if (!rec || rec.kind !== "audio") { state.clipState[it.key] = "failed"; failed++;
+          noteFail("this line has no audio recording to cut from"); continue; }
+        var rsrc = audioSources(rec)[0];
+        if (bufSrc !== rsrc) {
+          try {
+            var r = await fetch(rsrc);
+            if (!r || !r.ok) { var _st = r && r.status; var _er = new Error("read"); _er.status = _st; throw _er; }
+            bufs[rsrc] = new Uint8Array(await r.arrayBuffer());
+            bufSrc = rsrc;
+          } catch (e) {
+            cutting = false;
+            /* SAY WHICH: a 404 is a file that is not in the repo, no number at all is the network */
+            mkMsg("Could not read the recording to cut from it" +
+                  (e && e.status ? " (HTTP " + e.status + ")" : " (no connection)") +
+                  " \u2014 no clips were cut.");
+            return;
+          }
+        }
+        var buf = bufs[rsrc];
         /* a row with no end of its own runs to the next timed row, or to the end of the file */
         var endAt = (typeof it.end === "number") ? it.end : null;
         if (endAt == null && it.key.indexOf(".") > 0) {
@@ -9787,7 +9841,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         state.clipState["_t0"][it.key] = Date.now();
         try { startCopyTicker(); } catch (e) {}
         var cut = cutMp3(buf, it.t, endAt);
-        if (!cut) { state.clipState[it.key] = "failed"; failed++; continue; }
+        if (!cut) {
+          state.clipState[it.key] = "failed"; failed++;
+          noteFail(cutWhyText(buf, it.t, endAt));
+          continue;
+        }
         /* NO DOTS IN THE FILE NAME. A row's key is "0.0", and a file called 0.0.mp3 is a
            path with two dots - the kind of thing a static host's routing gets wrong. The key
            stays "0.0" in the data; only the file name is flattened. */
@@ -9795,7 +9853,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var own = it.owner || l;
         var path = "audio/clips/" + encodeURIComponent(String(own.id)) + "/" + fname + ".mp3";
         var up = await ghPutFile(path, cut.bytes, "Clip for " + String(own.title || own.id) + " " + it.key);
-        if (!up.ok) { state.clipState[it.key] = "failed"; failed++; continue; }
+        if (!up.ok) {
+          state.clipState[it.key] = "failed"; failed++;
+          noteFail(up.why === "network" ? "the repo could not be reached"
+                  : up.why === "no token" ? "there is no GitHub token in Settings"
+                  : "the repo refused the file (HTTP " + (up.status || "?") + ")");
+          continue;
+        }
         setTakeEndClip(it.store || store, it.key, +cut.end.toFixed(3), path);
         delete state.clipState[it.key];
         done++;
@@ -9806,8 +9870,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (state.lessonId === useLid) {
         var l2 = lesson(useLid); if (l2) { try { renderStage(l2); } catch (e) {} }
       }
-      if (done) mkMsg("cut " + done + " clip" + (done === 1 ? "" : "s") + (failed ? " \u2014 " + failed + " could not be cut" : ""));
-      else if (failed) mkMsg("no clips were cut \u2014 " + failed + " failed");
+      if (done) mkMsg("cut " + done + " clip" + (done === 1 ? "" : "s") +
+                      (failed ? " \u2014 " + failed + " could not be cut: " + failWhy : ""));
+      else if (failed) mkMsg("no clips were cut \u2014 " + failWhy);
     })();
   }
 

@@ -76,3 +76,16 @@ function cutMp3(d, startSec, endSec) {
   return { bytes: d.slice(a, b), start: frames[first].t, end: frames[last].t + frames[last].spf / frames[last].sr, frames: last - first + 1 };
 }
 
+/* WHY A CUT CANNOT BE MADE. cutMp3 answers null for three different things, and the app
+   could only say "failed" - which tells nobody what to do next. This says which. */
+function cutWhy(d, startSec, endSec) {
+  var frames = frameTable(d);
+  if (!frames.length) return { why: "not-mp3" };
+  var last = frames[frames.length - 1];
+  var total = last.t + last.spf / last.sr;
+  var s = startSec || 0;
+  if (s >= total) return { why: "past-end", total: total, start: s };
+  var e = (endSec == null) ? total : Math.min(endSec, total);
+  if (e - Math.min(s, total) < 0.05) return { why: "short", total: total, start: s, end: endSec };
+  return { why: "ok", total: total };
+}
