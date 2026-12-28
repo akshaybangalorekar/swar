@@ -275,8 +275,7 @@
       "name": "Take 1",
       "t": 0,
       "at": 1798115932719,
-      "end": 9.936,
-      "clip": "audio/clips/my_my1ix8im/0.mp3"
+      "end": 9.936
      }
     ],
     "cur": 0
@@ -287,8 +286,7 @@
       "name": "Take 1",
       "t": 9.88,
       "at": 1798115935880,
-      "end": 18.768,
-      "clip": "audio/clips/my_my1ix8im/1.mp3"
+      "end": 18.768
      }
     ],
     "cur": 0
@@ -299,8 +297,7 @@
       "name": "Take 1",
       "t": 18.71,
       "at": 1798115939063,
-      "end": 45.312,
-      "clip": "audio/clips/my_my1ix8im/2.mp3"
+      "end": 45.312
      }
     ],
     "cur": 0
@@ -834,14 +831,23 @@
     ],
     "cur": 0
    },
+   "4": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798441690640
+     }
+    ],
+    "cur": 0
+   },
    "6": {
     "takes": [
      {
       "name": "Take 1",
       "t": 0,
       "at": 1798438993393,
-      "end": 226.416,
-      "clip": "audio/clips/my_my2vyaz3/6.mp3"
+      "end": 226.416
      }
     ],
     "cur": 0
