@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.42";   // a switch on each recording shows its file on the page
+  var APP_VERSION = "8.151.43";   // the reference photo says when it cannot be kept
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1357,7 +1357,8 @@
     } catch (e) { state.photos = {}; }
   }
   function photoSaveLocal() {
-    try { localStorage.setItem("sk_photos", JSON.stringify(state.photos || {})); } catch (e) {}
+    try { localStorage.setItem("sk_photos", JSON.stringify(state.photos || {})); return true; }
+    catch (e) { return false; }
   }
   /* the page a photo belongs to: the raag itself, or one bandish of it */
   function photoKey(l, sect) {
@@ -1374,36 +1375,54 @@
       var img = new Image();
       img.onerror = function () { cb(null, "That does not look like an image."); };
       img.onload = function () {
-        var w = img.width, h = img.height, scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(w, h));
-        var tries = [[scale, 0.72], [scale * 0.8, 0.6], [scale * 0.6, 0.5]];
-        var out = null, i = 0;
-        while (i < tries.length) {
-          var cv = document.createElement("canvas");
-          cv.width = Math.round(w * tries[i][0]); cv.height = Math.round(h * tries[i][0]);
-          var cx = cv.getContext("2d");
-          cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
-          cx.drawImage(img, 0, 0, cv.width, cv.height);
-          try { out = cv.toDataURL("image/jpeg", tries[i][1]); } catch (e) { out = null; }
-          if (out && out.length <= PHOTO_BUDGET) break;
-          i++;
-        }
-        if (!out) { cb(null, "That image could not be prepared."); return; }
-        if (out.length > PHOTO_BUDGET * 1.6) {
-          cb(null, "That photo is too detailed to keep. Try a smaller one."); return;
-        }
-        cb(out, null);
+        /* A FAILURE HERE USED TO BE SILENT (v8.151.43): anything the canvas threw left the
+           toast on "Preparing the photo…" for ever and nothing was said. */
+        try {
+          var w = img.width, h = img.height, scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(w, h));
+          /* two more steps down, so a very detailed photo still fits the device's storage */
+          var tries = [[scale, 0.72], [scale * 0.8, 0.6], [scale * 0.6, 0.5],
+                       [scale * 0.45, 0.45], [scale * 0.35, 0.4]];
+          var out = null, i = 0;
+          while (i < tries.length) {
+            var cv = document.createElement("canvas");
+            cv.width = Math.round(w * tries[i][0]); cv.height = Math.round(h * tries[i][0]);
+            var cx = cv.getContext("2d");
+            if (!cx) { out = null; break; }
+            cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+            cx.drawImage(img, 0, 0, cv.width, cv.height);
+            try { out = cv.toDataURL("image/jpeg", tries[i][1]); } catch (e) { out = null; }
+            if (out && out.length <= PHOTO_BUDGET) break;
+            i++;
+          }
+          if (!out) { cb(null, "That image could not be prepared."); return; }
+          if (out.length > PHOTO_BUDGET * 1.6) {
+            cb(null, "That photo is too detailed to keep. Try a smaller one."); return;
+          }
+          cb(out, null);
+        } catch (e) { cb(null, "That image could not be prepared."); }
       };
       img.src = fr.result;
     };
     fr.readAsDataURL(file);
   }
 
+  var PH_OPEN = false;      // the reference-photo section, kept open while you stay on the page
   function setPhoto(l, sect, dataUrl, label) {
     pushHistory(label || "attached a photo");
     state.photos = state.photos || {};
-    if (dataUrl) state.photos[photoKey(l, sect)] = dataUrl;
-    else delete state.photos[photoKey(l, sect)];
-    photoSaveLocal();
+    var key = photoKey(l, sect), before = state.photos[key];
+    if (dataUrl) state.photos[key] = dataUrl;
+    else delete state.photos[key];
+    if (!photoSaveLocal()) {
+      /* THE DEVICE'S STORAGE IS FULL (v8.151.43). The save used to fail in silence, the photo
+         vanished on the next load and nothing had been said. */
+      if (before) state.photos[key] = before; else delete state.photos[key];
+      photoSaveLocal();
+      renderStage(l);
+      mkMsg("The photo could not be saved \u2014 this device\u2019s storage is full. Remove another photo first.");
+      return;
+    }
+    PH_OPEN = true;
     renderStage(l);
     mkMsg(dataUrl ? "Photo attached." : "Photo removed \u2014 press Revert to put it back.");
   }
@@ -1415,6 +1434,10 @@
     var st = $("#stage"); if (!st) return;
     var d = document.createElement("details");
     d.className = "ph-sec";
+    /* THE SECTION STAYED OPEN (v8.151.43): attaching a photo redrew the page and the section
+       folded itself up again, so the photo that had just been attached was nowhere in sight. */
+    if (PH_OPEN) d.setAttribute("open", "");
+    d.addEventListener("toggle", function () { PH_OPEN = d.open; });
     var sm = document.createElement("summary");
     sm.className = "ph-sum";
     sm.textContent = "\ud83d\udcf7 Reference photo" + (url ? "" : " \u2014 none yet");
@@ -6831,7 +6854,7 @@ var UPLOAD_SEQ = 0;
      everything a delete can destroy - the edits, the performances
      record, the files list and the user's own raags - and names each step.
      ========================================================================== */
-  var HISTORY = [], HISTORY_MAX = 100;
+  var HISTORY = [], HISTORY_MAX = 100, HIST_BYTES = 4 * 1024 * 1024;
 
   function snapState() {
     var o = { edits: state.edits || {}, manch: state.manch || [],
@@ -6861,6 +6884,11 @@ var UPLOAD_SEQ = 0;
     if (!snap) return;
     HISTORY.push({ label: label || "a change", at: Date.now(), snap: snap });
     if (HISTORY.length > HISTORY_MAX) HISTORY.shift();
+    /* A PHOTO MAKES EVERY SNAPSHOT A MEGABYTE (v8.151.43) - a hundred of those is a phone's
+       whole memory. The oldest steps go until the list fits a few megabytes. */
+    var total = 0, hi;
+    for (hi = 0; hi < HISTORY.length; hi++) total += HISTORY[hi].snap.length;
+    while (HISTORY.length > 1 && total > HIST_BYTES) { total -= HISTORY[0].snap.length; HISTORY.shift(); }
     historySyncButton();
   }
   function historySyncButton() {
