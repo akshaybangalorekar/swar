@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.39";   // a nitya sadhana line can carry a video link
+  var APP_VERSION = "8.151.40";   // stale offsets swept; the revert covers the offsets too
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2934,6 +2934,45 @@ var UPLOAD_SEQ = 0;
         if (!Object.keys(b).length) { delete bag[id][LINE_KEY]; if (!Object.keys(bag[id]).length) delete bag[id]; }
       });
     });
+  }
+  /* STALE OFFSETS ARE DROPPED AT BOOT (v8.151.40).
+     An offset is filed under its page and its line - "al18-0" on an alankar page, the line's
+     number on a raag, taal or kanth page ("0.3" for a kanth row). Anything else in a page's
+     store is a leftover from an older scheme: a time filed on the alankar, on the recording,
+     or under a bare line number on an alankar page. The old fallback readers still found
+     those, so edit mode showed offsets nobody had set any more. */
+  function sweepStaleOffsets() {
+    var cat = {};
+    (D.lessons || []).forEach(function (x) { if (x && x.id && alankarCatOf(x.id)) cat[x.id] = 1; });
+    var gone = 0;
+    [state.segments, state.sharedMarks].forEach(function (bag) {
+      if (!bag) return;
+      Object.keys(bag).forEach(function (lid) {
+        var b = bag[lid];
+        if (!b || typeof b !== "object") { delete bag[lid]; gone++; return; }
+        if (!knownLessonId(lid)) { delete bag[lid]; gone++; return; }     // the lesson is gone
+        Object.keys(b).forEach(function (k) { if (k !== LINE_KEY) { delete b[k]; gone++; } });
+        var L = b[LINE_KEY];
+        if (L && typeof L === "object") {
+          var re = cat[lid] ? /^al[0-9a-z_]+-\d+$/i : /^\d+(\.\d+)?$/;
+          Object.keys(L).forEach(function (k) { if (!re.test(k)) { delete L[k]; gone++; } });
+          if (!Object.keys(L).length) delete b[LINE_KEY];
+        }
+        if (!Object.keys(b).length) delete bag[lid];
+      });
+    });
+    if (gone) {
+      /* the device's own copies go too, or loadAllLocal brings them straight back */
+      try {
+        Object.keys(localStorage).forEach(function (kk) {
+          if (kk.indexOf("sk_seg_") === 0 && !state.segments[kk.slice(7)]) localStorage.removeItem(kk);
+        });
+      } catch (e) {}
+      try { saveAllLocal(); } catch (e) {}
+      try { localStorage.setItem("sk_shared_marks", JSON.stringify(state.sharedMarks || {})); } catch (e) {}
+      try { marksSchedulePush(); } catch (e) {}
+    }
+    return gone;
   }
   function myAlCatsSave(list) {
     try { localStorage.setItem("sk_myAlCats", JSON.stringify(list)); } catch (e) {}
@@ -6649,8 +6688,15 @@ var UPLOAD_SEQ = 0;
 
   function snapState() {
     var o = { edits: state.edits || {}, manch: state.manch || [],
-              files: state.files || null, raags: null, photos: state.photos || {} };
+              files: state.files || null, raags: null, photos: state.photos || {},
+              /* THE OFFSETS, THE RECORDINGS LIST, THE SONGS AND THE DAILY LINES (v8.151.40).
+                 Without them a revert put the notation back but not the offsets that belonged
+                 to the line, and "removed the recording - press Revert" restored nothing. */
+              segs: state.segments || {}, media: state.mediaEdit || {},
+              kanth: null, sadhana: null };
     try { o.raags = JSON.parse(localStorage.getItem("sk_raags") || "[]"); } catch (e) {}
+    try { o.kanth = kanthList(); } catch (e) {}
+    try { o.sadhana = sadhanaList(); } catch (e) {}
     try { return JSON.stringify(o); } catch (e) { return null; }
   }
 
@@ -6687,6 +6733,11 @@ var UPLOAD_SEQ = 0;
     if (o.files) state.files = o.files;
     if (o.raags) { try { localStorage.setItem("sk_raags", JSON.stringify(o.raags)); } catch (e) {} }
     if (o.photos) { state.photos = o.photos; photoSaveLocal(); }
+    /* the offsets and the recordings list come back too (v8.151.40) */
+    if (o.segs) { state.segments = o.segs; try { saveAllLocal(); schedulePush(); } catch (e) {} }
+    if (o.media) { state.mediaEdit = o.media; try { mediaEditSaveAndPush(); } catch (e) {} }
+    if (o.kanth) { try { kanthSet(o.kanth); } catch (e) {} }
+    if (o.sadhana) { try { sadhanaSet(o.sadhana); } catch (e) {} }
     try { saveEdits(); scheduleEditsPush(); } catch (e) {}
     try { manchWriteLocal(); manchSchedulePush(); } catch (e) {}
     try { saveFiles(); } catch (e) {}
@@ -6740,7 +6791,8 @@ var UPLOAD_SEQ = 0;
       box.innerHTML = '<div class="sk-dim" style="font-size:12.5px">Nothing yet. Deletes and edits will appear here, newest first, up to the last 100.</div>';
       return;
     }
-    var out = [];
+    var out = ['<div class="hist-row"><span class="hist-l">' + HISTORY.length + " step" + (HISTORY.length === 1 ? "" : "s") +
+      ' to put back</span><span class="hist-t"></span><button class="sk-btn hist-clear" id="histClear">Clear the list</button></div>'];
     for (var i = HISTORY.length - 1; i >= 0 && out.length < 100; i--) {
       var h = HISTORY[i];
       out.push('<div class="hist-row"><span class="hist-l">' + esc(h.label) + '</span>' +
@@ -6748,6 +6800,13 @@ var UPLOAD_SEQ = 0;
         '<button class="sk-btn hist-b" data-hi="' + i + '">Revert</button></div>');
     }
     box.innerHTML = out.join("");
+    var hc = box.querySelector("#histClear");
+    if (hc) hc.onclick = function () {
+      HISTORY = [];
+      historySyncButton();
+      renderHistoryList();
+      mkMsg("Cleared the revert list.");
+    };
     Array.prototype.forEach.call(box.querySelectorAll(".hist-b"), function (b) {
       b.onclick = function () {
         var h = HISTORY[+b.dataset.hi];
@@ -8330,6 +8389,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       var tgt = (ri != null) ? { store: localStoreFor(LINE_KEY, l.id), key: rowKey(li, ri) }
                              : writeTargetFor(l, li);
       var store = tgt.store, key = tgt.key;
+      pushHistory("set the start of this line");          // the revert can put the old span back
       writeTake(store, key, +live.currentTime.toFixed(2));
       store[key].of = mediaNameOf(l, state.mediaIdx);
       if (ri == null) {
@@ -8378,6 +8438,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         return;
       }
       /* the old clip covered a different span, so it is no longer the clip for this line */
+      pushHistory("set the end of this line");            // the revert can put the old span back
       setTakeEndClip(store, key, t, "");
       /* A LINE'S STOP LEAVES THE RECORDING PAUSED RIGHT THERE, where the next line begins. */
       if (ri == null) { try { live.pause(); } catch (e) {} }
@@ -10296,6 +10357,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   try { mergeMyAlankars(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
   try { dropAlankarOwnMarks(); } catch (e) {}
+  try { sweepStaleOffsets(); } catch (e) {}
   /* A STALE PAGE ON THE WRONG TAB. The tab and the page are stored separately, so the app
      could open with नित्य साधना selected and an old अलंकार page on the stage - which is
      exactly what the owner saw on a first open. If the stored page does not belong to the
