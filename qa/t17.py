@@ -106,8 +106,9 @@ BODY_CONTROL = """
 """
 
 # ---------- a clip that could not be cut says WHY ----------
-# A failed cut says ONE thing, in one shape: "no clip could be cut - <why>". A refused upload,
-# a start past the end of the recording and a file that is not an mp3 are three different things.
+# A failed cut says ONE thing, in one shape, and only for the line just timed:
+# "No copy for this line - <why>". A refused upload, a start past the end of the recording
+# and a file that is not an mp3 are three different things.
 BODY_REFUSED = lib.MOCKGIT + """
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   return (async function () {
@@ -125,7 +126,7 @@ BODY_REFUSED = lib.MOCKGIT + """
     await wait(2000);
     chk('a refused clip upload says so, in words', function () {
       var m = (document.querySelector('#mkMsg') || {}).textContent || '';
-      if (!/no clip could be cut/.test(m)) return 'message: ' + (m || '(none)');
+      if (!/No copy for this line/.test(m)) return 'message: ' + (m || '(none)');
       if (!/token cannot write/.test(m)) return 'the reason is not named: ' + m;
       /* the bare HTTP number is gone - it says what the answer means instead */
       return /HTTP|\b403\b/.test(m) ? ('a raw status is still printed: ' + m) : true; });

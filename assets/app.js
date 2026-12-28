@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.34";   // the offset messages say which case it is
+  var APP_VERSION = "8.151.35";   // only the line just timed reports its copy failure
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8298,7 +8298,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       if (ri == null) { var r = state.lineRows[li]; if (r) r.classList.add("marked"); }
       updateMarksMsg();
       schedulePush();
-      cutSoon(l);                       // the span changed: its copy is cut again, in the background
+      cutSoon(l, li, ri);               // the span changed: its copy is cut again, in the background
     },
     /* THE STOP: the end at the playhead. A line's span is something you decide, not something
        guessed from the next line. */
@@ -8333,7 +8333,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       updateMarksMsg();
       schedulePush();
       mkMsg((ri != null ? "This row ends at " : "This line ends at ") + fmtTime(t) + ".");
-      cutSoon(l);                       // the offset is set: its copy starts now, not later
+      cutSoon(l, li, ri);               // the offset is set: its copy starts now, not later
     }
   };
 
@@ -9901,24 +9901,28 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
      opening a page in view mode used to cut too, so a page nobody had touched said "cutting
      2 clips" - both are gone. One timer, so timing three lines in a row cuts once. */
   var cutTimer = null;
-  function cutSoon(l) {
+  function cutSoon(l, li, ri) {
     try {
       var cur = (l && l.media) ? l.media[state.mediaIdx] : null;
       /* nothing to cut from (a video tab, a page with no recording) or nowhere to put it */
       if (!cur || cur.kind !== "audio" || !getToken()) return;
+      /* THE UNIT JUST TIMED is carried along, so only its own failure is reported
+         (v8.151.35) - the other lines are still cut, quietly. */
+      var focus = null;
+      if (li != null) focus = String(ri != null ? rowKey(li, ri) : lineKeyFor(l, li));
       clearTimeout(cutTimer);
       cutTimer = setTimeout(function () {
-        try { cutClipsForPage(l.id, state.raagSect, true); } catch (e) {}
+        try { cutClipsForPage(l.id, state.raagSect, true, focus); } catch (e) {}
       }, 500);
     } catch (e) {}
   }
 
   var cutting = false;
-  function cutClipsForPage(lid, sect, onlyEnded) {
+  function cutClipsForPage(lid, sect, onlyEnded, focusKey) {
     /* A CUT ALREADY RUNNING MUST NOT SWALLOW THE REQUEST. Leaving edit mode while a copy was
        still being made returned here and did nothing - and nothing tried again, so the copies
        stayed missing until a play button asked for one days later. */
-    if (cutting) { setTimeout(function () { try { cutClipsForPage(lid, sect, onlyEnded); } catch (e) {} }, 4000); return; }
+    if (cutting) { setTimeout(function () { try { cutClipsForPage(lid, sect, onlyEnded, focusKey); } catch (e) {} }, 4000); return; }
     /* Named explicitly, because leaving a page pushes the OLD page while the new one is
        already open. Reading state here would cut the wrong page's clips. */
     var useLid = lid || state.lessonId;
@@ -9989,24 +9993,27 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
        sentences that said the same thing in their own words are gone. */
     if (!need.some(function (it) { var r = recFor(it); return r && r.kind === "audio"; })) {
       var anyAudio = (l.media || []).some(function (m) { return m && m.kind === "audio" && !m.hidden; });
-      mkMsg("no clip could be cut \u2014 " + (anyAudio ? "pick the audio tab first" : "this page has no audio recording"));
+      mkMsg(anyAudio ? "No copy could be made \u2014 pick the audio tab first."
+                     : "No copy could be made \u2014 this page has no recording.");
       return;
     }
-    if (!getToken()) { mkMsg("no clip could be cut \u2014 there is no GitHub token in Settings"); return; }
+    if (!getToken()) { mkMsg("No copy could be made \u2014 there is no GitHub token in Settings."); return; }
 
     cutting = true;
     (async function () {
       /* NO "cutting N clips…" TOAST: the line's own chip counts the seconds (v8.151.23). */
       var done = 0, failed = 0;
       var bufs = {}, bufSrc = "";
-      var failWhy = "";
-      function noteFail(why) { if (!failWhy) failWhy = why; }
+      /* ONE REASON PER LINE, not one for the whole run (v8.151.35): only the line the owner
+         just timed is ever reported. */
+      var failWhy = {};
+      function noteFail(key, why) { if (!failWhy[key]) failWhy[key] = why; }
       for (var j = 0; j < need.length; j++) {
         var it = need[j];
         /* read the recording this line belongs to, once per recording */
         var rec = recFor(it);
         if (!rec || rec.kind !== "audio") { state.clipState[it.key] = "failed"; failed++;
-          noteFail("this line has no audio recording to cut from"); continue; }
+          noteFail(it.key, "this line has no audio recording to cut from"); continue; }
         var rsrc = audioSources(rec)[0];
         if (bufSrc !== rsrc) {
           try {
@@ -10015,9 +10022,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
             bufs[rsrc] = new Uint8Array(await r.arrayBuffer());
             bufSrc = rsrc;
           } catch (e) {
-            cutting = false;
-            mkMsg("no clip could be cut \u2014 " + (e && e.status ? ghWhy(e.status) : "no connection"));
-            return;
+            /* ONE RECORDING THAT CANNOT BE READ NO LONGER STOPS THE REST: its line is marked
+               failed and the loop goes on. */
+            state.clipState[it.key] = "failed"; failed++;
+            noteFail(it.key, e && e.status ? ghWhy(e.status) : "no connection");
+            continue;
           }
         }
         var buf = bufs[rsrc];
@@ -10035,7 +10044,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         var cut = cutMp3(buf, it.t, endAt);
         if (!cut) {
           state.clipState[it.key] = "failed"; failed++;
-          noteFail(cutWhyText(buf, it.t, endAt));
+          noteFail(it.key, cutWhyText(buf, it.t, endAt));
           continue;
         }
         /* NO DOTS IN THE FILE NAME. A row's key is "0.0", and a file called 0.0.mp3 is a
@@ -10047,7 +10056,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         var up = await ghPutFile(path, cut.bytes, "Clip for " + String(own.title || own.id) + " " + it.key);
         if (!up.ok) {
           state.clipState[it.key] = "failed"; failed++;
-          noteFail(up.why === "no token" ? "there is no GitHub token in Settings"
+          noteFail(it.key, up.why === "no token" ? "there is no GitHub token in Settings"
                   : ghWhy(up.why === "network" ? 0 : up.status));
           continue;
         }
@@ -10061,10 +10070,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       if (state.lessonId === useLid) {
         var l2 = lesson(useLid); if (l2) { try { renderStage(l2); } catch (e) {} }
       }
-      /* SILENT WHEN IT WORKED (v8.151.23): the chip goes and the copy plays. A failure is
-         said once, in the one shape. */
-      if (failed) mkMsg((done ? failed + " of " + (done + failed) + " clips could not be cut \u2014 "
-                              : "no clip could be cut \u2014 ") + failWhy);
+      /* ONLY THE LINE THE OWNER JUST TIMED IS REPORTED (v8.151.35). Setting one line's offset
+         used to report every other line on the page that had no copy - "2 of 3 clips could not
+         be cut" for lines nobody had touched. The others are still cut, quietly. */
+      if (focusKey && failWhy[focusKey]) mkMsg("No copy for this line \u2014 " + failWhy[focusKey] + ".");
     })();
   }
 
