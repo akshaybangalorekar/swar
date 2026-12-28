@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.45";   // the kanth rail is the raag rail
+  var APP_VERSION = "8.151.46";   // the kanth row transport sits like the others
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7574,10 +7574,10 @@ var UPLOAD_SEQ = 0;
         if (rtr || (state.canEdit && !state.video)) {
           rctl = document.createElement("div");
           rctl.className = "row-ctl";
-          if (rtr) {
-            var _rc = copyChip(rowKey(li, ri)); if (_rc) rctl.appendChild(_rc);
-            rctl.appendChild(rtr);
-          }
+          /* THE SAME TWO SIDES AS EVERY OTHER PAGE (v8.151.46): the clock and the stop on the
+             LEFT, where a line's sit, and the transport - rewind, play, forward and the time -
+             on the RIGHT. They were all one right-aligned strip with the transport first, so
+             the कंठस्थ page read as a different app from the rest. */
           if (state.canEdit && !state.video) {
             var rmk = document.createElement("button");
             rmk.className = "ln-btn mark"; rmk.type = "button"; rmk.innerHTML = ico("clock");
@@ -7589,6 +7589,10 @@ var UPLOAD_SEQ = 0;
             rstp.title = "Set where this row ends, at the current position";
             rstp.onclick = function () { TIMING.end(li, ri); };
             rctl.appendChild(rstp);
+          }
+          if (rtr) {
+            var _rc = copyChip(rowKey(li, ri)); if (_rc) rctl.appendChild(_rc);
+            rctl.appendChild(rtr);
           }
         }
       }

@@ -2824,8 +2824,8 @@ body::before, body::after { background: none !important; }
   white-space:nowrap; margin:0; text-align:right;
 }
 /* the कंठस्थ row strip: the same block, with the clock and the stop beside it while editing */
-.row-ctl{ display:flex; align-items:center; justify-content:flex-end; gap:6px; width:100%; padding:2px 0 }
-.row-ctl .tr-block{ margin-left:0 }
+.row-ctl{ display:flex; align-items:center; gap:6px; width:100%; padding:2px 0 }
+.row-ctl .tr-block{ margin-left:auto }
 
 /* ---------- A BARE CARD HEADER ----------
    On a बंदिश page the bar above the card says स्थाई or अंतरा and carries the transport, so the
