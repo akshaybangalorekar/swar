@@ -1,19 +1,3 @@
-  /* The app's own files: try the NETWORK first, so a new version arrives the moment there is
-     a connection - no waiting an extra open for it. When there is no connection the request
-     fails at once and the stored copy is used instead, which is what makes offline work. */
-  e.respondWith(
-    fetch(req).then(function (res) {
-      if (res && res.ok && res.type === "basic") {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
-      }
-      return res;
-    }).catch(function () {
-      return caches.match(req).then(function (hit) {
-        return hit || caches.match("index.html");
-      });
-    })
-  );
 /* Offline practice.
  *
  * The app itself is four small files - about 350 KB in all - and the swars live inside
@@ -29,7 +13,7 @@
  * still stream normally whenever there is a connection.
  */
 
-var CACHE = "riyaz-shell-v3";
+var CACHE = "riyaz-shell-v4";
 
 var FILES = [
   "./",
@@ -78,20 +62,18 @@ self.addEventListener("fetch", function (e) {
      Leave them to the network - never serve a stale copy of a recording. */
   if (url.origin !== self.location.origin) return;
 
+  /* THE APP'S OWN FILES COME FROM THE NETWORK FIRST (v8.151.48). This was cache-first, and
+     with the page's ?v= unchanged the browser kept the copy stored weeks ago - so a new
+     version of the app never arrived. Offline it still falls back to the stored copy. */
   e.respondWith(
-    caches.match(req).then(function (hit) {
-      /* serve what we have straight away, and quietly refresh it for next time */
-      var fromNet = fetch(req).then(function (res) {
-        if (res && res.ok && res.type === "basic") {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () {
-        /* no connection: fall back to the stored copy, or to the app itself */
-        return hit || caches.match("index.html");
-      });
-      return hit || fromNet;
+    fetch(req).then(function (res) {
+      if (res && res.ok && res.type === "basic") {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) { return hit || caches.match("index.html"); });
     })
   );
 });

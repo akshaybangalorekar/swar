@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.47";   // the kanth row clock and stop act like a line's
+  var APP_VERSION = "8.151.48";   // the service worker stopped serving an old app
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
