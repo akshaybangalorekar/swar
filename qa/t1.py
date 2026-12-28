@@ -58,7 +58,7 @@ chk('taal grid cells match its matras', function(){
   return (u.length===1 && u[0]===want) || ('want '+want+' got '+JSON.stringify(u)); });
 chk('taal page offers the one way to add a recording', function(){ return has('#mtabFile') && has('#mtabLink') || 'no add controls'; });
 chk('no JS errors', function(){ return window.__ERR.length===0 || JSON.stringify(window.__ERR); });
-""", group="Taal", lesson="tl_दादरा", sect="")
+""", group="Taal", lesson="tl_तीन ताल", sect="")
 a,b = report("4. TAAL PAGE", L); P+=a; F+=b
 
 print("\n  SUBTOTAL  pass=%d fail=%d" % (P,F))

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.36";   // a made alankar's own offsets are dropped too
+  var APP_VERSION = "8.151.37";   // only the taught taals stay; add any taal from a dropdown
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1104,55 +1104,40 @@
      It arrives with its theka line to fill in, and with the structure the trainer needs, so the
      cycle, the beat band and the tap game work from the first minute. */
   function askNewTaal() {
+    /* A DROPDOWN, NOT A FORM (v8.151.37). Pick the \u0924\u093e\u0932 and its \u091a\u0915\u094d\u0930, \u092e\u093e\u0924\u094d\u0930\u093e band and \u0920\u0947\u0915\u093e
+       come with it - nothing to type. A \u0924\u093e\u0932 already on the tab can be added again:
+       that is how a second \u0920\u0947\u0915\u093e of the same \u0924\u093e\u0932 (another laya) gets its page. */
+    var opts = TAAL_CATALOG.map(function (t) {
+      return '<option value="' + t.n + '">' + t.n + " \u2014 " + t.matras + " \u092e\u093e\u0924\u094d\u0930\u093e</option>";
+    }).join("");
     wizardOpen(
       '<div class="set-h">Add a \u0924\u093e\u0932</div>' +
-      '<div class="set-lab">Name it and give it its cycle. The theka line and the trainer are made for you.</div>' +
-      '<label class="wiz-l">\u0924\u093e\u0932 name</label>' +
-      '<input id="wizTaalName" class="set-input" type="text" placeholder="e.g. \u091d\u0942\u092e\u0930\u093e" autocomplete="off">' +
-      '<div class="wiz-row">' +
-        '<div><label class="wiz-l">Matras</label><input id="wizTaalM" class="set-input" type="number" min="2" max="64" value="16"></div>' +
-        '<div><label class="wiz-l">Vibhag</label><input id="wizTaalV" class="set-input" type="text" value="4+4+4+4"></div>' +
-      '</div>' +
-      '<div class="wiz-row">' +
-        '<div><label class="wiz-l">Tali (claps)</label><input id="wizTaalT" class="set-input" type="text" placeholder="1,5,13"></div>' +
-        '<div><label class="wiz-l">Khali (wave)</label><input id="wizTaalK" class="set-input" type="text" placeholder="9"></div>' +
-      '</div>' +
-      '<div class="wiz-what">You get: the page, one \u0925\u0947\u0915\u093e line to write, and a trainer with its cycle, band, metronome and tap game.</div>' +
+      '<div class="set-lab">Pick the \u0924\u093e\u0932. Its \u091a\u0915\u094d\u0930, \u092e\u093e\u0924\u094d\u0930\u093e band and \u0920\u0947\u0915\u093e are filled in for you.</div>' +
+      '<label class="wiz-l">\u0924\u093e\u0932</label>' +
+      '<select id="wizTaalPick" class="set-input">' + opts + '</select>' +
+      '<div class="wiz-what">You get the page, its \u091a\u0915\u094d\u0930 and \u092e\u093e\u0924\u094d\u0930\u093e band, its \u0920\u0947\u0915\u093e, and the trainer with its metronome and tap game.</div>' +
       '<div class="set-actions">' +
-        '<button class="sk-btn wiz-go" id="wizTaalGo">Create the \u0924\u093e\u0932</button>' +
+        '<button class="sk-btn wiz-go" id="wizTaalGo">Add this \u0924\u093e\u0932</button>' +
         '<button class="sk-btn" id="wizCancel">Cancel</button>' +
       '</div><div class="set-msg" id="wizMsg"></div>'
     );
     var go = $("#wizTaalGo");
     if (go) go.onclick = function () {
-      var nm = ($("#wizTaalName") || {}).value || "";
-      nm = nm.trim();
-      if (!nm) { mkMsg("Give the \u0924\u093e\u0932 a name."); return; }
-      if (lessonsOf("Taal").some(function (l) { return (l.taal || "") === nm; })) {
-        mkMsg("There is already a \u0924\u093e\u0932 called \u201c" + nm + "\u201d."); return;
-      }
-      var m = Math.max(2, Math.min(64, parseInt(($("#wizTaalM") || {}).value, 10) || 16));
-      var vib = String(($("#wizTaalV") || {}).value || "").split(/[+, ]+/)
-        .map(function (x) { return parseInt(x, 10); }).filter(function (x) { return x > 0; });
-      var sum = vib.reduce(function (a, b) { return a + b; }, 0);
-      if (sum !== m) { mkMsg("The vibhag adds up to " + sum + ", not " + m + ". Fix one of them."); return; }
-      function nums(v) {
-        return String(v || "").split(/[,\s]+/).map(function (x) { return parseInt(x, 10); })
-          .filter(function (x) { return x >= 1 && x <= m; });
-      }
-      var tali = nums(($("#wizTaalT") || {}).value);
-      var khali = nums(($("#wizTaalK") || {}).value);
-      if (!tali.length) tali = [1];
+      var nm = ($("#wizTaalPick") || {}).value || "";
+      var t = TAAL_CATALOG.filter(function (x) { return x.n === nm; })[0];
+      if (!t) { mkMsg("Pick a \u0924\u093e\u0932 first."); return; }
+      var have = lessonsOf("Taal").filter(function (l) { return (l.taal || "") === nm; });
       var id = "tl_" + nm;
       if (D.lessons.some(function (l) { return l.id === id; })) id = "tl_" + nm + "_" + Date.now().toString(36);
       var l = {
-        id: id, group: "Taal", taal: nm, title: "Theka", sub: m + " matra",
-        taalMeta: { matras: m, vib: vib, tali: tali, khali: khali },
-        lines: [{ label: "Common theka", text: "" }],
+        id: id, group: "Taal", taal: nm, title: have.length ? "Theka " + (have.length + 1) : "Theka",
+        sub: t.matras + " matra",
+        taalMeta: { matras: t.matras, vib: t.vib.slice(), tali: t.tali.slice(), khali: t.khali.slice() },
+        lines: [{ label: "Common theka", text: t.theka }],
         media: []
       };
       wizardClose();
-      createPage(l, "Added \u0924\u093e\u0932 \u201c" + nm + "\u201d. Write its \u0925\u0947\u0915\u093e, and the trainer is ready.");
+      createPage(l, "Added \u0924\u093e\u0932 \u201c" + nm + "\u201d \u2014 its \u091a\u0915\u094d\u0930, \u092e\u093e\u0924\u094d\u0930\u093e and \u0920\u0947\u0915\u093e are in.");
     };
   }
 
@@ -5405,15 +5390,36 @@ var UPLOAD_SEQ = 0;
      the structure (matras, vibhag, tali, khali) comes from the trainer. The three taals the app
      did not have get their bols from the trainer.
      ========================================================================== */
+  /* THE TAAL TAB KEEPS ONLY THE TWO THE OWNER HAS BEEN TAUGHT (v8.151.37): \u0924\u0940\u0928 \u0924\u093e\u0932 and
+     \u091d\u092a\u0924\u093e\u0932. The rest are in TAAL_CATALOG below, ready to add. */
   var TAAL_META = {
     "\u0924\u0940\u0928 \u0924\u093e\u0932": { matras:16, vib:[4,4,4,4], tali:[1,5,13], khali:[9] },
-    "\u091d\u092a\u0924\u093e\u0932":        { matras:10, vib:[2,3,2,3], tali:[1,3,8], khali:[6] },
-    "\u090f\u0915 \u0924\u093e\u0932":      { matras:12, vib:[2,2,2,2,2,2], tali:[1,5,9,11], khali:[3,7] },
-    "\u0926\u0940\u092a\u091a\u0902\u0926\u0940": { matras:14, vib:[3,4,3,4], tali:[1,4,11], khali:[8] },
-    "\u0930\u0942\u092a\u0915":              { matras:7,  vib:[3,2,2], tali:[4,6], khali:[1] },
-    "\u0915\u0947\u0939\u0947\u0930\u0935\u093e": { matras:8, vib:[4,4], tali:[1], khali:[5] },
-    "\u0926\u093e\u0926\u0930\u093e":        { matras:6, vib:[3,3], tali:[1], khali:[4] }
+    "\u091d\u092a\u0924\u093e\u0932":        { matras:10, vib:[2,3,2,3], tali:[1,3,8], khali:[6] }
   };
+  /* EVERY TAAL THAT CAN BE ADDED, with its \u091a\u0915\u094d\u0930 (vibhag, tali, khali), its \u092e\u093e\u0924\u094d\u0930\u093e and its
+     \u0920\u0947\u0915\u093e - so + Add \u0924\u093e\u0932 fills the page in one go. */
+  var TAAL_CATALOG = [
+    { n: "\u0924\u0940\u0928 \u0924\u093e\u0932", matras: 16, vib: [4,4,4,4], tali: [1,5,13], khali: [9],
+      theka: "\u0927\u093e \u0927\u093f\u0902 \u0927\u093f\u0902 \u0927\u093e | \u0927\u093e \u0927\u093f\u0902 \u0927\u093f\u0902 \u0927\u093e | \u0927\u093e \u0924\u093f\u0902 \u0924\u093f\u0902 \u0924\u093e | \u0924\u093e \u0927\u093f\u0902 \u0927\u093f\u0902 \u0927\u093e" },
+    { n: "\u091d\u092a\u0924\u093e\u0932", matras: 10, vib: [2,3,2,3], tali: [1,3,8], khali: [6],
+      theka: "\u0927\u093f \u0928\u093e | \u0927\u093f \u0927\u093f \u0928\u093e | \u0924\u093f \u0928\u093e | \u0927\u093f \u0927\u093f \u0928\u093e" },
+    { n: "\u0926\u093e\u0926\u0930\u093e", matras: 6, vib: [3,3], tali: [1], khali: [4],
+      theka: "\u0927\u093e \u0927\u093f\u0902 \u0928\u093e | \u0927\u093e \u0924\u093f\u0902 \u0928\u093e" },
+    { n: "\u0915\u0947\u0939\u0947\u0930\u0935\u093e", matras: 8, vib: [4,4], tali: [1], khali: [5],
+      theka: "\u0927\u093e \u0917\u0947 \u0928\u093e \u0924\u093f | \u0928\u093e \u0915\u093e \u0927\u093f\u0902 \u0928\u093e" },
+    { n: "\u0930\u0942\u092a\u0915", matras: 7, vib: [3,2,2], tali: [4,6], khali: [1],
+      theka: "\u0927\u093f\u0902 \u0928\u093e | \u0927\u093f\u0902 \u0927\u093f\u0902 \u0928\u093e | \u0924\u093f \u0928\u093e" },
+    { n: "\u090f\u0915 \u0924\u093e\u0932", matras: 12, vib: [2,2,2,2,2,2], tali: [1,5,9,11], khali: [3,7],
+      theka: "\u0927\u093f\u0902 \u0927\u093f\u0902 \u0927\u093e \u0917\u0947 | \u0924\u0947 \u091f\u0947 \u0915 \u0924\u093e | \u0917 \u0926\u093f \u0917\u0947 \u0928\u093e" },
+    { n: "\u091a\u094c \u0924\u093e\u0932", matras: 12, vib: [2,2,2,2,2,2], tali: [1,5,9,11], khali: [3,7],
+      theka: "\u0927\u093e \u0927\u093e | \u0926\u093f\u0902 \u0924\u093e | \u0915\u093f\u091f \u0927\u093e | \u0926\u093f\u0902 \u0924\u093e | \u0924\u093f\u091f \u0915\u0924 | \u0917\u0926\u093f \u0917\u0947\u0928" },
+    { n: "\u0926\u0940\u092a\u091a\u0902\u0926\u0940", matras: 14, vib: [3,4,3,4], tali: [1,4,11], khali: [8],
+      theka: "\u0927\u093e \u0927\u093f\u0902 \u2014 \u0927\u093e | \u0927\u093e \u0924\u093f\u0902 \u2014 \u0924\u093e | \u0924\u093f\u0902 \u2014 \u0927\u093e \u0927\u093e | \u0927\u093f\u0902 \u2014" },
+    { n: "\u0924\u093f\u0932\u0935\u093e\u0921\u093c\u093e", matras: 16, vib: [4,4,4,4], tali: [1,5,13], khali: [9],
+      theka: "\u0927\u093e \u0924\u093f\u0930\u0915\u093f\u091f \u0927\u093f\u0902 \u0927\u093f\u0902 | \u0927\u093e \u0927\u093e \u0924\u093f\u0902 \u0924\u093f\u0902 | \u0924\u093e \u0924\u093f\u0930\u0915\u093f\u091f \u0927\u093f\u0902 \u0927\u093f\u0902 | \u0927\u093e \u0927\u093e \u0927\u093f\u0902 \u0927\u093f\u0902" },
+    { n: "\u091d\u0942\u092e\u0930\u093e", matras: 14, vib: [3,4,3,4], tali: [1,4,11], khali: [8],
+      theka: "\u0927\u093f\u0902 \u2014\u0927\u093e \u0924\u093f\u0930\u0915\u093f\u091f | \u0927\u093f\u0902 \u0927\u093f\u0902 \u0927\u093e\u0917\u0947 \u0924\u093f\u0930\u0915\u093f\u091f | \u0924\u093f\u0902 \u2014\u0924\u093e \u0924\u093f\u0930\u0915\u093f\u091f | \u0927\u093f\u0902 \u0927\u093f\u0902 \u0927\u093e\u0917\u0947 \u0924\u093f\u0930\u0915\u093f\u091f" }
+  ];
   var TRAINER_TIMER = null, TRAINER_STATE = null;
   function trainerStop() {
     if (TRAINER_TIMER) { clearInterval(TRAINER_TIMER); TRAINER_TIMER = null; }
