@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.32";   // old offsets on an alankar page are cleared
+  var APP_VERSION = "8.151.33";   // a copy is never cut from a file that is not an mp3
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {

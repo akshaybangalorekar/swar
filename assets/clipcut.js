@@ -57,9 +57,23 @@ function frameTable(d) {
   return out;
 }
 
+/* IS THIS AN MP3 AT ALL? (v8.151.33) A handful of "frames" found by resync inside some other
+   file is not one. अलंकार १५ शुद्ध is an .m4a: a few byte runs looked like a frame header, so a
+   two-second "copy" was cut from it - and the cut then wrote its own 7.2 s end back over the
+   128.8 s offset. A real mp3's frames cover nearly every byte of the file; under half is not
+   an mp3 and nothing may be cut from it. */
+function frameCoverage(d, frames) {
+  var start = audioStart(d), end = d.length;
+  if (end > 128 && d[end-128] === 0x54 && d[end-127] === 0x41 && d[end-126] === 0x47) end -= 128;
+  var covered = 0;
+  for (var i = 0; i < frames.length; i++) covered += frames[i].len;
+  return (end - start) > 0 ? covered / (end - start) : 0;
+}
+function looksLikeMp3(d, frames) { return !!frames.length && frameCoverage(d, frames) >= 0.5; }
+
 function cutMp3(d, startSec, endSec) {
   var frames = frameTable(d);
-  if (!frames.length) return null;
+  if (!looksLikeMp3(d, frames)) return null;
   var total = frames[frames.length-1].t + frames[frames.length-1].spf / frames[frames.length-1].sr;
   var s = Math.max(0, Math.min(startSec || 0, total));
   var e = (endSec == null) ? total : Math.max(s, Math.min(endSec, total));
@@ -80,7 +94,7 @@ function cutMp3(d, startSec, endSec) {
    could only say "failed" - which tells nobody what to do next. This says which. */
 function cutWhy(d, startSec, endSec) {
   var frames = frameTable(d);
-  if (!frames.length) return { why: "not-mp3" };
+  if (!looksLikeMp3(d, frames)) return { why: "not-mp3" };
   var last = frames[frames.length - 1];
   var total = last.t + last.spf / last.sr;
   var s = startSec || 0;
