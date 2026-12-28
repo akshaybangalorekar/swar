@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.30";   // an audio id that carries its own extension is used as it is
+  var APP_VERSION = "8.151.31";   // an alankar page keeps its own offsets
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2914,6 +2914,20 @@ var UPLOAD_SEQ = 0;
                        takes: rec.takes || [],
                        lines: rec.lines || [{ label: "Aaroh", text: "", unit: 3 },
                                             { label: "Avroh", text: "", unit: 3 }] });
+    });
+  }
+  /* THE OFFSETS OF AN अलंकार PAGE LIVE ON THE PAGE NOW (v8.151.31). The copies filed on the
+     alankar itself are dead - this device still holds them and would push them back, so they
+     go. Nothing reads them any more. */
+  function dropAlankarOwnMarks() {
+    var ids = {};
+    lessonsOf("Alankar").forEach(function (x) { if (/^al\d+$/.test(String(x.id || ""))) ids[x.id] = 1; });
+    [state.segments, state.sharedMarks].forEach(function (bag) {
+      if (!bag) return;
+      Object.keys(ids).forEach(function (id) {
+        var b = bag[id];
+        if (b && b[LINE_KEY]) { delete b[LINE_KEY]; if (!Object.keys(b).length) delete bag[id]; }
+      });
     });
   }
   function myAlCatsSave(list) {
@@ -5844,7 +5858,7 @@ var UPLOAD_SEQ = 0;
          which shows it under the buttons - and shows neither when the line has no offset.
          The copy chip is the row's own, so it stays; copyChip() is null unless a copy is
          being made, so this does not need the offset looked up again. */
-      if (!curIsVideo) { var _lc = copyChip(li); if (_lc) ctl.appendChild(_lc); }
+      if (!curIsVideo) { var _lc = copyChip(lineKeyFor(l, li)); if (_lc) ctl.appendChild(_lc); }
       // more than one take on this line?  show which one, and let it be changed
       var _e = !curIsVideo ? entryOf(l.id, li) : null;
       var _all = takesOf(_e);
@@ -7011,7 +7025,7 @@ var UPLOAD_SEQ = 0;
       /* THE TIME IS NOT BUILT HERE. It belongs to the transport block in the card header
          (TRANSPORT.block) - the same place every other page shows it. The grid keeps only the
          clock and the stop, and only while editing. */
-      var _bc = copyChip(li); if (_bc) bctl.appendChild(_bc);
+      var _bc = copyChip(lineKeyFor(l, li)); if (_bc) bctl.appendChild(_bc);
       /* THE CARD'S HEADER CARRIES THE TRANSPORT; THIS ROW CARRIES ONLY THE CLOCK AND THE STOP.
          Rewind, play and forward here were a second transport, styled differently from the one
          on मुक्त आलाप, and inside a line card they showed twice over. */
@@ -7658,7 +7672,9 @@ function notationEditor(l, li) {
   /* A line key is a whole number - and a row key is a line plus a row, "0.3", for a kanth
    song where each row is timed on its own. Both must pass, or normalizeLesson throws the
    row's time away the moment the marks are loaded or tidied. */
-function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
+/* A LINE KEY is a whole number and a row key is "3.1"; an \u0905\u0932\u0902\u0915\u093e\u0930 page's key is the
+   alankar and its line - "al18-0" (v8.151.31). Anything else is not a line and is dropped. */
+function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al\d+-\d+$/.test(k); }
   /* A take's own end and its clip MUST survive every rebuild of the store. This function
      used to return {name, t, at} and nothing else, so a clip written to disk was stripped
      on the very next load - and on the way out to the repo, because the push is built with
@@ -7939,11 +7955,22 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
     }, 1000);
   }
 
+  /* THE KEY AN OFFSET IS FILED UNDER (v8.151.31). On an अलंकार page the card is an alankar and
+     a line of it, so its key is "al18-0" - not the row's position on the page, which moves the
+     moment a card is added or renumbered. Every other page keeps its line number. */
+  function lineKeyFor(l, li) {
+    var ln = (l && l.lines && l.lines[li]) || null;
+    if (ln && ln.srcLesson && alankarCatOf(l.id))
+      return ln.srcLesson + "-" + ((typeof ln.srcLine === "number") ? ln.srcLine : 0);
+    return li;
+  }
   function offsetForLine(l, li) {
-    /* ON A CATEGORY PAGE THE LINE IS AN ALANKAR'S. Its timing belongs to that alankar, so
-       the page asks the alankar rather than inventing a timing of its own. */
+    /* AN अलंकार PAGE KEEPS ITS OWN OFFSETS (v8.151.31). The same alankar has a different
+       recording on each page - Komal, Shuddha - and so a different timing. Filing the offset
+       on the alankar gave both pages one set, which is how yesterday's Komal timings turned
+       up on the Shuddha page. Any other page whose line is borrowed still asks the alankar. */
     var _ln = (l && l.lines && l.lines[li]) || null;
-    if (_ln && _ln.srcLesson) {
+    if (_ln && _ln.srcLesson && !alankarCatOf(l.id)) {
       var _o = lesson(_ln.srcLesson);
       if (_o && _o !== l) return offsetForLine(_o, (typeof _ln.srcLine === "number") ? _ln.srcLine : 0);
     }
@@ -7951,7 +7978,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        one overwrites the old, and the line plays its own cut copy even after the parent
        recording - and its file in the repo - have been deleted. Nothing is re-attached when
        a file comes back; a new offset simply replaces what is there. */
-    var ownL = entryOn(l, li, LINE_KEY), tkL = takesOf(ownL);
+    var ownL = entryOn(l, lineKeyFor(l, li), LINE_KEY), tkL = takesOf(ownL);
     if (tkL && tkL.length) {
       var takeL = tkL[Math.min(Math.max(+ownL.cur || 0, 0), tkL.length - 1)];
       if (takeL && takeL.t != null) {
@@ -7959,7 +7986,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         if (endL == null) {
           var linesL = l.lines || [];
           for (var jL = li + 1; jL < linesL.length; jL++) {
-            var eL = entryOn(l, jL, LINE_KEY), tkL2 = takesOf(eL);
+            var eL = entryOn(l, lineKeyFor(l, jL), LINE_KEY), tkL2 = takesOf(eL);
             if (tkL2 && tkL2.length && tkL2[+eL.cur || 0].t > takeL.t + 0.05) { endL = tkL2[+eL.cur || 0].t; break; }
           }
         }
@@ -7971,7 +7998,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
         var clipL = takeL.clip || "";
         if (!clipL && typeof takeL.end === "number") {
           clipL = "audio/clips/" + encodeURIComponent(String(l.id)) + "/" +
-                  String(li).replace(/\./g, "_") + ".mp3";
+                  String(lineKeyFor(l, li)).replace(/\./g, "_") + ".mp3";
         }
         return { t: takeL.t, end: endL, clip: clipL, track: LINE_KEY, of: ownL.of || "" };
       }
@@ -8239,7 +8266,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
           if (_ts && _ts.length) {
             var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
             if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
-            state.clipState[String(li)] = "waiting";
+            state.clipState[String(key)] = "waiting";
           }
         } catch (e) {}
       }
@@ -8332,7 +8359,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (pi >= 0) m = l.media[pi];
     }
     if (!m) { mkMsg("\u201c" + (o.title || "this alankar") + "\u201d has no recording yet \u2014 open that alankar and add its audio."); return true; }
-    var off = TIMING.offset(o, (typeof ln.srcLine === "number") ? ln.srcLine : 0);
+    /* the offset is the PAGE's (v8.151.31) - the same alankar is timed differently on each */
+    var off = TIMING.offset(l, li);
     var au = document.getElementById("auHolder") && document.querySelector("#auHolder audio:not(#auClip)");
     if (!au) { mkMsg("The player is not ready yet \u2014 try again in a moment."); return true; }
     var src = audioSources(m)[0];
@@ -8414,6 +8442,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
      time is the ALANKAR's - writing it to the category page would set a time nothing reads. */
   function writeTargetFor(l, li) {
     var ln = (l && l.lines && l.lines[li]) || null;
+    /* AN अलंकार PAGE WRITES ITS OWN OFFSET (v8.151.31) - on the page, under "al18-0". `src` is
+       the alankar the recording comes from, which is a different question from where the time
+       is filed. */
+    if (ln && ln.srcLesson && alankarCatOf(l.id)) {
+      return { store: localStoreFor(LINE_KEY, l.id), key: lineKeyFor(l, li), owner: l,
+               src: lesson(ln.srcLesson) || null };
+    }
     if (ln && ln.srcLesson) {
       var o = lesson(ln.srcLesson);
       if (o && o !== l) {
@@ -9895,7 +9930,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       if (!take || take.t == null || take.clip) return;
       if (onlyEnded && typeof take.end !== "number") return;
       need.push({ key: String(tgt.key), li: li, t: take.t, end: take.end,
-                  store: tgt.store, owner: owner });
+                  store: tgt.store, owner: owner, src: tgt.src || null });
     });
     Object.keys(store).forEach(function (k) {
       if (k.indexOf(".") < 0) return;                 // a whole line, done above
@@ -9911,12 +9946,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
        (v8.151.20). Cutting from the selected tab sliced the wrong file, and an offset that
        started past the end of it cut nothing at all. */
     function recFor(it) {
-      if (it.owner && it.owner !== l) {
-        var ms = it.owner.media || [];
+      var _o = it.src || it.owner;
+      if (_o && _o !== l) {
+        var ms = _o.media || [];
         for (var i = 0; i < ms.length; i++) {
           if (ms[i] && !ms[i].hidden && ms[i].kind === "audio") return ms[i];
         }
-        var pi = pageRecordingForAlankar(l, it.owner);
+        var pi = pageRecordingForAlankar(l, _o);
         if (pi >= 0) return l.media[pi];
       }
       return l.media[state.mediaIdx];
@@ -10170,6 +10206,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   try { applyDeletedRaags(); } catch (e) {}
   try { mergeMyAlankars(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
+  try { dropAlankarOwnMarks(); } catch (e) {}
   /* A STALE PAGE ON THE WRONG TAB. The tab and the page are stored separately, so the app
      could open with नित्य साधना selected and an old अलंकार page on the stage - which is
      exactly what the owner saw on a first open. If the stored page does not belong to the
