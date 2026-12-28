@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.46";   // the kanth row transport sits like the others
+  var APP_VERSION = "8.151.47";   // the kanth row clock and stop act like a line's
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8591,20 +8591,19 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       pushHistory("set the start of this line");          // the revert can put the old span back
       writeTake(store, key, +live.currentTime.toFixed(2));
       store[key].of = mediaNameOf(l, state.mediaIdx);
-      if (ri == null) {
-        /* THE CLOCK STARTS THE RECORDING. Pressing it on the next line should carry on from
-           where the previous line's stop left off, not sit waiting for a separate play. */
-        try { if (live.paused) { live.play().catch(function () {}); } } catch (e) {}
-        /* the span just changed, so a clip cut for the old span is no longer this line */
-        try {
-          var _e = store[key], _ts = takesOf(_e);
-          if (_ts && _ts.length) {
-            var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
-            if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
-            state.clipState[String(key)] = "waiting";
-          }
-        } catch (e) {}
-      }
+      /* THE CLOCK STARTS THE RECORDING, on a कंठस्थ row as on a line (v8.151.47). Pressing it
+         should carry on from where the last stop left off, not sit waiting for a separate
+         play - the row was the one place it did not. */
+      try { if (live.paused) { live.play().catch(function () {}); } } catch (e) {}
+      /* the span just changed, so a clip cut for the old span is no longer this one */
+      try {
+        var _e = store[key], _ts = takesOf(_e);
+        if (_ts && _ts.length) {
+          var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
+          if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
+          state.clipState[String(key)] = "waiting";
+        }
+      } catch (e) {}
       saveAllLocal();
       renderNotation(l);
       if (ri == null) { var r = state.lineRows[li]; if (r) r.classList.add("marked"); }
@@ -8639,8 +8638,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       /* the old clip covered a different span, so it is no longer the clip for this line */
       pushHistory("set the end of this line");            // the revert can put the old span back
       setTakeEndClip(store, key, t, "");
-      /* A LINE'S STOP LEAVES THE RECORDING PAUSED RIGHT THERE, where the next line begins. */
-      if (ri == null) { try { live.pause(); } catch (e) {} }
+      /* THE STOP LEAVES THE RECORDING PAUSED RIGHT THERE, where the next line begins - on a
+         कंठस्थ row too (v8.151.47). */
+      try { live.pause(); } catch (e) {}
       saveAllLocal();
       renderNotation(l);
       updateMarksMsg();
