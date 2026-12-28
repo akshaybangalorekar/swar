@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.38";   // a bandish laikari / tana page takes recordings again
+  var APP_VERSION = "8.151.39";   // a nitya sadhana line can carry a video link
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3580,7 +3580,7 @@ var UPLOAD_SEQ = 0;
   }
   function sadhanaAdd() {
     var list = sadhanaList();
-    list.push({ id: "sd" + Date.now().toString(36), head: "New line", note: "" });
+    list.push({ id: "sd" + Date.now().toString(36), head: "New line", note: "", link: "" });
     sadhanaSet(list);
     renderDailyStage();
   }
@@ -3628,7 +3628,17 @@ var UPLOAD_SEQ = 0;
     }
     return n;
   }
+  /* A LINE'S VIDEO (v8.151.39): a YouTube or Google Drive link, played in the row itself. */
+  function sadhanaVideoURL(link) {
+    var y = ytId(link);
+    if (y) return "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(y) +
+                  "?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1";
+    var d = driveId(link);
+    if (d) return "https://drive.google.com/file/d/" + encodeURIComponent(d) + "/preview";
+    return "";
+  }
   var sdOpen = {};        // which daily lines are open for editing
+  var sdVid = {};         // which daily lines have their video open
   function renderDailyStage() {
     var st = $("#stage"); if (!st) return;
     var d = new Date();
@@ -3666,14 +3676,25 @@ var UPLOAD_SEQ = 0;
             esc(x.head || "").replace(/"/g, "&quot;") + '" placeholder="headline">' +
           '<input class="sd-in sd-in-note" data-id="' + x.id + '" data-f="note" value="' +
             esc(x.note || "").replace(/"/g, "&quot;") + '" placeholder="what to practise">' +
+          '<input class="sd-in sd-in-link" data-id="' + x.id + '" data-f="link" value="' +
+            esc(x.link || "").replace(/"/g, "&quot;") + '" placeholder="YouTube or Google Drive link">' +
           "</div>" +
           '<button class="sd-done" data-id="' + x.id + '" title="Done">' + ico("check") + "</button>" +
           '<button class="sd-x" data-id="' + x.id + '" title="Remove this line">' + ico("close") + "</button>";
       } else {
+        var _vu = x.link ? sadhanaVideoURL(x.link) : "";
         h += '<div class="sd-body">' +
           '<div class="sd-t">' + esc(x.head || "") + "</div>" +
           (x.note ? '<div class="sd-s">' + esc(x.note) + "</div>" : "") +
+          (_vu && sdVid[x.id]
+            ? '<div class="sd-vidwrap"><iframe class="sd-iframe" src="' + _vu +
+              '" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>'
+            : "") +
           "</div>";
+        if (_vu) {
+          h += '<button class="sd-vid" data-id="' + x.id + '" title="' +
+               (sdVid[x.id] ? "Put the video away" : "Play the video for this line") + '">' + ico("play") + "</button>";
+        }
         if (state.canEdit) {
           h += '<button class="sd-edit" data-id="' + x.id + '" title="Edit this line">' + ico("pen") + "</button>";
         }
@@ -3700,8 +3721,25 @@ var UPLOAD_SEQ = 0;
         askConfirm("Remove this line?\n\nYou can put it back with Revert.", function () { sadhanaRemove(b.dataset.id); });
       };
     });
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-vid"), function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        sdVid[b.dataset.id] = !sdVid[b.dataset.id];
+        renderDailyStage();
+      };
+    });
     Array.prototype.forEach.call(st.querySelectorAll(".sd-in"), function (inp) {
-      inp.onchange = function () { sadhanaEdit(inp.dataset.id, inp.dataset.f, inp.value.trim()); };
+      inp.onchange = function () {
+        var v = inp.value.trim();
+        /* A LINK THAT IS NOT YOUTUBE OR DRIVE WOULD NEVER PLAY - say so and keep the old one. */
+        if (inp.dataset.f === "link" && v && !sadhanaVideoURL(v)) {
+          mkMsg("That does not look like a YouTube or Google Drive link \u2014 the link is left as it was.");
+          var cur = sadhanaList().filter(function (x) { return x.id === inp.dataset.id; })[0] || {};
+          inp.value = cur.link || "";
+          return;
+        }
+        sadhanaEdit(inp.dataset.id, inp.dataset.f, v);
+      };
       inp.onkeydown = function (ev) {
         if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); }
         if (ev.key === "Escape") { sdOpen[inp.dataset.id] = false; renderDailyStage(); }
