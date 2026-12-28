@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.31";   // an alankar page keeps its own offsets
+  var APP_VERSION = "8.151.32";   // old offsets on an alankar page are cleared
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2920,13 +2920,24 @@ var UPLOAD_SEQ = 0;
      alankar itself are dead - this device still holds them and would push them back, so they
      go. Nothing reads them any more. */
   function dropAlankarOwnMarks() {
-    var ids = {};
+    var ids = {}, pages = {};
     lessonsOf("Alankar").forEach(function (x) { if (/^al\d+$/.test(String(x.id || ""))) ids[x.id] = 1; });
+    /* ALSO THE OLD PAGE KEYS (v8.151.32). Before a page kept its own offsets the time was filed
+       on the alankar, and before that on the page under the line's number. A key that is not
+       "al18-0" is a leftover and the page reads none of it - the Alankar + Taal page was still
+       showing its old ones this way. */
+    (D.lessons || []).forEach(function (x) { if (x && x.id && alankarCatOf(x.id)) pages[x.id] = 1; });
     [state.segments, state.sharedMarks].forEach(function (bag) {
       if (!bag) return;
       Object.keys(ids).forEach(function (id) {
         var b = bag[id];
         if (b && b[LINE_KEY]) { delete b[LINE_KEY]; if (!Object.keys(b).length) delete bag[id]; }
+      });
+      Object.keys(pages).forEach(function (id) {
+        var b = bag[id] && bag[id][LINE_KEY];
+        if (!b) return;
+        Object.keys(b).forEach(function (k) { if (!/^al[0-9a-z_]+-\d+$/i.test(k)) delete b[k]; });
+        if (!Object.keys(b).length) { delete bag[id][LINE_KEY]; if (!Object.keys(bag[id]).length) delete bag[id]; }
       });
     });
   }
@@ -7674,7 +7685,7 @@ function notationEditor(l, li) {
    row's time away the moment the marks are loaded or tidied. */
 /* A LINE KEY is a whole number and a row key is "3.1"; an \u0905\u0932\u0902\u0915\u093e\u0930 page's key is the
    alankar and its line - "al18-0" (v8.151.31). Anything else is not a line and is dropped. */
-function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al\d+-\d+$/.test(k); }
+function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.test(k); }
   /* A take's own end and its clip MUST survive every rebuild of the store. This function
      used to return {name, t, at} and nothing else, so a clip written to disk was stripped
      on the very next load - and on the way out to the repo, because the push is built with
