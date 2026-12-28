@@ -2950,7 +2950,9 @@ var UPLOAD_SEQ = 0;
       Object.keys(bag).forEach(function (lid) {
         var b = bag[lid];
         if (!b || typeof b !== "object") { delete bag[lid]; gone++; return; }
-        if (!knownLessonId(lid)) { delete bag[lid]; gone++; return; }     // the lesson is gone
+        /* A lesson that is gone is pruneGoneLessons()'s business, after the raags and songs
+           lists have been read - deleting one here could take a page that is only slow to
+           load, so this sweep only ever drops KEYS, never a lesson. */
         Object.keys(b).forEach(function (k) { if (k !== LINE_KEY) { delete b[k]; gone++; } });
         var L = b[LINE_KEY];
         if (L && typeof L === "object") {
