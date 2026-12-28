@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.26";   // one alankar card: both views, then both editors, swar only
+  var APP_VERSION = "8.151.27";   // keepalive only when the push body fits in 64 KB
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3688,6 +3688,16 @@ var UPLOAD_SEQ = 0;
      different URL. These two do the work; the six thin wrappers below keep the names the rest of
      the app already calls.
      ========================================================================== */
+  /* THE KEEPALIVE LIMIT (v8.151.27). A fetch sent with keepalive:true may carry at most 64 KB
+     - the browser refuses anything larger with a TypeError, and the push read that refusal as
+     "no internet". edits.json is already past that in base64 (~90 KB), so EVERY edits push
+     said "No internet right now. Your timings are safe on this device." while the internet
+     was fine. keepalive is now set only when the body fits in the limit. */
+  function putBody(h, body) {
+    var o = { method: "PUT", cache: "no-store", headers: h, body: body };
+    if (String(body).length < 60000) o.keepalive = true;
+    return o;
+  }
   function listPush(url, message, getList, cb) {
     var tok = getToken();
     if (!tok) { if (cb) cb("no-token"); return; }
@@ -3697,8 +3707,7 @@ var UPLOAD_SEQ = 0;
         content: b64(JSON.stringify({ at: Date.now(), list: getList() }, null, 1)) };
       if (cur.sha) body.sha = cur.sha;
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      return fetch(url, { method: "PUT", keepalive: true, cache: "no-store", headers: h,
-                          body: JSON.stringify(body) });
+      return fetch(url, putBody(h, JSON.stringify(body)));
     }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
       .catch(function () { if (cb) cb("net"); });
   }
@@ -6757,7 +6766,7 @@ var UPLOAD_SEQ = 0;
       var body = { message: "Update notation edits", branch: "main", content: b64(JSON.stringify(merged, null, 1)) };
       if (cur.sha) body.sha = cur.sha;
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      return fetch(EDITS, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
+      return fetch(EDITS, putBody(h, JSON.stringify(body)));
     }).then(function (r) {
       if (r && r.ok) { noteSavedAt(Date.now()); if (cb) cb("ok"); } else if (cb) cb("fail", r && r.status);
     }).catch(function (e) { if (cb) cb(e && e.status ? "fail" : "net", e && e.status); });
@@ -8852,7 +8861,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
       var body = { message: "Update line marks", branch: "main", content: b64(JSON.stringify(merged, null, 1)) };
       if (cur.sha) body.sha = cur.sha;
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
-      return fetch(GH, { method: "PUT", keepalive: true, cache: "no-store", headers: h, body: JSON.stringify(body) });
+      return fetch(GH, putBody(h, JSON.stringify(body)));
     }).then(function (r) {
       if (r && r.ok) { try { localStorage.setItem("sk_marks_pushed", String(Date.now())); } catch (e) {} noteSavedAt(Date.now()); if (cb) cb("ok"); }
       else if (cb) cb("fail", r && r.status);
