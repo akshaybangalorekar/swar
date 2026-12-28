@@ -2525,6 +2525,9 @@ body::before, body::after { background: none !important; }
   background:var(--accent); color:var(--on-accent);
   font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center;
 }
+/* A MADE ALANKAR'S NUMBER CAN BE CHANGED (v8.151.29): in edit mode the circle is a button. */
+.al-num-edit{cursor:pointer; box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--accent-soft)}
+.al-num-edit:hover{filter:brightness(1.08)}
 .al-title{ font-size:15px; font-weight:800; color:var(--accent) }
 .al-body{ padding:2px 12px 6px }
 /* the swar lane keeps its own sideways scroll inside the card, and the fade at its edge */

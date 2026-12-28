@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.28";   // a made alankar is kept and numbered after the last one shown
+  var APP_VERSION = "8.151.29";   // tap the number circle to change a made alankar number
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1183,6 +1183,22 @@
     kept.push({ id: made.id, title: made.title, takes: made.takes, lines: made.lines });
     myAlankarsSave(kept);
     createPage(made, "Added " + made.title + " to " + cat.h + ". Write its \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939.", l.id);
+  }
+  function askAlankarNumber(o) {
+    if (!o) return;
+    var cur = alNumber(o);
+    var ans = window.prompt("Number for this \u0905\u0932\u0902\u0915\u093e\u0930", cur ? String(cur) : "");
+    if (ans == null) return;
+    var n = parseInt(String(ans).replace(/[^0-9]/g, ""), 10);
+    if (!n || n < 1) { mkMsg("That is not a number \u2014 the number is left as it was."); return; }
+    o.title = "Alankar " + n;
+    /* a made alankar is kept in sk_alankars; its title goes with the record */
+    var kept = myAlankars();
+    kept.forEach(function (r) { if (r && r.id === o.id) r.title = o.title; });
+    myAlankarsSave(kept);
+    try { renderList(); } catch (e) {}
+    try { renderStage(lesson(state.lessonId)); } catch (e) {}
+    mkMsg("Numbered " + n + ".");
   }
   function alankarDropFrom(l, alId) {
     var cat = alankarCatOf(l.id);
@@ -6053,6 +6069,14 @@ var UPLOAD_SEQ = 0;
       var num = document.createElement("span");
       num.className = "al-num";
       num.textContent = n ? String(n) : "\u2022";
+      /* TAP THE NUMBER TO CHANGE IT (v8.151.29). The number lives in the alankar's title
+         ("Alankar 24") and nowhere else, so this edits that - only on an alankar the owner
+         made, and only in edit mode. The page re-sorts by the number it is given. */
+      if (state.canEdit && owner && owner.mine) {
+        num.classList.add("al-num-edit");
+        num.title = "Tap to change this \u0905\u0932\u0902\u0915\u093e\u0930\u2019s number";
+        num.onclick = function (e) { if (e) e.stopPropagation(); askAlankarNumber(owner); };
+      }
       head.appendChild(num);
       var tt = document.createElement("span");
       tt.className = "al-title";
