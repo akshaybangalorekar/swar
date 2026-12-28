@@ -1101,8 +1101,21 @@
      {
       "name": "Take 1",
       "t": 45,
-      "at": 1798444333859,
-      "end": 60.59
+      "at": 1798444336851,
+      "end": 60.6,
+      "clip": "audio/clips/my_my2vyaz3/28.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "29": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 60.59,
+      "at": 1798444358125,
+      "end": 77.28,
+      "clip": "audio/clips/my_my2vyaz3/29.mp3"
      }
     ],
     "cur": 0
