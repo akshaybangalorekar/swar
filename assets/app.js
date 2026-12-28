@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.35";   // only the line just timed reports its copy failure
+  var APP_VERSION = "8.151.36";   // a made alankar's own offsets are dropped too
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2921,7 +2921,10 @@ var UPLOAD_SEQ = 0;
      go. Nothing reads them any more. */
   function dropAlankarOwnMarks() {
     var ids = {}, pages = {};
-    lessonsOf("Alankar").forEach(function (x) { if (/^al\d+$/.test(String(x.id || ""))) ids[x.id] = 1; });
+    /* EVERY ALANKAR, the made ones too (v8.151.36): al_my6mxgr8 is an alankar as much as al18
+       is, and its offsets were filed on it the same way - so they were left behind when the
+       pages took their own, and the cards 23, 24, 25 lost their offsets. */
+    lessonsOf("Alankar").forEach(function (x) { if (x && x.id && !alankarCatOf(x.id)) ids[x.id] = 1; });
     /* ALSO THE OLD PAGE KEYS (v8.151.32). Before a page kept its own offsets the time was filed
        on the alankar, and before that on the page under the line's number. A key that is not
        "al18-0" is a leftover and the page reads none of it - the Alankar + Taal page was still
