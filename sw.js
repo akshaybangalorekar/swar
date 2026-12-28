@@ -13,7 +13,7 @@
  * still stream normally whenever there is a connection.
  */
 
-var CACHE = "riyaz-shell-v5";
+var CACHE = "riyaz-shell-v6";
 
 var FILES = [
   "./",
@@ -65,6 +65,23 @@ self.addEventListener("fetch", function (e) {
   /* THE APP'S OWN FILES COME FROM THE NETWORK FIRST (v8.151.48). This was cache-first, and
      with the page's ?v= unchanged the browser kept the copy stored weeks ago - so a new
      version of the app never arrived. Offline it still falls back to the stored copy. */
+  /* A PAGE REQUEST CANNOT BE HANDED TO fetch() AS IT STANDS (v8.151.52): its mode is
+     "navigate", and fetch() refuses a Request made that way - it throws, the catch below ran,
+     and the page was served from the stored copy instead of the network. The URL is fetched
+     instead, and the stored page kept up to date. */
+  if (req.mode === "navigate") {
+    e.respondWith(
+      fetch(req.url, { cache: "no-store" }).then(function (res) {
+        if (res && res.ok) {
+          var c = res.clone();
+          caches.open(CACHE).then(function (x) { x.put("index.html", c); });
+        }
+        return res;
+      }).catch(function () { return caches.match("index.html"); })
+    );
+    return;
+  }
+
   e.respondWith(
     fetch(req).then(function (res) {
       if (res && res.ok && res.type === "basic") {
@@ -74,14 +91,10 @@ self.addEventListener("fetch", function (e) {
       return res;
     }).catch(function () {
       /* OFFLINE. The stored copy is looked up IGNORING the ?v= query - the cache holds
-         "assets/app.js" while the page asks for "assets/app.js?v=8.151.51", and without this
-         nothing ever matched. And only a PAGE request gets the app's page back: answering a
-         .css or .js request with index.html is what left the screen unstyled and dead
-         (v8.151.51). */
+         "assets/app.js" while the page asks for "assets/app.js?v=8.151.52", and without this
+         nothing ever matched. Never answer a .css or .js request with index.html. */
       return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-        if (hit) return hit;
-        if (req.mode === "navigate") return caches.match("index.html");
-        return new Response("", { status: 504, statusText: "offline" });
+        return hit || new Response("", { status: 504, statusText: "offline" });
       });
     })
   );

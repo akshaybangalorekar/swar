@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=8.151.51">
+<link rel="stylesheet" href="assets/style.css?v=8.151.52">
 </head>
 <body>
 <header class="sk-head">
@@ -69,7 +69,36 @@
 <script src="assets/prompt.js?v=12"></script>
 <script src="assets/tools.js?v=9"></script>
 <script src="assets/clipcut.js?v=2"></script>
-<script src="assets/app.js?v=8.151.51"></script>
+<script src="assets/app.js?v=8.151.52"></script>
+  <script>
+  /* SELF-HEAL (v8.151.52). If the page has come up without its stylesheet - which is what a
+     stale or broken service worker does - drop the worker and its caches, then reload once
+     with a fresh query. It runs from the page itself, so it works even when app.js does not. */
+  window.addEventListener("load", function () {
+    try {
+      var haveCss = false;
+      for (var i = 0; i < (document.styleSheets || []).length; i++) {
+        var h = document.styleSheets[i].href || "";
+        if (h.indexOf("style.css") >= 0) { haveCss = true; break; }
+      }
+      if (haveCss) return;
+      if (sessionStorage.getItem("sk_healed")) return;
+      sessionStorage.setItem("sk_healed", "1");
+      var go = function () { location.replace(location.pathname + "?v=" + Date.now()); };
+      var kill = function () {
+        if (!(window.caches && caches.keys)) return Promise.resolve();
+        return caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        });
+      };
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }).then(kill).then(go, go);
+      } else { kill().then(go, go); }
+    } catch (e) {}
+  });
+  </script>
   <script>
   /* Offline practice: store the app's own files on this device so the swars open with no
      internet. Recordings and videos still stream when there is a connection. */
