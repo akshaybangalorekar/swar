@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.29";   // tap the number circle to change a made alankar number
+  var APP_VERSION = "8.151.30";   // an audio id that carries its own extension is used as it is
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -462,10 +462,16 @@
     /* a file you added may be a direct link to the audio itself, like the pre-loaded ones.
        Those can be seeked and timed; a Drive page cannot. */
     if (m && m.src) return [m.src];
+    /* A FILE WHOSE NAME CARRIES ITS OWN EXTENSION (v8.151.30). अलंकार १५ शुद्ध was added as
+       "अलंकार-१५-शुद्ध.m4a": the extension is part of its id, and the file in the repo is
+       अलंकार-१५-शुद्ध.m4a. ".mp3" was appended to that, giving …-शुद्ध.m4a.mp3, which is
+       nowhere - so the recording never loaded and its offset never played. */
+    var id = String((m && m.id) || "");
+    var file = /\.(mp3|m4a|aac|ogg|wav|webm)$/i.test(id) ? id : id + ".mp3";
     return [
-      "audio/" + encodeURIComponent(m.id) + ".mp3",   // a Devanagari name is not a valid URL as it stands
-      "https://raw.githubusercontent.com/akshaybangalorekar/swar/main/audio/" + m.id + ".mp3",
-      "https://drive.usercontent.google.com/download?id=" + m.id + "&export=download&confirm=t"
+      "audio/" + encodeURIComponent(file),   // a Devanagari name is not a valid URL as it stands
+      "https://raw.githubusercontent.com/akshaybangalorekar/swar/main/audio/" + encodeURIComponent(file),
+      "https://drive.usercontent.google.com/download?id=" + encodeURIComponent(id) + "&export=download&confirm=t"
     ];
   }
   function videoSrc(m) {
