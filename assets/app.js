@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.43";   // the reference photo says when it cannot be kept
+  var APP_VERSION = "8.151.44";   // a recording whose file is not in the repo says so
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5064,7 +5064,16 @@ var UPLOAD_SEQ = 0;
       var srcs = audioSources(m), si = 0;
       au.addEventListener("error", function () {
         si++;
-        if (si < srcs.length) { au.src = srcs[si]; au.load(); }
+        if (si < srcs.length) { au.src = srcs[si]; au.load(); return; }
+        /* EVERY SOURCE FAILED (v8.151.44): the file is not in the repo. Say so, and mark the
+           recording so its tab reads "no mp3" - before, the player sat at 0:00 / 0:00 and
+           nothing said why. The कंठस्थ recordings were in this state: the files had been
+           deleted by the 21 December clear while their entries stayed on the page. */
+        if (!m.missing) {
+          m.missing = true;
+          try { mkMsg("\u201c" + (m.name || m.id) + "\u201d is not in the repo \u2014 nothing to play."); } catch (e) {}
+          try { renderStage(lesson(state.lessonId) || l); } catch (e) {}
+        }
       });
       au.addEventListener("play", function () { ensureLoop(); syncLineBtns(); });
       au.addEventListener("pause", function () { syncLineBtns(); });
