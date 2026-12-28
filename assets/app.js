@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.49";   // clicking the video tab again puts the video away
+  var APP_VERSION = "8.151.50";   // a recording whose file is not in the repo is not shown
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -458,6 +458,54 @@
   }
 
   /* ---------- media url ---------- */
+  /* WHICH AUDIO FILES ARE IN THE REPO (v8.15150). A recording whose file is not there cannot
+     play, so it is not shown: the repo's audio folder is read (with the token when there is
+     one) and every recording of our own whose file is missing is marked. Only files of our
+     own are checked - a recording that is a direct link or a Drive id plays from there. */
+  var AUDIO_LIST_URL = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio";
+  var AUDIO_FILES = null;                       // { at, names: {file: 1} }
+  function audioListingLoad() {
+    try {
+      var j = JSON.parse(localStorage.getItem("sk_audio_list") || "null");
+      if (j && j.names) AUDIO_FILES = j;
+    } catch (e) {}
+  }
+  function audioListingNote(fname) {
+    if (!AUDIO_FILES || !AUDIO_FILES.names || !fname) return;
+    AUDIO_FILES.names[fname] = 1;
+    try { localStorage.setItem("sk_audio_list", JSON.stringify(AUDIO_FILES)); } catch (e) {}
+  }
+  function audioListingRefresh() {
+    var tok = getToken();
+    var h = tok ? ghHdr(tok) : { "Accept": "application/vnd.github+json" };
+    return fetch(AUDIO_LIST_URL + "?t=" + Date.now(), { headers: h, cache: "no-store" })
+      .then(function (r) { return r && r.ok ? r.json() : null; })
+      .then(function (arr) {
+        if (!arr || !arr.length) return;
+        var names = {};
+        arr.forEach(function (x) { if (x && x.type === "file" && x.name) names[x.name] = 1; });
+        AUDIO_FILES = { at: Date.now(), names: names };
+        try { localStorage.setItem("sk_audio_list", JSON.stringify(AUDIO_FILES)); } catch (e) {}
+        try { markMissingAudio(); } catch (e) {}
+        try { renderStage(lesson(state.lessonId)); } catch (e) {}
+      })
+      .catch(function () {});
+  }
+  function audioFileOf(m) {
+    var id = String((m && m.id) || "");
+    if (!id) return "";
+    return /\.(mp3|m4a|aac|ogg|wav|webm)$/i.test(id) ? id : id + ".mp3";
+  }
+  function isOwnAudioFile(m) { return !m.src && /^f_/.test(String(m.aid || "")); }
+  function markMissingAudio() {
+    if (!AUDIO_FILES || !AUDIO_FILES.names) return;
+    D.lessons.forEach(function (l) {
+      (l.media || []).forEach(function (m) {
+        if (!m || m.kind !== "audio" || !isOwnAudioFile(m)) return;
+        m.missing = !AUDIO_FILES.names[audioFileOf(m)];
+      });
+    });
+  }
   function audioSources(m) {
     /* a file you added may be a direct link to the audio itself, like the pre-loaded ones.
        Those can be seeked and timed; a Drive page cannot. */
@@ -2064,6 +2112,7 @@ var UPLOAD_SEQ = 0;
               if (!r) { say("upload failed", "bad"); return end(false); }
               if (r.ok) {
                 say("uploaded \u2014 it plays now", "ok");
+                try { audioListingNote(audioFileOf({ id: id })); } catch (e0) {}
                 MEDIA.add(l, "audio", id, file.name, true);
                 if (onDone) onDone(id);
                 return end(true);
@@ -4259,6 +4308,13 @@ var UPLOAD_SEQ = 0;
           var om = l.media[own[oi]];
           if (om && !om.hidden && !om.missing && om.kind === "audio") { fm = own[oi]; break; }
         }
+        if (fm < 0) {
+          /* nothing playable among the audio - take any recording that is not missing */
+          for (var oj = 0; oj < own.length; oj++) {
+            var omj = l.media[own[oj]];
+            if (omj && !omj.hidden && !omj.missing) { fm = own[oj]; break; }
+          }
+        }
         if (fm < 0 && own.length) fm = own[0];
       }
       state.mediaIdx = fm;                             // a ticked file plays here
@@ -4683,7 +4739,10 @@ var UPLOAD_SEQ = 0;
          uploads himself - never appeared at all, so it could not be selected or timed. */
       l.media.forEach(function (m, i) {
         var onThisPage = (m && m.page && state.raagSect && String(m.page) === String(state.raagSect));
+        /* A RECORDING WHOSE FILE IS NOT IN THE REPO IS NOT SHOWN (v8.15150) - it cannot play.
+           In edit mode it stays, marked "no mp3", so it can be seen and taken off the page. */
         if (!m.file && !m.hidden && (want.indexOf(i) >= 0 || onThisPage) &&
+            !(m.missing && !state.canEdit) &&
             (state.canEdit || (m.kind === "video" && !m.edit))) mine.push({ m: m, i: i });
       });
       /* no fallback to every recording: a part shows its own and nothing else - showing
@@ -10551,6 +10610,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   })();
   manchLoad();
   photoLoad();
+  try { audioListingLoad(); } catch (e) {}
+  try { markMissingAudio(); } catch (e) {}
+  try { audioListingRefresh(); } catch (e) {}
   mediaEditLoad();
   try { tidyJunkEdits(); } catch (e) {}
   try { tidyMarks(); } catch (e) {}
