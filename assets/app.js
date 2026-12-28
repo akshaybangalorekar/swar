@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.48";   // the service worker stopped serving an old app
+  var APP_VERSION = "8.151.49";   // clicking the video tab again puts the video away
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4790,9 +4790,18 @@ var UPLOAD_SEQ = 0;
         var mi = /^\d+$/.test(raw) ? +raw : mediaIndexById(l, raw);
         if (mi == null || mi < 0 || !(l.media || [])[mi]) mi = /^\d+$/.test(raw) ? +raw : -1;
         if (mi < 0) return;
+        var _mm = (l.media || [])[mi];
+        /* CLICKING THE VIDEO TAB THAT IS ALREADY SHOWING PUTS THE VIDEO AWAY (v8.151.49). The
+           \u2715 on the video's corner was the only way out of the box. */
+        if (_mm && _mm.kind === "video" && state.mediaIdx === mi && !state.videoHidden) {
+          state.videoHidden = true;
+          state.segPlay = null; state.playingLine = null;
+          try { if (state.video) state.video.pause(); } catch (e) {}
+          renderList(); renderStage(l);
+          return;
+        }
         state.mediaIdx = mi;
         /* choosing a video tab is asking to see it */
-        var _mm = (l.media || [])[mi];
         if (_mm && _mm.kind === "video") state.videoHidden = false;
         renderList(); renderStage(l);
       };
