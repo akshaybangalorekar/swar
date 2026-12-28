@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.40";   // stale offsets swept; the revert covers the offsets too
+  var APP_VERSION = "8.151.41";   // every card number in a circle can be changed
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1183,9 +1183,11 @@
     var n = parseInt(String(ans).replace(/[^0-9]/g, ""), 10);
     if (!n || n < 1) { mkMsg("That is not a number \u2014 the number is left as it was."); return; }
     o.title = "Alankar " + n;
-    /* a made alankar is kept in sk_alankars; its title goes with the record */
-    var kept = myAlankars();
-    kept.forEach(function (r) { if (r && r.id === o.id) r.title = o.title; });
+    /* a made alankar is kept in sk_alankars; its title goes with the record. A data alankar's
+       new number is kept there too, or it would be back to its old one on the next load. */
+    var kept = myAlankars(), found = false;
+    kept.forEach(function (r) { if (r && r.id === o.id) { r.title = o.title; found = true; } });
+    if (!found) kept.push({ id: o.id, title: o.title });
     myAlankarsSave(kept);
     try { renderList(); } catch (e) {}
     try { renderStage(lesson(state.lessonId)); } catch (e) {}
@@ -2900,7 +2902,10 @@ var UPLOAD_SEQ = 0;
   }
   function mergeMyAlankars() {
     myAlankars().forEach(function (rec) {
-      if (!rec || !rec.id || lesson(rec.id)) return;
+      if (!rec || !rec.id) return;
+      var have = lesson(rec.id);
+      /* a record for an alankar that is already here carries its number, and nothing else */
+      if (have) { if (rec.title) have.title = rec.title; return; }
       D.lessons.push({ id: rec.id, group: "Alankar", title: rec.title, mine: true,
                        takes: rec.takes || [],
                        lines: rec.lines || [{ label: "Aaroh", text: "", unit: 3 },
@@ -3063,7 +3068,13 @@ var UPLOAD_SEQ = 0;
   /* alankars 1..21 are the ones practised with a taal */
   var ALANKAR_WITH_TAAL = 21;
   function alNumber(l) { var m = /(\d+)/.exec(l.title || ""); return m ? +m[1] : 0; }
-  function alankarInScope(l) { return alNumber(l) >= 1 && alNumber(l) <= ALANKAR_LAST; }
+  function alankarInScope(l) {
+    /* THE DATA'S OWN NUMBER DECIDES (v8.151.41), not the one on the card: renumbering a card
+       must not push it out of the app - al23 is the one kept out, whatever its card says. */
+    var m = /^al(\d+)$/.exec(String((l && l.id) || ""));
+    var n = m ? +m[1] : alNumber(l);
+    return n >= 1 && n <= ALANKAR_LAST;
+  }
   function bestOf(list, lid) {        // of several recordings serving one part, the one you timed
     if (!list || !list.length) return -1;
     var best = list[0], bestN = marksOn(lid, list[0]);
@@ -5775,6 +5786,73 @@ var UPLOAD_SEQ = 0;
   var CARD_LABEL = { "Aaroh": "\u0906\u0930\u094b\u0939", "Avroh": "\u0905\u0935\u0930\u094b\u0939", "Pakad": "\u092a\u0915\u0921",
                      "Sthayi": "\u0938\u094d\u0925\u093e\u0908", "Antara": "\u0905\u0902\u0924\u0930\u093e",
                      "Common theka": "\u0920\u0947\u0915\u093e" };
+  /* WHICH PAGES HAVE A NUMBER THAT MEANS SOMETHING (v8.151.41): मुक्त आलाप, लयकारी and तान.
+     A बंदिश part's number is its place in the part, not a list to reorder. */
+  function numEditableSect() {
+    var s = String(state.raagSect || "");
+    return s === "mukt" || s === "laikari" || s === "tana" || /^bandish:\d+\|(laikari|tana)$/.test(s);
+  }
+  function askCardNumber(l, li) {
+    var secKey = (l.group === "Raag" && state.raagSect) ? state.raagSect : null;
+    var curIsVideo = (l.media[state.mediaIdx] || {}).kind === "video";
+    var seq = [];
+    orderedLines(l, secKey).forEach(function (x) {
+      var line = x.line;
+      if (line.onlyVideo && !curIsVideo) return;
+      if (secKey && lineSection(l, line.label) !== secKey) return;
+      seq.push(x.li);
+    });
+    var from = seq.indexOf(li);
+    if (from < 0) return;
+    var ans = window.prompt("Move this card to number", String(from + 1));
+    if (ans == null) return;
+    var want = parseInt(String(ans).replace(/[^0-9]/g, ""), 10);
+    if (!want || want < 1) { mkMsg("That is not a number \u2014 the card is left where it is."); return; }
+    want = Math.min(want, seq.length);
+    if (want === from + 1) return;
+    moveLineTo(l, li, want - 1);
+  }
+  /* MOVE A LINE TO ANOTHER PLACE (v8.151.41). The order is kept as an "ord" on each line's
+     edit; the offsets are re-keyed with it, so a line's time follows the line. */
+  function moveLineTo(l, li, to) {
+    var n = (l.lines || []).length;
+    if (!n) return;
+    var pre = l._pre || null;             // display index -> the edits key it came from
+    function keyOf(d) { return String(pre ? pre[d] : d); }
+    var order = [];
+    for (var i = 0; i < n; i++) order.push(i);
+    var item = order.splice(li, 1)[0];
+    order.splice(Math.max(0, Math.min(n - 1, to)), 0, item);
+    pushHistory("moved a card");
+    var e = state.edits[l.id] || (state.edits[l.id] = {});
+    var at = Date.now();
+    for (var p = 0; p < n; p++) {
+      var k = keyOf(order[p]);
+      if (!e[k] || typeof e[k] !== "object") e[k] = {};
+      e[k].ord = p; e[k].at = at;
+    }
+    /* the offsets follow the line: old display index -> new */
+    var back = {};
+    order.forEach(function (oldD, newD) { back[oldD] = newD; });
+    [state.segments, state.sharedMarks].forEach(function (bag) {
+      var L = bag && bag[l.id] && bag[l.id][LINE_KEY];
+      if (!L) return;
+      var nL = {};
+      Object.keys(L).forEach(function (k2) {
+        var m = /^(\d+)(\.\d+)?$/.exec(k2);
+        if (!m) { nL[k2] = L[k2]; return; }
+        var nd = back[+m[1]];
+        nL[(nd != null ? nd : m[1]) + (m[2] || "")] = L[k2];
+      });
+      bag[l.id][LINE_KEY] = nL;
+    });
+    try { saveEdits(); scheduleEditsPush(); } catch (err) {}
+    try { saveAllLocal(); marksSchedulePush(); } catch (err) {}
+    try { applyAdds(); } catch (err) {}
+    try { renderList(); } catch (err) {}
+    try { renderStage(l); } catch (err) {}
+    try { mkMsg("Moved to " + (to + 1) + "."); } catch (err) {}
+  }
   function lineCards(l, box) {
     if (alankarCatOf(l.id)) return;                 // the alankar pages have their own grouping
     var rows = [].slice.call(box.querySelectorAll(".sk-line"));
@@ -5817,6 +5895,13 @@ var UPLOAD_SEQ = 0;
       var n = document.createElement("span");
       n.className = "lc-num";
       n.textContent = String(idx + 1);
+      /* TAP THE NUMBER TO MOVE THE CARD (v8.151.41). On मुक्त आलाप, लयकारी and तान the number
+         IS the card's place in the list, so changing it moves the card there. */
+      if (state.canEdit && numEditableSect()) {
+        n.classList.add("lc-num-edit");
+        n.title = "Tap to change this card\u2019s number";
+        n.onclick = function (e) { if (e) e.stopPropagation(); askCardNumber(l, li); };
+      }
       head.appendChild(n);
       var t = document.createElement("span");
       t.className = "lc-title";
@@ -6197,7 +6282,10 @@ var UPLOAD_SEQ = 0;
       /* TAP THE NUMBER TO CHANGE IT (v8.151.29). The number lives in the alankar's title
          ("Alankar 24") and nowhere else, so this edits that - only on an alankar the owner
          made, and only in edit mode. The page re-sorts by the number it is given. */
-      if (state.canEdit && owner && owner.mine) {
+      /* EVERY ALANKAR'S NUMBER IS EDITABLE NOW (v8.151.41) - it used to be only the ones the
+         owner made. The number lives in the title, and a data alankar's new number is kept in
+         sk_alankars like a made one's. */
+      if (state.canEdit && owner) {
         num.classList.add("al-num-edit");
         num.title = "Tap to change this \u0905\u0932\u0902\u0915\u093e\u0930\u2019s number";
         num.onclick = function (e) { if (e) e.stopPropagation(); askAlankarNumber(owner); };
@@ -6501,6 +6589,23 @@ var UPLOAD_SEQ = 0;
         }
         return out;
       });
+      /* THE OWNER'S ORDER (v8.151.41): an "ord" on a line's edit says where the line sits. */
+      try {
+        var _oe = state.edits[l.id] || {}, _oany = false, _oi;
+        for (_oi = 0; _oi < l.lines.length; _oi++) {
+          var _ov = _oe[String(_oi)];
+          if (_ov && typeof _ov.ord === "number") { _oany = true; break; }
+        }
+        if (_oany) {
+          var _ox = l.lines.map(function (ln, i) {
+            var v = _oe[String(i)];
+            return { i: i, ord: (v && typeof v.ord === "number") ? v.ord : i };
+          });
+          _ox.sort(function (a, b) { return (a.ord - b.ord) || (a.i - b.i); });
+          l.lines = _ox.map(function (o) { return l.lines[o.i]; });
+          l._pre = _ox.map(function (o) { return o.i; });
+        } else l._pre = null;
+      } catch (e2) {}
       try { pairBandishParts(l); } catch (e) {}
       /* A bandish page lists bandish parts and grid rows. Nothing else belongs there, and
          an unnamed line must not appear beside the स्थाई and अंतरा. */
@@ -6864,7 +6969,7 @@ var UPLOAD_SEQ = 0;
       /* b and bd are merged FIELD BY FIELD, not swapped wholesale. Saving a bandish grid
          used to write bd:{rows:n} and take the taal, matras and vibhag with it, so
          the taal chosen on the page vanished the next time the grid was saved. */
-      ["t", "label", "sect"].forEach(function (f) { if (cur[f] !== undefined) m[f] = cur[f]; });
+      ["t", "label", "sect", "ord"].forEach(function (f) { if (cur[f] !== undefined) m[f] = cur[f]; });
       /* b and bd are merged FIELD BY FIELD when both sides have them, and taken whole
          otherwise. Written the first way round, a field the entry did not yet have was
          dropped entirely - so choosing a taal on a line that had no bd yet stored nothing. */
@@ -6922,6 +7027,9 @@ var UPLOAD_SEQ = 0;
           if (ks.length) { m.b = {}; ks.forEach(function (ri) { m.b[ri] = vb[ri] || pb[ri]; }); }
           if (prev.label || v.label) m.label = v.label || prev.label;
           if (prev.sect || v.sect) m.sect = v.sect || prev.sect;
+          /* the card's place in the list travels with the edit (v8.151.41) */
+          if (typeof prev.ord === "number" || typeof v.ord === "number")
+            m.ord = (typeof v.ord === "number") ? v.ord : prev.ord;
           /* The grid’s taal and shape travel in bd. This branch did not carry it, so when two
              copies of an edit had the same timestamp the taal was dropped in the merge — which is
              how a chosen taal could come back as the raag’s original after a pull. */
