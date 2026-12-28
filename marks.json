@@ -837,8 +837,7 @@
       "name": "Take 1",
       "t": 0,
       "at": 1798442037728,
-      "end": 56.28,
-      "clip": "audio/clips/my_my2vyaz3/4.mp3"
+      "end": 56.28
      }
     ],
     "cur": 0
@@ -970,8 +969,7 @@
       "name": "Take 1",
       "t": 56.27,
       "at": 1798442059242,
-      "end": 72.264,
-      "clip": "audio/clips/my_my2vyaz3/17.mp3"
+      "end": 72.264
      }
     ],
     "cur": 0
@@ -982,8 +980,7 @@
       "name": "Take 1",
       "t": 72.25,
       "at": 1798442081480,
-      "end": 88.224,
-      "clip": "audio/clips/my_my2vyaz3/18.mp3"
+      "end": 88.224
      }
     ],
     "cur": 0
@@ -994,8 +991,7 @@
       "name": "Take 1",
       "t": 88.22,
       "at": 1798442093164,
-      "end": 104.304,
-      "clip": "audio/clips/my_my2vyaz3/19.mp3"
+      "end": 104.304
      }
     ],
     "cur": 0
@@ -1006,8 +1002,7 @@
       "name": "Take 1",
       "t": 104.3,
       "at": 1798442110818,
-      "end": 120.072,
-      "clip": "audio/clips/my_my2vyaz3/20.mp3"
+      "end": 120.072
      }
     ],
     "cur": 0
@@ -1018,8 +1013,7 @@
       "name": "Take 1",
       "t": 120.05,
       "at": 1798442130427,
-      "end": 136.2,
-      "clip": "audio/clips/my_my2vyaz3/21.mp3"
+      "end": 136.2
      }
     ],
     "cur": 0
@@ -1030,8 +1024,7 @@
       "name": "Take 1",
       "t": 136.2,
       "at": 1798442148548,
-      "end": 152.28,
-      "clip": "audio/clips/my_my2vyaz3/22.mp3"
+      "end": 152.28
      }
     ],
     "cur": 0
@@ -1042,8 +1035,7 @@
       "name": "Take 1",
       "t": 152.28,
       "at": 1798442194115,
-      "end": 168.24,
-      "clip": "audio/clips/my_my2vyaz3/23.mp3"
+      "end": 168.24
      }
     ],
     "cur": 0
@@ -1054,8 +1046,7 @@
       "name": "Take 1",
       "t": 168.24,
       "at": 1798443501346,
-      "end": 184.152,
-      "clip": "audio/clips/my_my2vyaz3/24.mp3"
+      "end": 184.152
      }
     ],
     "cur": 0
@@ -1066,8 +1057,7 @@
       "name": "Take 1",
       "t": 184.17,
       "at": 1798443551563,
-      "end": 199.968,
-      "clip": "audio/clips/my_my2vyaz3/25.mp3"
+      "end": 199.968
      }
     ],
     "cur": 0
@@ -1078,8 +1068,7 @@
       "name": "Take 1",
       "t": 0,
       "at": 1798444297101,
-      "end": 28.872,
-      "clip": "audio/clips/my_my2vyaz3/26.mp3"
+      "end": 28.872
      }
     ],
     "cur": 0
@@ -1090,8 +1079,7 @@
       "name": "Take 1",
       "t": 28.87,
       "at": 1798444308864,
-      "end": 45,
-      "clip": "audio/clips/my_my2vyaz3/27.mp3"
+      "end": 45
      }
     ],
     "cur": 0
@@ -1102,8 +1090,7 @@
       "name": "Take 1",
       "t": 45,
       "at": 1798444336851,
-      "end": 60.6,
-      "clip": "audio/clips/my_my2vyaz3/28.mp3"
+      "end": 60.6
      }
     ],
     "cur": 0
@@ -1114,8 +1101,7 @@
       "name": "Take 1",
       "t": 60.59,
       "at": 1798444358125,
-      "end": 77.28,
-      "clip": "audio/clips/my_my2vyaz3/29.mp3"
+      "end": 77.28
      }
     ],
     "cur": 0
@@ -1126,8 +1112,7 @@
       "name": "Take 1",
       "t": 77.28,
       "at": 1798444381222,
-      "end": 93.384,
-      "clip": "audio/clips/my_my2vyaz3/30.mp3"
+      "end": 93.384
      }
     ],
     "cur": 0
@@ -1138,8 +1123,7 @@
       "name": "Take 1",
       "t": 93.37,
       "at": 1798445190033,
-      "end": 109.2,
-      "clip": "audio/clips/my_my2vyaz3/31.mp3"
+      "end": 109.2
      }
     ],
     "cur": 0
@@ -1150,8 +1134,7 @@
       "name": "Take 1",
       "t": 109.19,
       "at": 1798444435130,
-      "end": 141.36,
-      "clip": "audio/clips/my_my2vyaz3/32.mp3"
+      "end": 141.36
      }
     ],
     "cur": 0
@@ -1162,8 +1145,7 @@
       "name": "Take 1",
       "t": 0,
       "at": 1798445299820,
-      "end": 56.544,
-      "clip": "audio/clips/my_my2vyaz3/33.mp3"
+      "end": 56.544
      }
     ],
     "cur": 0
@@ -1174,8 +1156,7 @@
       "name": "Take 1",
       "t": 85.79,
       "at": 1798445398042,
-      "end": 112.032,
-      "clip": "audio/clips/my_my2vyaz3/34.mp3"
+      "end": 112.032
      }
     ],
     "cur": 0
@@ -1187,6 +1168,16 @@
       "t": 112.01,
       "at": 1798445447560,
       "end": 159.74
+     }
+    ],
+    "cur": 0
+   },
+   "50": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798445612157
      }
     ],
     "cur": 0
