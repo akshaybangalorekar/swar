@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.27";   // keepalive only when the push body fits in 64 KB
+  var APP_VERSION = "8.151.28";   // a made alankar is kept and numbered after the last one shown
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1160,7 +1160,14 @@
     var cat = alankarCatOf(l.id);
     if (!cat) return;
     var next = 1;
-    lessonsOf("Alankar").forEach(function (x) { var n = alNumber(x); if (n >= next) next = n + 1; });
+    lessonsOf("Alankar").forEach(function (x) {
+      var n = alNumber(x);
+      /* ONLY THE ALANKARS THE APP SHOWS COUNT (v8.151.28). Alankar 23 sits in the data but is
+         kept out of the rail (ALANKAR_LAST = 22), so counting it gave the first new alankar 24
+         - a gap after the last one the owner can see. */
+      if (n && !alankarInScope(x) && !x.mine) return;
+      if (n >= next) next = n + 1;
+    });
     var id = "al_" + Date.now().toString(36);
     var made = {
       id: id, group: "Alankar", title: "Alankar " + next,
@@ -1172,6 +1179,9 @@
     };
     /* THROUGH createPage (v8.151.3): the alankar is added, and the page you are on is the one
        that opens again - openId is the page, not the alankar. */
+    var kept = myAlankars();
+    kept.push({ id: made.id, title: made.title, takes: made.takes, lines: made.lines });
+    myAlankarsSave(kept);
     createPage(made, "Added " + made.title + " to " + cat.h + ". Write its \u0906\u0930\u094b\u0939 and \u0905\u0935\u0930\u094b\u0939.", l.id);
   }
   function alankarDropFrom(l, alId) {
@@ -1181,7 +1191,10 @@
     askConfirm("Remove \u201c" + (al.title || "this \u0905\u0932\u0902\u0915\u093e\u0930") + "\u201d from " + cat.h + "? It stays on any other page it is on.", function () {
       al.takes = (al.takes || []).filter(function (k) { return k !== cat.k; });
       /* nothing left anywhere: the alankar itself goes */
-      if (!al.takes.length) D.lessons = D.lessons.filter(function (x) { return x.id !== alId; });
+      if (!al.takes.length) {
+        D.lessons = D.lessons.filter(function (x) { return x.id !== alId; });
+        myAlankarsSave(myAlankars().filter(function (r) { return r && r.id !== alId; }));
+      }
       try { saveAllLocal(); } catch (e) {}
       try { ensureAlankarPages(); } catch (e) {}
       try { open(l.id); } catch (e) {}
@@ -2861,6 +2874,25 @@ var UPLOAD_SEQ = 0;
       if (one) list = [{ k: "m1", h: one, id: "alm1" }];
     }
     return list.filter(function (c) { return c && c.h; });
+  }
+  /* THE ALANKARS THE OWNER MADE ARE KEPT (v8.151.28). alankarAddTo put the new alankar into
+     D.lessons and nowhere else, so it was gone on the next reload - and the next alankar made
+     got the same number again. They are kept in this device's store (sk_alankars) and put
+     back at boot, the way the raags are. */
+  function myAlankars() {
+    try { return JSON.parse(localStorage.getItem("sk_alankars") || "[]") || []; } catch (e) { return []; }
+  }
+  function myAlankarsSave(list) {
+    try { localStorage.setItem("sk_alankars", JSON.stringify(list || [])); } catch (e) {}
+  }
+  function mergeMyAlankars() {
+    myAlankars().forEach(function (rec) {
+      if (!rec || !rec.id || lesson(rec.id)) return;
+      D.lessons.push({ id: rec.id, group: "Alankar", title: rec.title, mine: true,
+                       takes: rec.takes || [],
+                       lines: rec.lines || [{ label: "Aaroh", text: "", unit: 3 },
+                                            { label: "Avroh", text: "", unit: 3 }] });
+    });
   }
   function myAlCatsSave(list) {
     try { localStorage.setItem("sk_myAlCats", JSON.stringify(list)); } catch (e) {}
@@ -10106,6 +10138,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k); }
   loadEdits();
   mergeUserRaags();
   try { applyDeletedRaags(); } catch (e) {}
+  try { mergeMyAlankars(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
   /* A STALE PAGE ON THE WRONG TAB. The tab and the page are stored separately, so the app
      could open with नित्य साधना selected and an old अलंकार page on the stage - which is
