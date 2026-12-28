@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.41";   // every card number in a circle can be changed
+  var APP_VERSION = "8.151.42";   // a switch on each recording shows its file on the page
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1487,6 +1487,24 @@
   }
   /* any change to the list goes to the repo at once */
   function mediaEditSaveAndPush() { mediaEditSave(); mediaSchedulePush(); }
+  /* A RECORDING'S FILE NAME ON THE PAGE (v8.151.42). In edit mode a switch sits on each
+     recording's tab; with it on, that recording's file - the same chip a video carries - is
+     shown on the page itself. Kept per page and per recording, so one file can be shown and
+     its neighbour left alone. */
+  function mediaShowOn(l, m) {
+    var e = ((state.mediaEdit || {})[l.id]) || {};
+    var k = aidOf(m) || m.id;
+    return (e.shown || []).indexOf(k) >= 0;
+  }
+  function mediaShowSet(l, m, on) {
+    var e = mediaEditFor(l.id);
+    e.shown = e.shown || [];
+    var k = aidOf(m) || m.id;
+    var i = e.shown.indexOf(k);
+    if (on && i < 0) e.shown.push(k);
+    if (!on && i >= 0) e.shown.splice(i, 1);
+    mediaEditSaveAndPush();
+  }
   function mediaEditFor(id) {
     state.mediaEdit = state.mediaEdit || {};
     if (!state.mediaEdit[id]) state.mediaEdit[id] = { hidden: [], added: [] };
@@ -4364,6 +4382,8 @@ var UPLOAD_SEQ = 0;
             '<path d="M14.9 6.4l2.7 2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     gear:   '<circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
             '<circle cx="12" cy="12" r="8.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.6 3.1"/>',
+    eye:    '<path d="M2.4 12S5.6 6.2 12 6.2 21.6 12 21.6 12 18.4 17.8 12 17.8 2.4 12 2.4 12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>' +
+            '<circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/>',
     audio:  '<path d="M4.2 13.6v-1.4a7.8 7.8 0 0 1 15.6 0v1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
             '<rect x="2.6" y="13.4" width="4" height="6.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
             '<rect x="17.4" y="13.4" width="4" height="6.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/>',
@@ -4671,9 +4691,19 @@ var UPLOAD_SEQ = 0;
                  '" data-i="' + i + '" type="button"' +
                  (state.canEdit ? ' draggable="true"' : '') + '>' + body + "</button>" +
                  (state.canEdit ? '<button class="mtab-x" data-i="' + i + '" type="button" title="Take this recording off the page">\u2715</button>' : "") +
+                 (state.canEdit ? '<button class="mtab-show' + (mediaShowOn(l, m) ? " on" : "") + '" data-i="' + i +
+                   '" type="button" title="' + (mediaShowOn(l, m) ? "Hide this file\u2019s name" : "Show this file\u2019s name") + '">' +
+                   ico("eye") + "</button>" : "") +
                "</span>";
       }).join("") +
       "</div>";
+      /* THE FILE BEHIND A PART (v8.151.42): shown while its switch is on - the same chip a
+         video carries under its player. */
+      tabMs.forEach(function (t) {
+        if (!mediaShowOn(l, t.m)) return;
+        html += '<div class="sk-dim mtab-filechip">' +
+          (t.m.kind === "video" ? ico("video") : ico("audio")) + " " + esc(t.m.name || t.m.id) + "</div>";
+      });
     }
     /* adding a recording lives here, with the tabs, in edit mode only */
     if (state.canEdit && state.raagSect !== "bandish") html += MEDIA.row(l);
@@ -4787,6 +4817,16 @@ var UPLOAD_SEQ = 0;
     /* the x on a tab takes that recording off the page - one method for every page */
     Array.prototype.forEach.call(s.querySelectorAll(".mtab-x"), function (xb) {
       xb.onclick = function (ev) { ev.stopPropagation(); MEDIA.remove(l, +xb.dataset.i); };
+    });
+    /* the eye on a tab shows that recording's file name on the page (v8.151.42) */
+    Array.prototype.forEach.call(s.querySelectorAll(".mtab-show"), function (sb) {
+      sb.onclick = function (ev) {
+        ev.stopPropagation();
+        var mm = (l.media || [])[+sb.dataset.i];
+        if (!mm) return;
+        mediaShowSet(l, mm, !mediaShowOn(l, mm));
+        renderStage(l);
+      };
     });
 
     /* the one place a recording is added - the same method on every page */
