@@ -1,5 +1,200 @@
 {
- "alkomal": {},
+ "alkomal": {
+  "L": {
+   "al4-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798368716828,
+      "end": 36.696,
+      "clip": "audio/clips/al4/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al5-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798368247956,
+      "end": 56.76,
+      "clip": "audio/clips/al5/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al6-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798368775850,
+      "end": 58.92,
+      "clip": "audio/clips/al6/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al7-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798368863078,
+      "end": 62.76,
+      "clip": "audio/clips/al7/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al8-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798368932092,
+      "end": 52.824,
+      "clip": "audio/clips/al8/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al9-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798369470518,
+      "end": 52.272,
+      "clip": "audio/clips/al9/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al10-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798371857342,
+      "end": 42.12,
+      "clip": "audio/clips/al10/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al11-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798371795042,
+      "end": 55.176,
+      "clip": "audio/clips/al11/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al12-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798371860943,
+      "end": 51.816,
+      "clip": "audio/clips/al12/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al13-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798371959527,
+      "end": 80.592,
+      "clip": "audio/clips/al13/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al14-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798372091730,
+      "end": 75.432,
+      "clip": "audio/clips/al14/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al15-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798372248511,
+      "end": 118.104,
+      "clip": "audio/clips/al15/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al16-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798372415207,
+      "end": 126.84,
+      "clip": "audio/clips/al16/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al17-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 6.22,
+      "at": 1798372627059,
+      "end": 62.664,
+      "clip": "audio/clips/al17/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al18-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798372630774,
+      "end": 61.248,
+      "clip": "audio/clips/al18/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al19-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0.62,
+      "at": 1798430290713,
+      "end": 59.592,
+      "clip": "audio/clips/al19/0.mp3"
+     }
+    ],
+    "cur": 0
+   }
+  }
+ },
  "tl_तीन ताल": {},
  "my_my1ix8im": {
   "L": {
@@ -233,7 +428,46 @@
   }
  },
  "kn_mwzhgmsv": {},
- "alshuddha": {},
+ "alshuddha": {
+  "L": {
+   "al1-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798431733751,
+      "end": 42.312,
+      "clip": "audio/clips/al1/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al2-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798431783096,
+      "end": 37.344,
+      "clip": "audio/clips/al2/0.mp3"
+     }
+    ],
+    "cur": 0
+   },
+   "al3-0": {
+    "takes": [
+     {
+      "name": "Take 1",
+      "t": 0,
+      "at": 1798431819953,
+      "end": 36.48,
+      "clip": "audio/clips/al3/0.mp3"
+     }
+    ],
+    "cur": 0
+   }
+  }
+ },
  "alvideo": {},
  "my_my2vyaz3": {
   "L": {
@@ -389,310 +623,6 @@
  "my_my2y35lv": {},
  "rg_bhimpalasi": {},
  "kn_mx42a8a3": {},
- "al1": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798431733751,
-      "end": 42.312,
-      "clip": "audio/clips/al1/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al2": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798431783096,
-      "end": 37.344,
-      "clip": "audio/clips/al2/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al3": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798431819953,
-      "end": 36.48,
-      "clip": "audio/clips/al3/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al4": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798368716828,
-      "end": 36.696,
-      "clip": "audio/clips/al4/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al5": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798368247956,
-      "end": 56.76,
-      "clip": "audio/clips/al5/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al6": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798368775850,
-      "end": 58.92,
-      "clip": "audio/clips/al6/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al7": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798368863078,
-      "end": 62.76,
-      "clip": "audio/clips/al7/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al8": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798368932092,
-      "end": 52.824,
-      "clip": "audio/clips/al8/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al9": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798369470518,
-      "end": 52.272,
-      "clip": "audio/clips/al9/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al10": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798371857342,
-      "end": 42.12,
-      "clip": "audio/clips/al10/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al11": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798371795042,
-      "end": 55.176,
-      "clip": "audio/clips/al11/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al12": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798371860943,
-      "end": 51.816,
-      "clip": "audio/clips/al12/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al13": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798371959527,
-      "end": 80.592,
-      "clip": "audio/clips/al13/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al14": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798372091730,
-      "end": 75.432,
-      "clip": "audio/clips/al14/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al15": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798372248511,
-      "end": 118.104,
-      "clip": "audio/clips/al15/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al16": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798372415207,
-      "end": 126.84,
-      "clip": "audio/clips/al16/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al17": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 6.22,
-      "at": 1798372627059,
-      "end": 62.664,
-      "clip": "audio/clips/al17/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al18": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0,
-      "at": 1798372630774,
-      "end": 61.248,
-      "clip": "audio/clips/al18/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
- "al19": {
-  "L": {
-   "0": {
-    "takes": [
-     {
-      "name": "Take 1",
-      "t": 0.62,
-      "at": 1798430290713,
-      "end": 59.592,
-      "clip": "audio/clips/al19/0.mp3"
-     }
-    ],
-    "cur": 0
-   }
-  }
- },
  "al_my6kslo1": {},
  "al_my6l2uuu": {},
  "al_my6mxgr8": {
