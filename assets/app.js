@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.33";   // a copy is never cut from a file that is not an mp3
+  var APP_VERSION = "8.151.34";   // the offset messages say which case it is
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8246,6 +8246,18 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
      A unit is a line (ri == null) or a कंठस्थ row (ri). Every page calls these two -
      no page has its own clock or stop, and the offset is read the same way.
      ========================================================================== */
+  /* WHY THERE IS NOTHING TO TIME (v8.151.34). "Pick a recording above first" was said on a
+     page with no recording at all, on one whose file is not in the repo yet, and on a video
+     in an iframe that no button can move. Each case now says which it is. */
+  function noLiveText(l) {
+    var ms = (l && l.media) || [];
+    var cur = ms[state.mediaIdx] || null;
+    if (cur && cur.missing) return "This recording\u2019s file is not in the repo yet \u2014 nothing to play or time.";
+    if (cur && cur.kind === "video") return "A video in the player above cannot be timed \u2014 pick an audio recording.";
+    if (!ms.some(function (m) { return m && !m.hidden && m.kind === "audio"; }))
+      return "This page has no recording yet \u2014 add one first.";
+    return "Pick a recording above first.";
+  }
   var TIMING = {
     /* the offset a unit owns: a line, or a row of a कंठस्थ song */
     offset: function (l, li, ri) {
@@ -8255,10 +8267,10 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     start: function (li, ri) {
       /* WHICHEVER IS PLAYING. This asked only for an audio element, so on a page whose recording
          is a video the clock did nothing at all and said nothing. */
-      var live = state.video || state.audio;
-      if (!live) { mkMsg("Pick a recording above first, then press the clock where it begins."); return; }
       var l = lesson(state.lessonId);
       if (!l) return;
+      var live = state.video || state.audio;
+      if (!live) { mkMsg(noLiveText(l)); return; }
       delete state.cleared[state.lessonId];
       /* A ROW is keyed "li.ri"; a line is the lesson's own - and on an alankar page its time is
          the alankar's (writeTargetFor). */
@@ -8291,9 +8303,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     /* THE STOP: the end at the playhead. A line's span is something you decide, not something
        guessed from the next line. */
     end: function (li, ri) {
-      /* whichever is playing - the stop sign was audio-only too */
-      var live = state.video || state.audio;
-      if (!live) { mkMsg("Press play first, then stop where it ends."); return; }
+      /* THE START IS ASKED FOR FIRST. Pressing stop on a line that has no start yet said
+         "Press play first, then stop where it ends" - the one thing it was not about. */
       var l = lesson(state.lessonId);
       if (!l) return;
       var tgt = (ri != null) ? { store: localStoreFor(LINE_KEY, l.id), key: rowKey(li, ri) }
@@ -8304,6 +8315,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         mkMsg("Set its start first \u2014 press the clock \u2014 then set its end.");
         return;
       }
+      /* whichever is playing - the stop sign was audio-only too */
+      var live = state.video || state.audio;
+      if (!live) { mkMsg(noLiveText(l)); return; }
       var t = +live.currentTime.toFixed(2);
       var start = ts[Math.min(Math.max(+e.cur || 0, 0), ts.length - 1)].t;
       if (t <= start + 0.05) {
@@ -8369,11 +8383,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       var pi = pageRecordingForAlankar(l, o);
       if (pi >= 0) m = l.media[pi];
     }
-    if (!m) { mkMsg("\u201c" + (o.title || "this alankar") + "\u201d has no recording yet \u2014 open that alankar and add its audio."); return true; }
+    /* THE RECORDING LIVES ON THIS PAGE, not on the alankar - the old wording sent the owner
+       off to open the alankar and add it there. */
+    if (!m) { mkMsg("\u201c" + (o.title || "this alankar") + "\u201d has no recording on this page yet \u2014 add its audio first."); return true; }
     /* the offset is the PAGE's (v8.151.31) - the same alankar is timed differently on each */
     var off = TIMING.offset(l, li);
     var au = document.getElementById("auHolder") && document.querySelector("#auHolder audio:not(#auClip)");
-    if (!au) { mkMsg("The player is not ready yet \u2014 try again in a moment."); return true; }
+    if (!au) { mkMsg(noLiveText(l)); return true; }
     var src = audioSources(m)[0];
     if (au.getAttribute("src") !== src) { au.setAttribute("src", src); try { au.load(); } catch (e) {} }
     var at = (off && off.t != null) ? off.t : 0;
@@ -8427,7 +8443,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     }
     /* a kanth song is usually a video, so this must drive whichever is playing */
     var live = state.video || state.audio;
-    if (!live) { mkMsg("Pick a recording above first, then press play."); return; }
+    if (!live) { mkMsg(noLiveText(lesson(state.lessonId))); return; }
     var s = rowSeg(li, ri);
     if (!s) return;                        // no offset, no transport (see TRANSPORT.block)
     stopClip();
@@ -8514,7 +8530,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     }
 
     var live = state.video || state.audio;
-    if (!live) { mkMsg("Pick a recording first, then rewind or go forward."); return; }
+    if (!live) { mkMsg(noLiveText(lesson(state.lessonId))); return; }
     var d = live.duration;
     var to = live.currentTime + n;
     /* a file that has not loaded has no position to move from, and -5 from nowhere is 0 -
