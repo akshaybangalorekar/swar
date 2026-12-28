@@ -13,7 +13,7 @@
  * still stream normally whenever there is a connection.
  */
 
-var CACHE = "riyaz-shell-v4";
+var CACHE = "riyaz-shell-v5";
 
 var FILES = [
   "./",
@@ -73,7 +73,16 @@ self.addEventListener("fetch", function (e) {
       }
       return res;
     }).catch(function () {
-      return caches.match(req).then(function (hit) { return hit || caches.match("index.html"); });
+      /* OFFLINE. The stored copy is looked up IGNORING the ?v= query - the cache holds
+         "assets/app.js" while the page asks for "assets/app.js?v=8.151.51", and without this
+         nothing ever matched. And only a PAGE request gets the app's page back: answering a
+         .css or .js request with index.html is what left the screen unstyled and dead
+         (v8.151.51). */
+      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+        if (hit) return hit;
+        if (req.mode === "navigate") return caches.match("index.html");
+        return new Response("", { status: 504, statusText: "offline" });
+      });
     })
   );
 });

@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.50";   // a recording whose file is not in the repo is not shown
+  var APP_VERSION = "8.151.51";   // the offline cache matches the page's files again
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
