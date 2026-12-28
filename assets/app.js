@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.37";   // only the taught taals stay; add any taal from a dropdown
+  var APP_VERSION = "8.151.38";   // a bandish laikari / tana page takes recordings again
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1682,12 +1682,16 @@
     var e = mediaEditFor(l.id);
     /* which bandish does this belong to, if we are on a bandish page? */
     var bnd = null;
-    var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
+    /* A BANDISH'S OWN SUB-PAGES TAKE RECORDINGS TOO (v8.151.38). लयकारी and तान are
+       "bandish:1|laikari" and "bandish:1|tana", and this only let "bandish:1" through - so
+       adding a recording on a लयकारी page said "open the bandish itself first" and nothing
+       could be added there. Only the bandish INDEX (plain "bandish") has no recordings. */
+    var bm = /^bandish:(\d+)(\||$)/.exec(state.raagSect || "");
     if (bm) bnd = bm[1];
     /* The bandish index has no recordings of its own. Adding one there used to file it under
        bandish 1, silently. Say so instead. */
     if (/^bandish(:|$)/.test(state.raagSect || "") && !bm) {
-      mkMsg("Open the bandish itself first, then add its recording \u2014 the index has no recordings of its own.");
+      mkMsg("Open a bandish first, then add its recording \u2014 the index has no recordings of its own.");
       return false;
     }
     /* THE KEY AN OFFSET IS STORED UNDER MUST SURVIVE THE FILE BEING DELETED AND ADDED
@@ -1986,9 +1990,11 @@ var UPLOAD_SEQ = 0;
         say("\u201c" + file.name + "\u201d is " + Math.round(file.size / 1048576) + " MB \u2014 keep recordings under 50 MB", "bad");
         return end(false);
       }
-      var bm = /^bandish:(\d+)$/.exec(state.raagSect || "");
+      /* the same guard as addMediaTo: a bandish's लयकारी / तान sub-page is "bandish:1|laikari"
+         and takes a recording just as the bandish page does (v8.151.38) */
+      var bm = /^bandish:(\d+)(\||$)/.exec(state.raagSect || "");
       if (/^bandish(:|$)/.test(state.raagSect || "") && !bm) {
-        say("open the bandish itself first, then add its recording", "bad");
+        say("open a bandish first, then add its recording", "bad");
         return end(false);
       }
       /* THE FILE KEEPS ITS OWN NAME in the repo, only made safe for a URL: spaces and the few
