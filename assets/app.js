@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.44";   // a recording whose file is not in the repo says so
+  var APP_VERSION = "8.151.45";   // the kanth rail is the raag rail
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3261,16 +3261,18 @@ var UPLOAD_SEQ = 0;
           var on = (song.id === state.lessonId) ? " on" : "";
           var sl = lesson(song.id);
           var nm = (sl && sl.title) || song.name || "Song";
+          /* THE SAME ROW AS THE RAAG AND ताल RAILS (v8.151.45). It carried a live text box with
+             the name in it beside the name - the song written twice - and the move and remove
+             buttons were plain buttons that stretched to the height of the row. The rename is
+             the small pen the raag rail uses, and the buttons are the rail's own .mv. */
           kh += '<div class="sk-row"><button class="sk-item' + on + '" data-id="' + song.id + '">' +
                 esc(nm) + "</button>" +
                 '<button class="mv ex-btn" data-export="' + song.id + '" title="Export this song as a PDF">\u2913</button>';
           if (editingNow()) {
-            kh += '<input class="bndx-name kn-name" data-id="' + song.id + '" value="' +
-                  esc(nm).replace(/"/g, "&quot;") + '" title="Rename this song">' +
+            kh += '<button class="mv kn-ren" data-id="' + song.id + '" title="Rename this song">\u270e</button>' +
                   '<button class="mv kn-mv" data-id="' + song.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
                   '<button class="mv kn-mv" data-id="' + song.id + '" data-d="1" title="Move down">' + ico("down") + '</button>' +
-                  '<button class="bndx-x kn-x" data-id="' + song.id + '" title="Remove this song">' +
-                  ico("close") + "</button>";
+                  '<button class="mv kn-x" data-id="' + song.id + '" title="Remove this song">\u2715</button>";
           }
           kh += "</div>";
         });
@@ -3284,9 +3286,15 @@ var UPLOAD_SEQ = 0;
       Array.prototype.forEach.call(el.querySelectorAll(".sk-item"), function (b) {
         b.onclick = function () { open(b.dataset.id, null, null); };
       });
-      Array.prototype.forEach.call(el.querySelectorAll(".kn-name"), function (b) {
-        b.onchange = function () { kanthRename(b.dataset.id, b.value.trim() || "Song"); };
-        b.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); b.blur(); } };
+      Array.prototype.forEach.call(el.querySelectorAll(".kn-ren"), function (b) {
+        b.onclick = function (ev) {
+          if (ev) ev.stopPropagation();
+          var sl = lesson(b.dataset.id);
+          var name = window.prompt("Name this song", (sl && sl.title) || "");
+          if (name == null) return;
+          name = name.trim(); if (!name) return;
+          kanthRename(b.dataset.id, name);
+        };
       });
       Array.prototype.forEach.call(el.querySelectorAll(".kn-mv"), function (b) {
         b.onclick = function () { kanthMove(b.dataset.id, +b.dataset.d); };
