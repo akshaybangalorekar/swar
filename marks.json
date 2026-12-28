@@ -600,8 +600,9 @@
      {
       "name": "Take 1",
       "t": 0,
-      "at": 1798433101393,
-      "end": 128.77
+      "at": 1798433109620,
+      "end": 7.242,
+      "clip": "audio/clips/alshuddha/al15-0.mp3"
      }
     ],
     "cur": 0
