@@ -323,7 +323,6 @@
    }
   },
   "6": {
-   "label": "Bandish सखी मोरी (Sthayi)",
    "b": {
     "0": {
      "swar": [
@@ -378,6 +377,7 @@
      ]
     }
    },
+   "label": "Bandish सखी मोरी (Sthayi)",
    "bd": {
     "taal": "झपताल",
     "matras": 10,
@@ -388,8 +388,7 @@
      3
     ],
     "rows": 2
-   },
-   "at": 1798547912727
+   }
   },
   "7": {
    "b": {
@@ -485,14 +484,8 @@
     "rows": 3
    }
   },
-  "1000": {
-   "del": true,
-   "at": 1798547912724
-  },
-  "1001": {
-   "del": true,
-   "at": 1798547912730
-  },
+  "1000": {},
+  "1001": {},
   "1002": {
    "t": "सा रे _ध(sa) सा | सा _ध(sa) _प | _म _प _ध | _ध(sa) _ध(sa) सा",
    "label": "Mukt Aalap 2",
@@ -4443,10 +4436,12 @@
  },
  "al18": {
   "0": {
-   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma "
+   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
+   "at": 1798547937890
   },
   "1": {
-   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa"
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
+   "at": 1798546585918
   }
  },
  "al19": {
