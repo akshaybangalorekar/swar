@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.69";   // the page says why the app did not start
+  var APP_VERSION = "8.151.70";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2046,13 +2046,21 @@ var UPLOAD_SEQ = 0;
   /* A NAME THAT IS ALREADY IN THE REPO IS YOUR DECISION, NOT THE APP'S.
      It used to add "-2" on its own, which is fine until you meant to replace a bad take. */
   function askNameClash(name, nextName, cb) {
+    /* THE FILE MAY ALREADY BE THERE FROM AN EARLIER UPLOAD (v8.151.70). Taking a recording
+       off a page hides it; the mp3 stays in audio/ unless "Delete the mp3 from the repo as
+       well" was answered yes. Uploading the same file again on another page then met the old
+       file and asked a question with no good answer. The first choice is now to use the file
+       that is already in the repo - no second copy, no replacement, nothing uploaded. */
     wizardOpen('<div class="set-h">That name is already in the repo</div>' +
-      '<div class="set-lab">\u201c' + esc(name) + '\u201d is already there. Nothing has been uploaded yet.</div>' +
+      '<div class="set-lab">\u201c' + esc(name) + '\u201d is already in audio/ \u2014 from an earlier upload. ' +
+      'Nothing has been uploaded yet.</div>' +
       '<div class="set-actions" style="flex-direction:column;align-items:stretch">' +
-        '<button class="sk-btn" id="clashBoth" type="button">Keep both \u2014 add this one as ' + esc(nextName) + '</button>' +
+        '<button class="sk-btn" id="clashUse" type="button">Use the file already in the repo \u2014 add it to this page</button>' +
+        '<button class="sk-btn" id="clashBoth" type="button">Upload it as a second copy \u2014 ' + esc(nextName) + '</button>' +
         '<button class="sk-btn" id="clashReplace" type="button">Replace the old file with this one</button>' +
         '<button class="sk-btn ghost" id="clashCancel" type="button">Cancel \u2014 upload nothing</button>' +
       '</div>');
+    $("#clashUse").onclick = function () { wizardClose(); cb("use"); };
     $("#clashBoth").onclick = function () { wizardClose(); cb("both"); };
     $("#clashReplace").onclick = function () { wizardClose(); cb("replace"); };
     $("#clashCancel").onclick = function () { wizardClose(); cb("cancel"); };
@@ -2177,6 +2185,15 @@ var UPLOAD_SEQ = 0;
               if (r.status === 422 && !asked) {
                 asked = true;
                 return askNameClash(file.name, safeAudioName(file.name, 1), function (choice) {
+                  if (choice === "use") {
+                    /* the file is already in audio/ - put it on this page as it is */
+                    say("using the file already in the repo", "ok");
+                    try { audioListingNote(audioFileOf({ id: id })); } catch (e0) {}
+                    try { audioListingRefresh(); } catch (e1) {}
+                    MEDIA.add(l, "audio", id, file.name, true);
+                    if (onDone) onDone(id);
+                    return end(true);
+                  }
                   if (choice === "both") { attempt = 1; id = safeAudioName(file.name, 1); return putFile(); }
                   if (choice === "replace") {
                     /* replacing needs the sha of the file that is already there */
