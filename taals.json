@@ -1,4 +1,158 @@
 {
- "at": 0,
- "list": []
+ "at": 1798528702604,
+ "list": [
+  {
+   "id": "tl_दादरा",
+   "group": "Taal",
+   "taal": "दादरा",
+   "title": "Theka",
+   "sub": "6 matra",
+   "taalMeta": {
+    "matras": 6,
+    "vib": [
+     3,
+     3
+    ],
+    "tali": [
+     1
+    ],
+    "khali": [
+     4
+    ]
+   },
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धा धिं ना | धा तिं ना"
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "tl_एक ताल",
+   "group": "Taal",
+   "taal": "एक ताल",
+   "title": "Theka",
+   "sub": "12 matra",
+   "taalMeta": {
+    "matras": 12,
+    "vib": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "tali": [
+     1,
+     5,
+     9,
+     11
+    ],
+    "khali": [
+     3,
+     7
+    ]
+   },
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धिं धिं धा गे | ते टे क ता | ग दि गे ना"
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "tl_रूपक",
+   "group": "Taal",
+   "taal": "रूपक",
+   "title": "Theka",
+   "sub": "7 matra",
+   "taalMeta": {
+    "matras": 7,
+    "vib": [
+     3,
+     2,
+     2
+    ],
+    "tali": [
+     4,
+     6
+    ],
+    "khali": [
+     1
+    ]
+   },
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धिं ना | धिं धिं ना | ति ना"
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "tl_केहेरवा",
+   "group": "Taal",
+   "taal": "केहेरवा",
+   "title": "Theka",
+   "sub": "8 matra",
+   "taalMeta": {
+    "matras": 8,
+    "vib": [
+     4,
+     4
+    ],
+    "tali": [
+     1
+    ],
+    "khali": [
+     5
+    ]
+   },
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धा गे ना ति | ना का धिं ना"
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "tl_चौ ताल",
+   "group": "Taal",
+   "taal": "चौ ताल",
+   "title": "Theka",
+   "sub": "12 matra",
+   "taalMeta": {
+    "matras": 12,
+    "vib": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "tali": [
+     1,
+     5,
+     9,
+     11
+    ],
+    "khali": [
+     3,
+     7
+    ]
+   },
+   "lines": [
+    {
+     "label": "Common theka",
+     "text": "धा धा | दिं ता | किट धा | दिं ता | तिट कत | गदि गेन"
+    }
+   ],
+   "media": []
+  }
+ ]
 }
