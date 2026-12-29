@@ -20,7 +20,7 @@ def out(rows):
             F += 1
 
 
-def body(choice, extra):
+def body(choice, extra, expect_ask=True):
     js = lib.MOCKGIT + """
   function q(s){ return document.querySelector(s); }
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
@@ -45,22 +45,28 @@ def body(choice, extra):
     input.dispatchEvent(new Event('change'));
     await wait(1200);
 
-    chk('it asks instead of deciding for me', function () {
-      return q('#clashBoth') ? true : 'no prompt appeared'; });
-
-    chk('and nothing is on the page before I answer', function () {
-      return !/first/.test(tabs()) ? true : ('tabs: ' + tabs()); });
-
-    var btn = q('#CHOICE');
-    if (btn) btn.click();
-    await wait(2000);
+ASK
 
 EXTRA
 
     chk('no JS errors', function () { return window.__ERR.length === 0 ? true : window.__ERR.join('; '); });
   })();
 """
-    return js.replace("CHOICE", choice).replace("EXTRA", extra)
+    if expect_ask:
+        ask = ("chk('it asks instead of deciding for me', function () {"
+               " return q('#clashBoth') ? true : 'no prompt appeared'; });"
+               "chk('and nothing is on the page before I answer', function () {"
+               " return !/first/.test(tabs()) ? true : ('tabs: ' + tabs()); });"
+               "var btn = q('#" + choice + "');"
+               "if (btn) btn.click();"
+               "await wait(2000);")
+    else:
+        ask = ("chk('a file on no page is replaced without a question', function () {"
+               " return !q('#clashBoth') ? true : 'it asked about an orphan file'; });"
+               "chk('and the recording is on the page', function () {"
+               " return /first/.test(tabs()) ? true : ('tabs: ' + tabs()); });")
+    return js.replace("EXTRA", extra).replace("ASK", ask)
+
 
 
 KEEP_BOTH = """
@@ -85,11 +91,18 @@ CANCEL = """
       return !/first/.test(tabs()) ? true : ('tabs: ' + tabs()); });
 """
 
+# THE FILE IS ON ANOTHER PAGE, so the app has to ask (v8.151.71: a file that NO page lists is
+# replaced quietly instead - that is the last case below).
+ON_OTHER = {"alkomal": {"hidden": [], "added": [
+    {"kind": "audio", "id": "first.mp3", "aid": "f_first.mp3", "name": "first.mp3", "page": ""}]}}
+
 print("=== 53. A NAME ALREADY IN THE REPO ===")
-out(lib.run(body("clashBoth", KEEP_BOTH), sect="aaroh", edit=True, media={}, marks={}))
+out(lib.run(body("clashBoth", KEEP_BOTH), sect="aaroh", edit=True, media=ON_OTHER, marks={}))
 print("--- replace ---")
-out(lib.run(body("clashReplace", REPLACE), sect="aaroh", edit=True, media={}, marks={}))
+out(lib.run(body("clashReplace", REPLACE), sect="aaroh", edit=True, media=ON_OTHER, marks={}))
 print("--- cancel ---")
-out(lib.run(body("clashCancel", CANCEL), sect="aaroh", edit=True, media={}, marks={}))
+out(lib.run(body("clashCancel", CANCEL), sect="aaroh", edit=True, media=ON_OTHER, marks={}))
+print("--- a file on no page ---")
+out(lib.run(body("clashBoth", "", expect_ask=False), sect="aaroh", edit=True, media={}, marks={}))
 
 print("SUBTOTAL pass=%d fail=%d" % (P, F))

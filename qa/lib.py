@@ -89,7 +89,9 @@ MOCKGIT = r"""
       }
       /* a folder listing: the Settings panel reads audio/ folder by folder */
       var dir = /\/contents\/(audio(?:\/[^?]*)?)$/.exec(url);
-      if (method === "GET" && dir) {
+      /* A FILE IS NOT A FOLDER: only audio/ and audio/clips list; audio/<name> must answer with
+         the file's sha, which is what a replace sends (v8.151.71: an orphan file is replaced). */
+      if (method === "GET" && dir && (dir[1] === "audio" || dir[1] === "audio/clips")) {
         var d = dir[1];
         var listing = (d === "audio")
           ? [{ type: "file", name: "\u092c\u094b\u0932\u0924\u094b-\u092e\u0943\u0926\u0902\u0917-1.mp3",
