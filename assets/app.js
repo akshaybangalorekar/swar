@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.70";   // the page says why the app did not start
+  var APP_VERSION = "8.151.71";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2045,6 +2045,23 @@ var UPLOAD_SEQ = 0;
 
   /* A NAME THAT IS ALREADY IN THE REPO IS YOUR DECISION, NOT THE APP'S.
      It used to add "-2" on its own, which is fine until you meant to replace a bad take. */
+  /* IS THIS FILE ON ANY PAGE? (v8.151.71)
+     A recording belongs to the page it was added to - its entry sits in that page's list in
+     media.json. A file in audio/ that no page lists is an orphan: left behind when a recording
+     was taken off a page and "Delete the mp3 from the repo as well" was not answered yes. */
+  function fileOnAPage(id) {
+    var me = state.mediaEdit || {};
+    var hit = false;
+    var bare = String(id).replace(/\.mp3$/i, "");
+    Object.keys(me).forEach(function (lid) {
+      var e = me[lid] || {};
+      (e.added || []).forEach(function (a) {
+        if (!a) return;
+        if (String(a.id) === String(id) || String(a.id) === bare || String(a.aid) === "f_" + id) hit = true;
+      });
+    });
+    return hit;
+  }
   function askNameClash(name, nextName, cb) {
     /* THE FILE MAY ALREADY BE THERE FROM AN EARLIER UPLOAD (v8.151.70). Taking a recording
        off a page hides it; the mp3 stays in audio/ unless "Delete the mp3 from the repo as
@@ -2184,6 +2201,27 @@ var UPLOAD_SEQ = 0;
               /* 422 without a sha means that name is already in the repo. Ask. */
               if (r.status === 422 && !asked) {
                 asked = true;
+                /* replacing needs the sha of the file that is already there */
+                function replaceOld() {
+                  say("looking up the old file\u2026");
+                  var api2 = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id);
+                  return fetch(api2, { headers: ghHdr(tok), cache: "no-store" })
+                    .then(function (r2) { return r2 && r2.ok ? r2.json() : null; })
+                    .then(function (j) {
+                      if (!j || !j.sha) { say("could not find the old file to replace", "bad"); return end(false); }
+                      return putFile(id, j.sha);
+                    })
+                    .catch(function () { say("could not reach the repo to replace it", "bad"); end(false); });
+                }
+                /* A FILE NO PAGE USES IS AN ORPHAN (v8.151.71) - left in audio/ when a recording
+                   was taken off its page and the mp3 was not deleted with it. Uploading the same
+                   file again on another page met that orphan and asked a question with no good
+                   answer: a file that belongs to no page belongs to this one, so it is simply
+                   replaced by this upload. A file another page still shows is asked about. */
+                if (!fileOnAPage(id)) {
+                  say("the old copy is on no page \u2014 replacing it", "ok");
+                  return replaceOld();
+                }
                 return askNameClash(file.name, safeAudioName(file.name, 1), function (choice) {
                   if (choice === "use") {
                     /* the file is already in audio/ - put it on this page as it is */
@@ -2195,18 +2233,7 @@ var UPLOAD_SEQ = 0;
                     return end(true);
                   }
                   if (choice === "both") { attempt = 1; id = safeAudioName(file.name, 1); return putFile(); }
-                  if (choice === "replace") {
-                    /* replacing needs the sha of the file that is already there */
-                    say("looking up the old file\u2026");
-                    var api2 = "https://api.github.com/repos/akshaybangalorekar/swar/contents/audio/" + encodeURIComponent(id);
-                    return fetch(api2, { headers: ghHdr(tok), cache: "no-store" })
-                      .then(function (r2) { return r2 && r2.ok ? r2.json() : null; })
-                      .then(function (j) {
-                        if (!j || !j.sha) { say("could not find the old file to replace", "bad"); return end(false); }
-                        return putFile(id, j.sha);
-                      })
-                      .catch(function () { say("could not reach the repo to replace it", "bad"); end(false); });
-                  }
+                  if (choice === "replace") return replaceOld();
                   say("left it alone \u2014 nothing was uploaded", "");
                   return end(false);
                 });
