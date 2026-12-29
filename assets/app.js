@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.4";   // the page says why the app did not start
+  var APP_VERSION = "9.0.5";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -9128,22 +9128,28 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     if (!page || !alId || !key) return;
     var e = mediaEditFor(page.id);
     e.alrec = e.alrec || {};
-    if (e.alrec[alId] === key) return;
+    var was = e.alrec[alId];
+    if (was === key) return;
     e.alrec[alId] = key;
     try { mediaEditSaveAndPush(); } catch (e2) {}
+    /* THE COPY ALREADY CUT CAME FROM THE OTHER FILE (v9.0.5): it is dropped, so the line
+       plays from the recording it belongs to and a new copy is cut when the span is set. */
+    if (was) {
+      try {
+        var lines = page.lines || [];
+        for (var i = 0; i < lines.length; i++) {
+          if (!lines[i] || lines[i].srcLesson !== alId) continue;
+          var tgt = writeTargetFor(page, i);
+          var ts = takesOf(tgt.store && tgt.store[tgt.key]);
+          if (ts && ts.length) for (var j = 0; j < ts.length; j++) delete ts[j].clip;
+        }
+        try { saveAllLocal(); schedulePush(); } catch (e4) {}
+      } catch (e3) {}
+    }
   }
   function pageRecordingForAlankar(page, o) {
     if (!page || !o) return -1;
     var ms = page.media || [];
-    /* what this alankar was given before - the id it was filed under */
-    var remembered = alRecMap(page)[o.id];
-    if (remembered) {
-      for (var j = 0; j < ms.length; j++) {
-        var mm = ms[j];
-        if (!mm || mm.hidden) continue;
-        if (String(mm.aid) === String(remembered) || String(mm.id) === String(remembered)) return j;
-      }
-    }
     var cat = (alankarCatOf(page.id) || {}).k || "";
     var word = { komal: "\u0915\u094b\u092e\u0932", shuddha: "\u0936\u0941\u0926\u094d\u0927" }[cat] || "";
     function byNum(num) {
@@ -9163,14 +9169,25 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       }
       return h;
     }
-    var hit = byNum(alNumber(o));
-    /* THE NUMBER THE ALANKAR WAS BORN WITH (v9.0.3). Its id carries it - al18 - and the file
-       was named after it. A card renumbered before the match was remembered still finds its
-       own recording this way. */
+    /* THE NUMBER THE ALANKAR WAS BORN WITH COMES FIRST (v9.0.5). Its id carries it - al18 -
+       and its file is named after it. The number in the circle is the LAST thing tried: once
+       a card is renumbered, that number belongs to ANOTHER alankar, and its file was taken -
+       alankar 18 numbered 20 played "अलंकार २० - शुद्ध.mp3", and the offset, set to 1:23,
+       came back cut to that shorter file's 1:16. */
+    var idm = /^al(\d+)$/.exec(o.id || "");
+    var hit = idm ? byNum(+idm[1]) : -1;
     if (hit < 0) {
-      var idm = /^al(\d+)$/.exec(o.id || "");
-      if (idm) hit = byNum(+idm[1]);
+      /* what this alankar was given before - the id it was filed under */
+      var remembered = alRecMap(page)[o.id];
+      if (remembered) {
+        for (var j = 0; j < ms.length; j++) {
+          var mm = ms[j];
+          if (!mm || mm.hidden) continue;
+          if (String(mm.aid) === String(remembered) || String(mm.id) === String(remembered)) { hit = j; break; }
+        }
+      }
     }
+    if (hit < 0) hit = byNum(alNumber(o));
     if (hit >= 0) {
       var got = ms[hit];
       alRecRemember(page, o.id, got.aid || got.id);
