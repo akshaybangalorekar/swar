@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.55";   // the page says why the app did not start
+  var APP_VERSION = "8.151.53";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3321,7 +3321,7 @@ var UPLOAD_SEQ = 0;
             kh += '<button class="mv kn-ren" data-id="' + song.id + '" title="Rename this song">\u270e</button>' +
                   '<button class="mv kn-mv" data-id="' + song.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
                   '<button class="mv kn-mv" data-id="' + song.id + '" data-d="1" title="Move down">' + ico("down") + '</button>' +
-                  '<button class="mv kn-x" data-id="' + song.id + '" title="Remove this song">\u2715</button>';
+                  '<button class="mv kn-x" data-id="' + song.id + '" title="Remove this song">\u2715</button>";
           }
           kh += "</div>";
         });
@@ -3976,9 +3976,10 @@ var UPLOAD_SEQ = 0;
      साधना must not let an empty file wipe a device's own lines while मंच has a timestamp rule. */
   function listPull(url, fileName, apply, cb) {
     var tok = getToken();
-    var p = tok ? ghGet(tok, url).then(function (c) { return c.data; })
-                : fetchPublic(fileName + "?t=" + Date.now());
-    p.then(function (j) {
+    var p = tok ? ghGet(tok, url).then(function (c) { return (c && c.data) ? c.data : null; })
+                      .catch(function () { return null; })
+                : Promise.resolve(null);
+    p.then(function (d) { return d || pubJson(fileName); }).then(function (j) {
       if (!j || typeof j !== "object" || !Array.isArray(j.list)) { if (cb) cb("fail"); return; }
       try { apply(j); } catch (e) {}
       if (cb) cb("ok");
@@ -3997,8 +3998,9 @@ var UPLOAD_SEQ = 0;
        showed up on any device. */
     var tok = getToken();
     var p = tok ? ghGet(tok, MEDIA_JSON).then(function (c) { return c.ok ? c.data : null; })
-                : fetchPublic("media.json?t=" + Date.now());
-    p.then(function (j) {
+                      .catch(function () { return null; })
+                : Promise.resolve(null);
+    p.then(function (d) { return d || pubJson("media.json"); }).then(function (j) {
       if (!j || typeof j !== "object") { if (cb) cb("fail"); return; }
       var theirs = (j.list && typeof j.list === "object" && !Array.isArray(j.list)) ? j.list
                  : (Array.isArray(j.list) ? {} : j);
@@ -7237,8 +7239,9 @@ var UPLOAD_SEQ = 0;
     var tok = getToken();
     var p = tok
       ? ghGet(tok, EDITS).then(function (cur) { return cur.ok ? cur.data : null; })
-      : fetchPublic("edits.json?t=" + Date.now());
-    p.then(function (j) {
+              .catch(function () { return null; })
+      : Promise.resolve(null);
+    p.then(function (d) { return d || pubJson("edits.json"); }).then(function (j) {
       if (j === null || typeof j !== "object") { if (cb) cb("fail"); return; }
       state.edits = mergeEdits(state.edits || {}, j);
       noteSavedAt(newestAt(j));
@@ -9418,20 +9421,28 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       .then(function (r) { if (!r.ok) { var e = new Error("http"); e.status = r.status; throw e; } return r.json(); })
       .catch(function () { return null; });
   }
+  /* A READ THAT FAILS WITH THE TOKEN IS TRIED AGAIN WITHOUT IT (v8.151.56). An expired token,
+     or one that cannot read this repo, blocked every pull: the app showed an empty library
+     while the data sat in the repo, which is public. */
+  function pubJson(fileName) {
+    return Promise.all([
+      fetchPublic(fileName + "?t=" + Date.now()),
+      fetchPublic("https://raw.githubusercontent.com/akshaybangalorekar/swar/main/" + fileName + "?t=" + Date.now())
+    ]).then(function (b) {
+      var a = b[0], c = b[1];
+      if (!a) return c;
+      if (!c) return a;
+      return (fileName === "marks.json") ? (marksFreshness(a) >= marksFreshness(c) ? a : c) : a;
+    });
+  }
   function pullMarks(cb) {
     var tok = getToken();
     var badRead = false;
     var p = tok
       ? ghGet(tok).then(function (cur) { if (!cur.ok) { badRead = true; return null; } return cur.data; })
-      : Promise.all([
-          fetchPublic("marks.json?t=" + Date.now()),
-          fetchPublic("https://raw.githubusercontent.com/akshaybangalorekar/swar/main/marks.json?t=" + Date.now())
-        ]).then(function (both) {
-          var a = both[0], b = both[1];
-          if (!a) return b;
-          if (!b) return a;
-          return marksFreshness(a) >= marksFreshness(b) ? a : b;
-        });
+              .catch(function () { badRead = true; return null; })
+      : Promise.resolve(null);
+    p = p.then(function (d) { return d || pubJson("marks.json"); });
     p.then(function (j) {
       if (j === null || typeof j !== "object") { state.pullFailed = true; setSyncProblem("pull", badRead ? "noread" : "noreach"); if (cb) cb("fail"); retryPull(); return; }
       /* MERGE, do not replace.
