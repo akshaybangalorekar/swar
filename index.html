@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=8.151.52">
+<link rel="stylesheet" href="assets/style.css?v=8.151.53">
 </head>
 <body>
 <header class="sk-head">
@@ -69,7 +69,51 @@
 <script src="assets/prompt.js?v=12"></script>
 <script src="assets/tools.js?v=9"></script>
 <script src="assets/clipcut.js?v=2"></script>
-<script src="assets/app.js?v=8.151.52"></script>
+<script src="assets/app.js?v=8.151.53" onerror="window.__appScriptFailed=true"></script>
+  <script>
+  /* THE PAGE SAYS WHY THE APP DID NOT START (v8.151.53). It used to fail in silence: the shell
+     showed and nothing else, with nothing to go on. A red bar at the foot now carries the
+     error, and if the app script itself failed to load it is asked for once more with a
+     fresh query. */
+  (function () {
+    function show(msg) {
+      try {
+        var d = document.getElementById("bootErr");
+        if (!d) {
+          d = document.createElement("div");
+          d.id = "bootErr";
+          d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#3a1010;" +
+            "color:#ffd7d7;font:12px/1.45 ui-monospace,monospace;padding:8px 10px;white-space:pre-wrap;" +
+            "border-top:1px solid #7a2020";
+          (document.body || document.documentElement).appendChild(d);
+        }
+        d.textContent = msg;
+      } catch (e) {}
+    }
+    window.addEventListener("error", function (e) {
+      if (e && e.target && e.target.tagName === "SCRIPT") {
+        show("app script failed to load: " + (e.target.src || ""));
+        return;
+      }
+      show("error: " + ((e && e.message) || "?") + " @ " +
+        (((e && e.filename) || "").split("/").pop()) + ":" + ((e && e.lineno) || 0));
+    }, true);
+    window.addEventListener("unhandledrejection", function (e) {
+      show("promise rejected: " + ((e && e.reason && (e.reason.message || e.reason)) || "?"));
+    });
+    window.addEventListener("load", function () {
+      if (window.__APP_BOOTED) return;
+      if (window.__appScriptFailed) {
+        show("the app script did not load \u2014 asking again\u2026");
+        var s2 = document.createElement("script");
+        s2.src = "assets/app.js?retry=" + Date.now();
+        document.body.appendChild(s2);
+      } else {
+        show("the app script loaded but did not start \u2014 the message above says why");
+      }
+    });
+  })();
+  </script>
   <script>
   /* SELF-HEAL (v8.151.52). If the page has come up without its stylesheet - which is what a
      stale or broken service worker does - drop the worker and its caches, then reload once

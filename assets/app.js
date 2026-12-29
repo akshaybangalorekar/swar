@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.52";   // a page that lost its stylesheet heals itself
+  var APP_VERSION = "8.151.53";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -10654,6 +10654,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   applyAdds();
   renderSyncNote();
   renderTabs();
+  /* the page's own script watches for this - without it the shell sat there with no word */
+  try { window.__APP_BOOTED = true; } catch (e) {}
   pullMarks();
   manchPull();
   try { kanthPull(); } catch (e) {}
