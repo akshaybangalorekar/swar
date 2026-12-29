@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.2";   // the page says why the app did not start
+  var APP_VERSION = "9.0.3";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1234,6 +1234,15 @@
     if (ans == null) return;
     var n = parseInt(String(ans).replace(/[^0-9]/g, ""), 10);
     if (!n || n < 1) { mkMsg("That is not a number \u2014 the number is left as it was."); return; }
+    /* THE CARD KEEPS ITS RECORDING (v9.0.3): fix the match under the alankar's own id before
+       the number it was matched by changes. */
+    try {
+      var pg = lesson(state.lessonId);
+      if (pg && alankarCatOf(pg.id)) {
+        var pi = pageRecordingForAlankar(pg, o);
+        if (pi >= 0) { var pm = (pg.media || [])[pi]; alRecRemember(pg, o.id, pm.aid || pm.id); }
+      }
+    } catch (e0) {}
     o.title = "Alankar " + n;
     /* a made alankar is kept in sk_alankars; its title goes with the record. A data alankar's
        new number is kept there too, or it would be back to its old one on the next load. */
@@ -4231,6 +4240,11 @@ var UPLOAD_SEQ = 0;
         if (b.renamed && typeof b.renamed === "object") {
           a.renamed = a.renamed || {};
           Object.keys(b.renamed).forEach(function (k2) { if (!a.renamed[k2]) a.renamed[k2] = b.renamed[k2]; });
+        }
+        /* which recording each alankar card was given (v9.0.3) */
+        if (b.alrec && typeof b.alrec === "object") {
+          a.alrec = a.alrec || {};
+          Object.keys(b.alrec).forEach(function (k3) { if (!a.alrec[k3]) a.alrec[k3] = b.alrec[k3]; });
         }
       });
       state.mediaEdit = mine;
@@ -9037,24 +9051,66 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
      on the alankar lesson, so a card asked lesson(srcLesson).media, found nothing, and said
      "has no recording yet" however much was recorded. An alankar with its own recording still
      wins; otherwise the page's recording for that alankar is found by its number in the name. */
+  /* WHICH RECORDING A CARD KEEPS WHEN THE ALANKAR IS RENUMBERED (v9.0.3).
+     The page's files are named after the number - "अलंकार १८ - कोमल.mp3" - so a card was
+     matched to its recording by that number. Change the number in the circle and the match
+     broke: the card said "no recording on this page yet" and its offset had nothing to play.
+     The match is now remembered by the alankar's own id (its id never changes) the first time
+     it is made, and the number is only used to make that first match. */
+  function alRecMap(page) {
+    var e = (state.mediaEdit || {})[page.id] || {};
+    return (e.alrec && typeof e.alrec === "object") ? e.alrec : {};
+  }
+  function alRecRemember(page, alId, key) {
+    if (!page || !alId || !key) return;
+    var e = mediaEditFor(page.id);
+    e.alrec = e.alrec || {};
+    if (e.alrec[alId] === key) return;
+    e.alrec[alId] = key;
+    try { mediaEditSaveAndPush(); } catch (e2) {}
+  }
   function pageRecordingForAlankar(page, o) {
     if (!page || !o) return -1;
-    var n = alNumber(o);
-    if (!n) return -1;
-    var dn = String(n).replace(/[0-9]/g, function (d) {
-      return "\u0966\u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e\u096f"[+d];
-    });
-    var re = new RegExp("\u0905\u0932\u0902\u0915\u093e\u0930\\s*" + dn + "(?![0-9\u0966-\u096f])");
+    var ms = page.media || [];
+    /* what this alankar was given before - the id it was filed under */
+    var remembered = alRecMap(page)[o.id];
+    if (remembered) {
+      for (var j = 0; j < ms.length; j++) {
+        var mm = ms[j];
+        if (!mm || mm.hidden) continue;
+        if (String(mm.aid) === String(remembered) || String(mm.id) === String(remembered)) return j;
+      }
+    }
     var cat = (alankarCatOf(page.id) || {}).k || "";
     var word = { komal: "\u0915\u094b\u092e\u0932", shuddha: "\u0936\u0941\u0926\u094d\u0927" }[cat] || "";
-    var ms = page.media || [], hit = -1;
-    for (var i = 0; i < ms.length; i++) {
-      var m = ms[i];
-      if (!m || m.hidden) continue;
-      var nm = String(m.name || m.cls || m.id || "");
-      if (!re.test(nm)) continue;
-      if (word && nm.indexOf(word) >= 0) return i;      // the page's own take
-      if (hit < 0) hit = i;
+    function byNum(num) {
+      if (!num) return -1;
+      var dn = String(num).replace(/[0-9]/g, function (d) {
+        return "\u0966\u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e\u096f"[+d];
+      });
+      var re = new RegExp("\u0905\u0932\u0902\u0915\u093e\u0930\\s*" + dn + "(?![0-9\u0966-\u096f])");
+      var h = -1;
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (!m || m.hidden) continue;
+        var nm = String(m.name || m.cls || m.id || "");
+        if (!re.test(nm)) continue;
+        if (word && nm.indexOf(word) >= 0) return i;          // the page's own take
+        if (h < 0) h = i;
+      }
+      return h;
+    }
+    var hit = byNum(alNumber(o));
+    /* THE NUMBER THE ALANKAR WAS BORN WITH (v9.0.3). Its id carries it - al18 - and the file
+       was named after it. A card renumbered before the match was remembered still finds its
+       own recording this way. */
+    if (hit < 0) {
+      var idm = /^al(\d+)$/.exec(o.id || "");
+      if (idm) hit = byNum(+idm[1]);
+    }
+    if (hit >= 0) {
+      var got = ms[hit];
+      alRecRemember(page, o.id, got.aid || got.id);
     }
     return hit;
   }
