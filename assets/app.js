@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.68";   // the page says why the app did not start
+  var APP_VERSION = "8.151.69";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -5343,7 +5343,12 @@ var UPLOAD_SEQ = 0;
           }
           m._repoChecked = true;   /* once, so a failing file cannot loop on the listing */
           audioListingRefresh().then(function (names) {
-            if (names && names[_fn]) {
+            /* A LISTING THAT COULD NOT BE READ SAYS NOTHING (v8.151.69). "No answer" was taken
+               as "the file is gone", so a good recording was marked missing - and a missing
+               recording is hidden in view mode. The file vanished from the page the moment it
+               was played, and came back on the next reload when the listing was read again. */
+            if (!names) { m._repoChecked = false; return; }
+            if (names[_fn]) {
               m.missing = false;
               try { mkMsg("\u201c" + (m.name || m.id) + "\u201d is in the repo \u2014 the site is still publishing it. Try again in a minute."); } catch (e) {}
               return;
