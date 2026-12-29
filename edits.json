@@ -389,7 +389,7 @@
     ],
     "rows": 2
    },
-   "at": 1798547912727
+   "at": 1798587727103
   },
   "7": {
    "b": {
@@ -487,11 +487,11 @@
   },
   "1000": {
    "del": true,
-   "at": 1798547912724
+   "at": 1798587727100
   },
   "1001": {
    "del": true,
-   "at": 1798547912730
+   "at": 1798587727106
   },
   "1002": {
    "t": "सा रे _ध(sa) सा | सा _ध(sa) _प | _म _प _ध | _ध(sa) _ध(sa) सा",
@@ -4518,24 +4518,23 @@
    "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga"
   },
   "al19-0": {
-   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
-   "at": 1798548790960
+   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma "
   },
   "al18-1": {
-   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
-   "at": 1798548767446
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa"
   },
   "al19-1": {
-   "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga",
-   "at": 1798548767447
+   "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga"
   }
  },
  "alshuddha": {
   "47": {
-   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa "
+   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa ",
+   "at": 1798548916141
   },
   "48": {
-   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa"
+   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa",
+   "at": 1798548916222
   },
   "50": {
    "t": "sa ga | re ma | ga pa | ma dha | pa ni | Dha Sa | Ni Re | Sa Ga"
@@ -4544,24 +4543,19 @@
    "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga"
   },
   "al19-0": {
-   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa ",
-   "at": 1798548916141
+   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa "
   },
   "al19-1": {
-   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa",
-   "at": 1798548916222
+   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa"
   },
   "al20-0": {
-   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa",
-   "at": 1798550530092
+   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa"
   },
   "al20-1": {
-   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa",
-   "at": 1798550530172
+   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa"
   },
   "al18-0": {
-   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
-   "at": 1798550530243
+   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma "
   }
  },
  "alvideo": {
@@ -4578,20 +4572,16 @@
    "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga"
   },
   "al18-0": {
-   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
-   "at": 1798548767473
+   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma "
   },
   "al18-1": {
-   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
-   "at": 1798548767473
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa"
   },
   "al19-0": {
-   "t": "sa ga | re ma | ga pa | ma dha | pa ni | Dha Sa | Ni Re | Sa Ga",
-   "at": 1798548767473
+   "t": "sa ga | re ma | ga pa | ma dha | pa ni | Dha Sa | Ni Re | Sa Ga"
   },
   "al19-1": {
-   "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga",
-   "at": 1798548767473
+   "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga"
   }
  }
 }
