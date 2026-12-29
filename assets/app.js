@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.1";   // the page says why the app did not start
+  var APP_VERSION = "9.0.2";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2476,7 +2476,8 @@ var UPLOAD_SEQ = 0;
         '<div class="ex-sub">\u0938\u094d\u0935\u0930\u0938\u093e\u0927\u0928\u093e \u00b7 exported ' + new Date().toLocaleDateString() + '</div></div>';
       (l.lines || []).forEach(function (ln, i) {
         if (ln.bandish) h0 += exGrid(l, i, exportLabel(ln.label || ""));
-        else h0 += exLine(exportLabel(ln.label || ""), ln.text || "");
+        /* the page's own text - an alankar page keeps its copy in an edit, not in .text */
+        else h0 += exLine(exportLabel(ln.label || ""), lineText(l, i) || "");
       });
       h0 += '</div>';
       return h0;
@@ -3184,6 +3185,51 @@ var UPLOAD_SEQ = 0;
     try { localStorage.removeItem("sk_myAlCat"); } catch (e) {}
     try { syncMyAlCat(); } catch (e) {}
   }
+  /* THE ALANKAR PAGES EACH GET THEIR OWN COPY OF THE NOTATION (v9.0.2).
+     Before v9.0.1 a correction on an alankar page was filed on the ALANKAR itself, so one
+     edit showed on Komal, Shuddha and Alankar + Taal alike. Every alankar page now takes a
+     copy of what it shows today (its own edit under its own id), and the edits filed on the
+     alankar are dropped - from then on a page's notation is its own and a change on one page
+     can never reach another. Runs once per device. */
+  function splitAlankarPages() {
+    try { if (localStorage.getItem("sk_al_split") === "1") return; } catch (e) { return; }
+    var touched = 0, gone = 0;
+    (D.lessons || []).forEach(function (page) {
+      if (!page || page.group !== "Alankar" || !alankarCatOf(page.id)) return;
+      var lines = page.lines || [];
+      for (var li = 0; li < lines.length; li++) {
+        var ln = lines[li];
+        if (!ln || !ln.srcLesson) continue;
+        var key = editKeyFor(page, li);
+        var mine = (state.edits[page.id] || {})[key];
+        if (mine && !mine.del) continue;                       // already its own
+        var o = lesson(ln.srcLesson);
+        /* the alankar's own text BEFORE any edit - applyAdds writes an edit into .text, so
+           the untouched copy is the one it kept in _base */
+        var bl = (o && ((o._base && o._base[ln.srcLine]) || (o.lines && o.lines[ln.srcLine]))) || null;
+        var base = (bl && bl.text) || "";
+        var cur = lineText(page, li);
+        if (cur === base) continue;                            // nothing to copy
+        editsFor(page.id)[key] = { t: cur, at: Date.now() };
+        touched++;
+      }
+    });
+    /* the edits filed on the alankar are no longer anyone's copy */
+    Object.keys(state.edits || {}).forEach(function (id) {
+      if (alankarCatOf(id)) return;
+      var l = lesson(id);
+      if (l && l.group === "Alankar") { delete state.edits[id]; gone++; }
+    });
+    /* THE FLAG IS SET ONLY WHEN THERE WAS SOMETHING TO SPLIT. At boot this device's edits may
+       still be empty and the repo's arrive a moment later; the call after the pull does the
+       work then. */
+    if (touched || gone) {
+      try { localStorage.setItem("sk_al_split", "1"); } catch (e) {}
+      try { saveEdits(); } catch (e) {}
+      try { schedulePush(); } catch (e) {}
+    }
+  }
+
   /* THE FOURTH GROUP IS PUT INTO THE ONE ARRAY every reader already walks, so the rail, the
      stage, the tab's memory and the delete list all see it without being taught about it. */
   function syncMyAlCat() {
@@ -7504,6 +7550,7 @@ var UPLOAD_SEQ = 0;
       noteSavedAt(newestAt(j));
       saveEdits();
       applyAdds();                 // added lines that arrived from another device
+      try { splitAlankarPages(); } catch (e0) {}
       renderList();
       if (state.lessonId && GROUPS.indexOf(state.group) >= 0 && lesson(state.lessonId)) renderStage(lesson(state.lessonId));
       if (cb) cb("ok");
@@ -10895,6 +10942,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   try { applyDeletedRaags(); } catch (e) {}
   try { mergeMyAlankars(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
+  try { splitAlankarPages(); } catch (e) {}
   try { dropAlankarOwnMarks(); } catch (e) {}
   try { sweepStaleOffsets(); } catch (e) {}
   /* A STALE PAGE ON THE WRONG TAB. The tab and the page are stored separately, so the app
