@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.60";   // the page says why the app did not start
+  var APP_VERSION = "8.151.61";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1185,6 +1185,9 @@
         media: []
       };
       wizardClose();
+      /* THE PAGE IS KEPT (v8.151.61) - in this device's store and in taals.json, so the next
+         reload does not take it away and the video link and theka on it stay. */
+      try { myTaalsAdd(l); } catch (e0) {}
       createPage(l, "Added \u0924\u093e\u0932 \u201c" + nm + "\u201d \u2014 its \u091a\u0915\u094d\u0930, \u092e\u093e\u0924\u094d\u0930\u093e and \u0920\u0947\u0915\u093e are in.");
     };
   }
@@ -3475,6 +3478,7 @@ var UPLOAD_SEQ = 0;
           var l = lesson(b.dataset.id);
           askConfirm("Remove \u201c" + ((l && l.taal) || "this \u0924\u093e\u0932") + "\u201d? Its page and any timing on it go with it.", function () {
             D.lessons = D.lessons.filter(function (x) { return x.id !== b.dataset.id; });
+            try { myTaalsRemove(b.dataset.id); } catch (er0) {}
             try { saveAllLocal(); } catch (er) {}
             if (state.lessonId === b.dataset.id) {
               var nxt = lessonsOf("Taal")[0];
@@ -3919,6 +3923,59 @@ var UPLOAD_SEQ = 0;
       try { pruneGoneLessons(); } catch (e) {}
       try { renderList(); } catch (e) {}
       if (state.group === "Raag") { var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e2) {} } }
+    }, cb);
+  }
+
+  /* ---------- THE ताल PAGES THE OWNER MADE, IN THE REPO (v8.151.61) ----------
+     A ताल added from the + Add ताल dropdown was pushed into the page list in memory only: the
+     app kept a store for a made raag (sk_raags / raags.json) and for a made alankar
+     (sk_alankars), but none for a ताल. On the next reload the list is rebuilt from
+     assets/data.js, which holds only the two shipped taals, so the page vanished - and the
+     video link and any theka written on it vanished with it, because they are filed under
+     that page's id. The whole page record is kept here: id, taal, title, sub, taalMeta,
+     lines and media. */
+  var TAALS_JSON = "https://api.github.com/repos/akshaybangalorekar/swar/contents/taals.json";
+  function myTaals() {
+    try {
+      var r = JSON.parse(localStorage.getItem("sk_taals") || "[]");
+      return Array.isArray(r) ? r : [];
+    } catch (e) { return []; }
+  }
+  function myTaalsSave(list) {
+    try { localStorage.setItem("sk_taals", JSON.stringify(list || [])); } catch (e) {}
+  }
+  function myTaalsAdd(l) {
+    if (!l || !l.id) return;
+    var mine = myTaals().filter(function (x) { return x && x.id !== l.id; });
+    mine.push(l);
+    myTaalsSave(mine);
+    try { taalsSchedulePush(); } catch (e) {}
+  }
+  function myTaalsRemove(id) {
+    var mine = myTaals(), n = mine.length;
+    mine = mine.filter(function (x) { return x && x.id !== id; });
+    if (mine.length === n) return;
+    myTaalsSave(mine);
+    try { taalsSchedulePush(); } catch (e) {}
+  }
+  function taalsPush(cb) { listPush(TAALS_JSON, "Update taals", myTaals, cb); }
+  function taalsSchedulePush() { listSchedulePush("taals", taalsPush); }
+  function mergeMyTaals() {
+    myTaals().forEach(function (rec) {
+      if (!rec || !rec.id || lesson(rec.id)) return;
+      D.lessons.push(rec);
+    });
+  }
+  function taalsPull(cb) {
+    listPull(TAALS_JSON, "taals.json", function (j) {
+      var mine = myTaals(), have = {};
+      mine.forEach(function (r) { if (r && r.id) have[r.id] = 1; });
+      (j.list || []).forEach(function (r) { if (r && r.id && !have[r.id]) { mine.push(r); have[r.id] = 1; } });
+      myTaalsSave(mine);
+      if (mine.length > (j.list || []).length) { try { taalsSchedulePush(); } catch (e0) {} }
+      try { mergeMyTaals(); } catch (e) {}
+      try { renderList(); } catch (e) {}
+      if (state.group === "Taal") { var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e2) {} } }
     }, cb);
   }
   /* the recordings list itself - which files belong to which page, their order, their
@@ -10650,6 +10707,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   try { migrateMarksToIds(); } catch (e) {}
   loadEdits();
   mergeUserRaags();
+  try { mergeMyTaals(); } catch (e) {}
   try { applyDeletedRaags(); } catch (e) {}
   try { mergeMyAlankars(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
@@ -10687,13 +10745,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   manchPull();
   try { kanthPull(); } catch (e) {}
   try { raagsPull(); } catch (e) {}
+  try { taalsPull(); } catch (e) {}
   try { mediaPull(); } catch (e) {}
   try { sadhanaPull(); } catch (e) {}
   pullEdits();
   setInterval(autoSaveTick, 60000);    // background save + push every minute
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); }
-    else { pullMarks(); pullEdits(); try { kanthPull(); } catch (e) {} try { raagsPull(); } catch (e2) {} }
+    else { pullMarks(); pullEdits(); try { kanthPull(); } catch (e) {} try { raagsPull(); } catch (e2) {} try { taalsPull(); } catch (e3) {} }
   });
   window.addEventListener("pagehide", function () { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); });
   window.addEventListener("online", function () { flushPush(); });
