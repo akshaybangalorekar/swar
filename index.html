@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Yatra+One&family=Noto+Sans+Devanagari:wght@400;700;800&family=Baloo+2:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=8.151.58">
+<link rel="stylesheet" href="assets/style.css?v=8.151.59">
 </head>
 <body>
 <header class="sk-head">
@@ -69,7 +69,7 @@
 <script src="assets/prompt.js?v=12"></script>
 <script src="assets/tools.js?v=9"></script>
 <script src="assets/clipcut.js?v=2"></script>
-<script src="assets/app.js?v=8.151.58" onerror="window.__appScriptFailed=true"></script>
+<script src="assets/app.js?v=8.151.59" onerror="window.__appScriptFailed=true"></script>
   <script>
   /* THE PAGE SAYS WHY THE APP DID NOT START (v8.151.53). It used to fail in silence: the shell
      showed and nothing else, with nothing to go on. A red bar at the foot now carries the
@@ -95,7 +95,15 @@
         show("app script failed to load: " + (e.target.src || ""));
         return;
       }
-      show("error: " + ((e && e.message) || "?") + " @ " +
+      /* A RESOURCE THAT CANNOT LOAD IS NOT A REASON THE APP DID NOT START (v8.151.59).
+         This listener is on the capture phase, so it also hears every <audio>/<video>/<img>
+         that fails - and a Drive video cannot be played by a <video> element at all: the app
+         expects that and swaps in Drive's own player. Those events carry no message and no
+         file, so they printed "error: ? @ :0" over and over for something already handled.
+         Only a real script error (it has a message and its target is the window) is shown. */
+      if (e && e.target && e.target !== window) return;
+      if (!(e && e.message)) return;
+      show("error: " + e.message + " @ " +
         (((e && e.filename) || "").split("/").pop()) + ":" + ((e && e.lineno) || 0));
     }, true);
     window.addEventListener("unhandledrejection", function (e) {
