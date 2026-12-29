@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.59";   // the page says why the app did not start
+  var APP_VERSION = "8.151.60";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4296,6 +4296,13 @@ var UPLOAD_SEQ = 0;
          and its first offset could never be set. */
       if (usable.length) state.mediaIdx = bestOf(usable, id);
       else state.mediaIdx = -1;                        /* nothing of this part's is viewable now */
+      /* THE FILE MADE VISIBLE IS THE ONE THE PAGE OPENS ON (v8.151.60). In view mode the
+         audio player is shown only for a recording whose eye switch is on, so opening on any
+         other one would hide it again the moment the page loaded. */
+      if (!state.canEdit) {
+        var visOne = usable.filter(function (i) { return mediaShowOn(l, l.media[i] || {}); })[0];
+        if (visOne != null) state.mediaIdx = visOne;
+      }
     }
     else if (part) {
       var fm = -1;
@@ -4743,9 +4750,14 @@ var UPLOAD_SEQ = 0;
         var onThisPage = (m && m.page && state.raagSect && String(m.page) === String(state.raagSect));
         /* A RECORDING WHOSE FILE IS NOT IN THE REPO IS NOT SHOWN (v8.15150) - it cannot play.
            In edit mode it stays, marked "no mp3", so it can be seen and taken off the page. */
+        /* A RECORDING THE OWNER MADE VISIBLE KEEPS ITS TAB IN VIEW MODE (v8.151.60). The eye
+           switch on a tab says "show this file on the page" - but the row of tabs was drawn in
+           Edit only for audio, so the switch did nothing once editing was off: the file was
+           not there and could not be played. With the switch on, the tab (and its player) stay
+           in view mode too; with it off, view mode is as quiet as before. */
         if (!m.file && !m.hidden && (want.indexOf(i) >= 0 || onThisPage) &&
             !(m.missing && !state.canEdit) &&
-            (state.canEdit || (m.kind === "video" && !m.edit))) mine.push({ m: m, i: i });
+            (state.canEdit || (m.kind === "video" && !m.edit) || mediaShowOn(l, m))) mine.push({ m: m, i: i });
       });
       /* no fallback to every recording: a part shows its own and nothing else - showing
          everything put the bandish video on the aaroh and mukt pages. */
@@ -5128,15 +5140,19 @@ var UPLOAD_SEQ = 0;
       vupd();
       showCtl();
     } else {
+      /* THE PLAYER STAYS FOR A FILE MADE VISIBLE (v8.151.60). The audio transport used to be
+         shown in Edit only, so a recording the owner switched on with the eye had nothing to
+         play it with once editing was off. */
+      var plShow = state.editMode || state.canEdit || mediaShowOn(l, m);
       p.innerHTML =
-        '<div class="pl' + (state.editMode ? "" : " pl-hidden") + '">' +
+        '<div class="pl' + (plShow ? "" : " pl-hidden") + '">' +
           '<button class="pl-btn" id="plPlay" type="button" aria-label="play">' + ico("play") + '</button>' +
           '<button class="pl-btn sm" id="plBack" type="button" title="Back 5 seconds">' + ico("rew") + '</button>' +
           '<span class="pl-time" id="plTime">0:00 / 0:00</span>' +
           '<button class="pl-btn sm" id="plFwd" type="button" title="Forward 5 seconds">' + ico("ffw") + '</button>' +
         "</div>" +
         /* the element itself lives outside the stage - see audioFor() */
-        '<div class="sk-dim' + (state.editMode ? "" : " pl-hidden") + '">🎧 ' + esc(m.name) + "</div>";
+        '<div class="sk-dim' + (plShow ? "" : " pl-hidden") + '">🎧 ' + esc(m.name) + "</div>";
       var au = audioFor(mediaURL(m), m.id);
       state.audio = au;
       var srcs = audioSources(m), si = 0;
