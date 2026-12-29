@@ -1,5 +1,5 @@
 {
- "at": 1798532684877,
+ "at": 1798532733308,
  "list": [
   {
    "id": "kn_mwzhgmsv",
@@ -66,6 +66,18 @@
   {
    "id": "kn_my8e0tg1",
    "name": "राग भूपाली - लख छबि",
+   "taal": "तीन ताल",
+   "matras": 16,
+   "vibhag": [
+    4,
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "id": "kn_my8fy8bl",
+   "name": "New song",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
