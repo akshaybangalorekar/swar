@@ -182,8 +182,11 @@ html[data-theme="sage"] .sk-title{
   color:var(--banner-ink);
   text-shadow:0 1px 0 rgba(255,250,240,.75);
 }
-html[data-theme="gwalior"] .sk-sub,
-html[data-theme="sage"] .sk-sub{
+/* THE BANNER'S GHARANA LINE, AND ONLY THAT ONE (v9.0.1). .sk-sub is also the small second
+   line of a rail row - the ताल rail's "16 matra" - so an unscoped .sk-sub here set every
+   rail's second line in 22px Yatra One. Scoped to the lockup it belongs to. */
+html[data-theme="gwalior"] .sk-lockup .sk-sub,
+html[data-theme="sage"] .sk-lockup .sk-sub{
   /* the gharana is Devanagari too, in the same face, so the two lines read as one inscription */
   font-family:"Yatra One", "Noto Serif Devanagari", serif;
   font-size:22px; font-weight:400; letter-spacing:.05em; text-transform:none;
@@ -341,8 +344,8 @@ html[data-theme="sage"] .sk-lesson{ border-color:var(--line2) }
   html[data-theme="sage"] .sk-lockup{ flex:0 0 auto; align-items:flex-end; text-align:right }
   html[data-theme="gwalior"] .sk-title,
   html[data-theme="sage"] .sk-title{ font-size:40px }
-  html[data-theme="gwalior"] .sk-sub,
-  html[data-theme="sage"] .sk-sub{ font-size:14px }
+  html[data-theme="gwalior"] .sk-lockup .sk-sub,
+  html[data-theme="sage"] .sk-lockup .sk-sub{ font-size:14px }
   html[data-theme="gwalior"] .sk-ctrls,
   html[data-theme="sage"] .sk-ctrls{ margin-top:auto }
   html[data-theme="gwalior"] .sk-head,

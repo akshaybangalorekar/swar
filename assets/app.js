@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.0";   // the page says why the app did not start
+  var APP_VERSION = "9.0.1";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -7066,7 +7066,11 @@ var UPLOAD_SEQ = 0;
      edit is the alankar's: written to the alankar, where the page reads it back. */
   function editTargetFor(l, li) {
     var ln = (l && l.lines && l.lines[li]) || null;
-    if (ln && ln.srcLesson) {
+    /* AN ALANKAR PAGE KEEPS ITS OWN COPY OF THE NOTATION (v9.0.1). The page used to write the
+       correction to the alankar itself - the one home of the text - so a change made on the
+       Komal page also changed the same alankar on the Shuddha page. Komal and Shuddha are two
+       pages with their own copies: the correction is filed under the PAGE. */
+    if (ln && ln.srcLesson && !alankarCatOf(l.id)) {
       var o = lesson(ln.srcLesson);
       if (o && o !== l && o.lines && typeof ln.srcLine === "number") {
         return { id: o.id, key: editKeyFor(o, ln.srcLine) };
@@ -7086,17 +7090,18 @@ var UPLOAD_SEQ = 0;
     return (v && !v.del) ? v : null;   // a tombstone reads as "no edit"
   }
   function lineText(l, li) {
-    /* AN ALANKAR PAGE SHOWS THE ALANKAR'S OWN LINE, so its text is the alankar's text - read
-       from the alankar, which is where an edit to it is written too. */
+    /* A PAGE'S OWN COPY FIRST (v9.0.1): a correction made on an alankar page is that page's,
+       so the same alankar can read differently on Komal and on Shuddha. With no correction of
+       its own the page shows the alankar's text, as it always did. */
     var ln = l.lines[li];
+    var e = editOf(l.id, editKeyFor(l, li));
+    if (e && typeof e.t === "string") return e.t;
     if (ln && ln.srcLesson) {
       var o = lesson(ln.srcLesson);
       if (o && o !== l && typeof ln.srcLine === "number" && o.lines && o.lines[ln.srcLine]) {
         return lineText(o, ln.srcLine);
       }
     }
-    var e = editOf(l.id, editKeyFor(l, li));
-    if (e && typeof e.t === "string") return e.t;
     return (ln.text || "");
   }
   function bandishRows(l, li) {
