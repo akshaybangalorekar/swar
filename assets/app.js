@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.3";   // the page says why the app did not start
+  var APP_VERSION = "9.0.4";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1234,6 +1234,19 @@
     if (ans == null) return;
     var n = parseInt(String(ans).replace(/[^0-9]/g, ""), 10);
     if (!n || n < 1) { mkMsg("That is not a number \u2014 the number is left as it was."); return; }
+    /* ONE ALANKAR PER NUMBER ON A PAGE (v9.0.4). Numbering a card to a number another card
+       on this page already has left two cards with the same number in the rail of numbers. */
+    try {
+      var pg0 = lesson(state.lessonId);
+      if (pg0 && alankarCatOf(pg0.id)) {
+        var dup = (pg0.lines || []).some(function (x) {
+          if (!x || !x.srcLesson || x.srcLesson === o.id) return false;
+          var ox = lesson(x.srcLesson);
+          return !!(ox && alNumber(ox) === n);
+        });
+        if (dup) { mkMsg("Alankar " + n + " is already on this page \u2014 pick a number that is free."); return; }
+      }
+    } catch (e1) {}
     /* THE CARD KEEPS ITS RECORDING (v9.0.3): fix the match under the alankar's own id before
        the number it was matched by changes. */
     try {
@@ -3234,6 +3247,48 @@ var UPLOAD_SEQ = 0;
        work then. */
     if (touched || gone) {
       try { localStorage.setItem("sk_al_split", "1"); } catch (e) {}
+      try { saveEdits(); } catch (e) {}
+      try { schedulePush(); } catch (e) {}
+    }
+  }
+
+  /* THE ALANKAR PAGE EDITS ARE RE-KEYED BY THE ALANKAR (v9.0.4).
+     v9.0.2 filed them under the line's place on the page. Renumbering a card re-sorts the
+     page, so those edits slid onto their neighbours - 19 reading as 20 and 20 as 19. Each
+     one is moved to the key of the alankar whose text it holds (the alankar's own text, or
+     the place it sits in now if it holds a correction of its own). Runs once per device. */
+  function alankarKeyEdits() {
+    try { if (localStorage.getItem("sk_al_keyed") === "1") return; } catch (e) { return; }
+    var moved = 0;
+    (D.lessons || []).forEach(function (page) {
+      if (!page || page.group !== "Alankar" || !alankarCatOf(page.id)) return;
+      var e = state.edits[page.id];
+      if (!e || typeof e !== "object") return;
+      var lines = page.lines || [];
+      var byText = {};
+      lines.forEach(function (ln) {
+        if (!ln || !ln.srcLesson) return;
+        var o = lesson(ln.srcLesson);
+        if (!o) return;
+        var own = lineText(o, (typeof ln.srcLine === "number") ? ln.srcLine : 0);
+        if (own && !byText[own]) byText[own] = ln.srcLesson + "-" + ((typeof ln.srcLine === "number") ? ln.srcLine : 0);
+      });
+      Object.keys(e).forEach(function (k) {
+        if (/^al/.test(k)) return;                    // already keyed by the alankar
+        var v = e[k];
+        if (!v || v.del) return;
+        var li = +k, ln = lines[li];
+        if (!ln || !ln.srcLesson) return;
+        var want = (typeof v.t === "string" && byText[v.t]) ||
+                   (ln.srcLesson + "-" + ((typeof ln.srcLine === "number") ? ln.srcLine : 0));
+        if (e[want]) { delete e[k]; moved++; return; }  // that alankar already has its own
+        e[want] = v;
+        delete e[k];
+        moved++;
+      });
+    });
+    if (moved) {
+      try { localStorage.setItem("sk_al_keyed", "1"); } catch (e) {}
       try { saveEdits(); } catch (e) {}
       try { schedulePush(); } catch (e) {}
     }
@@ -7120,6 +7175,13 @@ var UPLOAD_SEQ = 0;
   }
   function editKeyFor(l, li) {       // added lines are stored under their own index
     var ln = (l.lines || [])[li];
+    /* AN ALANKAR PAGE KEYS ITS EDIT BY THE ALANKAR, NOT BY ITS PLACE ON THE PAGE (v9.0.4).
+       The page sorts its cards by number, so renumbering one moved it and every later card
+       with it: an edit filed under a line index then sat on another alankar's card - 19 read
+       as 20 and 20 as 19. The key is the alankar's own id and its line, which no renumbering
+       can move - the same shape the offsets use (al18-0). */
+    if (ln && ln.srcLesson && alankarCatOf(l.id))
+      return ln.srcLesson + "-" + ((typeof ln.srcLine === "number") ? ln.srcLine : 0);
     return (ln && ln.added) ? String(ln.idx) : String(li);
   }
   /* WHERE A LINE'S EDIT IS FILED. On an alankar page the line is the alankar's own, so its
@@ -7565,6 +7627,7 @@ var UPLOAD_SEQ = 0;
       saveEdits();
       applyAdds();                 // added lines that arrived from another device
       try { splitAlankarPages(); } catch (e0) {}
+      try { alankarKeyEdits(); } catch (e1) {}
       renderList();
       if (state.lessonId && GROUPS.indexOf(state.group) >= 0 && lesson(state.lessonId)) renderStage(lesson(state.lessonId));
       if (cb) cb("ok");
@@ -10999,6 +11062,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   try { mergeMyAlankars(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
   try { splitAlankarPages(); } catch (e) {}
+  try { alankarKeyEdits(); } catch (e) {}
   try { dropAlankarOwnMarks(); } catch (e) {}
   try { sweepStaleOffsets(); } catch (e) {}
   /* A STALE PAGE ON THE WRONG TAB. The tab and the page are stored separately, so the app
