@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.57";   // the page says why the app did not start
+  var APP_VERSION = "8.151.58";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
