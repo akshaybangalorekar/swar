@@ -323,6 +323,7 @@
    }
   },
   "6": {
+   "label": "Bandish सखी मोरी (Sthayi)",
    "b": {
     "0": {
      "swar": [
@@ -377,7 +378,6 @@
      ]
     }
    },
-   "label": "Bandish सखी मोरी (Sthayi)",
    "bd": {
     "taal": "झपताल",
     "matras": 10,
@@ -388,7 +388,8 @@
      3
     ],
     "rows": 2
-   }
+   },
+   "at": 1798547912727
   },
   "7": {
    "b": {
@@ -484,8 +485,14 @@
     "rows": 3
    }
   },
-  "1000": {},
-  "1001": {},
+  "1000": {
+   "del": true,
+   "at": 1798547912724
+  },
+  "1001": {
+   "del": true,
+   "at": 1798547912730
+  },
   "1002": {
    "t": "सा रे _ध(sa) सा | सा _ध(sa) _प | _म _प _ध | _ध(sa) _ध(sa) सा",
    "label": "Mukt Aalap 2",
@@ -4436,12 +4443,10 @@
  },
  "al18": {
   "0": {
-   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
-   "at": 1798547937890
+   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma "
   },
   "1": {
-   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
-   "at": 1798546585918
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa"
   }
  },
  "al19": {
@@ -4495,6 +4500,60 @@
   },
   "1": {
    "t": "sa ni pa | ni dha ma | dha pa ga | pa ma re | ma ga sa "
+  }
+ },
+ "alkomal": {
+  "47": {
+   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
+   "at": 1798548790960
+  },
+  "48": {
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
+   "at": 1798548767446
+  },
+  "50": {
+   "t": "sa ga | re ma | ga pa | ma dha | pa ni | Dha Sa | Ni Re | Sa Ga",
+   "at": 1798548767447
+  },
+  "51": {
+   "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga",
+   "at": 1798548767447
+  }
+ },
+ "alshuddha": {
+  "47": {
+   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
+   "at": 1798548767459
+  },
+  "48": {
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
+   "at": 1798548767459
+  },
+  "50": {
+   "t": "sa ga | re ma | ga pa | ma dha | pa ni | Dha Sa | Ni Re | Sa Ga",
+   "at": 1798548767459
+  },
+  "51": {
+   "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga",
+   "at": 1798548767460
+  }
+ },
+ "alvideo": {
+  "47": {
+   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
+   "at": 1798548767473
+  },
+  "48": {
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
+   "at": 1798548767473
+  },
+  "50": {
+   "t": "sa ga | re ma | ga pa | ma dha | pa ni | Dha Sa | Ni Re | Sa Ga",
+   "at": 1798548767473
+  },
+  "51": {
+   "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga",
+   "at": 1798548767473
   }
  }
 }
