@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.61";   // the page says why the app did not start
+  var APP_VERSION = "8.151.62";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2860,7 +2860,14 @@ var UPLOAD_SEQ = 0;
       var wantB = bpart[1], kindB = bpart[2];
       (l.media || []).forEach(function (m, i) {
         if (!m || m.hidden) return;
-        if (m.page) { if (m.page === k) media.push(i); return; }
+        if (m.page) {
+          /* THE BANDISH'S OWN RECORDINGS BELONG ON ITS लयकारी AND तान PAGES TOO (v8.151.62).
+             A recording filed on the bandish page itself (page "bandish:2") was offered on that
+             page only, so the लयकारी / तान page said "listen to the recording" with no
+             recording to listen to - and a file switched on with the eye was nowhere on them. */
+          if (m.page === k || m.page === "bandish:" + wantB) media.push(i);
+          return;
+        }
         var ownB = (m.bnd == null ? "1" : String(m.bnd));
         if (ownB !== wantB) return;
         if (raagSects(m.cls || m.name).indexOf(kindB) >= 0) media.push(i);
