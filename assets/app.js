@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.53";   // the page says why the app did not start
+  var APP_VERSION = "8.151.57";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3321,7 +3321,7 @@ var UPLOAD_SEQ = 0;
             kh += '<button class="mv kn-ren" data-id="' + song.id + '" title="Rename this song">\u270e</button>' +
                   '<button class="mv kn-mv" data-id="' + song.id + '" data-d="-1" title="Move up">' + ico("up") + '</button>' +
                   '<button class="mv kn-mv" data-id="' + song.id + '" data-d="1" title="Move down">' + ico("down") + '</button>' +
-                  '<button class="mv kn-x" data-id="' + song.id + '" title="Remove this song">\u2715</button>";
+                  '<button class="mv kn-x" data-id="' + song.id + '" title="Remove this song">\u2715</button>';
           }
           kh += "</div>";
         });
