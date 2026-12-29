@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.67";   // the page says why the app did not start
+  var APP_VERSION = "8.151.68";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -481,15 +481,16 @@
     return fetch(AUDIO_LIST_URL + "?t=" + Date.now(), { headers: h, cache: "no-store" })
       .then(function (r) { return r && r.ok ? r.json() : null; })
       .then(function (arr) {
-        if (!arr || !arr.length) return;
+        if (!arr || !arr.length) return null;
         var names = {};
         arr.forEach(function (x) { if (x && x.type === "file" && x.name) names[x.name] = 1; });
         AUDIO_FILES = { at: Date.now(), names: names };
         try { localStorage.setItem("sk_audio_list", JSON.stringify(AUDIO_FILES)); } catch (e) {}
         try { markMissingAudio(); } catch (e) {}
         try { renderStage(lesson(state.lessonId)); } catch (e) {}
+        return names;
       })
-      .catch(function () {});
+      .catch(function () { return null; });
   }
   function audioFileOf(m) {
     var id = String((m && m.id) || "");
@@ -2165,6 +2166,9 @@ var UPLOAD_SEQ = 0;
               if (r.ok) {
                 say("uploaded \u2014 it plays now", "ok");
                 try { audioListingNote(audioFileOf({ id: id })); } catch (e0) {}
+                /* the repo's own listing, so the new file is known to be there even before the
+                   site publishes it (v8.151.68) */
+                try { audioListingRefresh(); } catch (e1) {}
                 MEDIA.add(l, "audio", id, file.name, true);
                 if (onDone) onDone(id);
                 return end(true);
@@ -5316,12 +5320,41 @@ var UPLOAD_SEQ = 0;
         /* EVERY SOURCE FAILED (v8.151.44): the file is not in the repo. Say so, and mark the
            recording so its tab reads "no mp3" - before, the player sat at 0:00 / 0:00 and
            nothing said why. The कंठस्थ recordings were in this state: the files had been
-           deleted by the 21 December clear while their entries stayed on the page. */
-        if (!m.missing) {
-          m.missing = true;
-          try { mkMsg("\u201c" + (m.name || m.id) + "\u201d is not in the repo \u2014 nothing to play."); } catch (e) {}
-          try { renderStage(lesson(state.lessonId) || l); } catch (e) {}
-        }
+           deleted by the 21 December clear while their entries stayed on the page.
+           BUT A FILE JUST UPLOADED IS IN THE REPO (v8.151.68): the site's own copy takes a
+           minute to publish, so the player failed and the recording was marked "no mp3" for a
+           file that was there all along. Ask the repo listing before calling it missing. */
+        try {
+          var _fn = audioFileOf(m);
+          var _names = AUDIO_FILES && AUDIO_FILES.names;
+          if (_names && _names[_fn]) {
+            /* it IS in the repo: the site has not published it yet */
+            m.missing = false;
+            try { mkMsg("\u201c" + (m.name || m.id) + "\u201d is in the repo \u2014 the site is still publishing it. Try again in a minute."); } catch (e) {}
+            return;
+          }
+          if (m._repoChecked) {
+            if (!m.missing) {
+              m.missing = true;
+              try { mkMsg("\u201c" + (m.name || m.id) + "\u201d is not in the repo \u2014 nothing to play."); } catch (e) {}
+              try { renderStage(lesson(state.lessonId) || l); } catch (e) {}
+            }
+            return;
+          }
+          m._repoChecked = true;   /* once, so a failing file cannot loop on the listing */
+          audioListingRefresh().then(function (names) {
+            if (names && names[_fn]) {
+              m.missing = false;
+              try { mkMsg("\u201c" + (m.name || m.id) + "\u201d is in the repo \u2014 the site is still publishing it. Try again in a minute."); } catch (e) {}
+              return;
+            }
+            if (!m.missing) {
+              m.missing = true;
+              try { mkMsg("\u201c" + (m.name || m.id) + "\u201d is not in the repo \u2014 nothing to play."); } catch (e) {}
+              try { renderStage(lesson(state.lessonId) || l); } catch (e) {}
+            }
+          });
+        } catch (e) {}
       });
       au.addEventListener("play", function () { ensureLoop(); syncLineBtns(); });
       au.addEventListener("pause", function () { syncLineBtns(); });
