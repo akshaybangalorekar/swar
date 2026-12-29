@@ -2793,19 +2793,15 @@ body::before, body::after { background: none !important; }
 .bnd-flat .bnd-swar .bnd-cell{ font-size:22px; padding:2px 1px }
 .bnd-flat .bnd-nums .bnd-cell{ font-size:12px }
 
-/* ---------- ONE SIZE, ONE LINE (v8.151.58) ----------
+/* ---------- ONE SIZE FOR THE MAIN SWAR (v8.151.58, put right in v8.151.63) ----------
    The flat grid sizes its cells at 22px, but every swar inside them still took the 16px of
    the older grid - while a swar with a कण was 1em and so 22px. The columns with a कण (12, 13,
-   14 on तान 1) therefore read a size larger than their neighbours. Every swar in the grid is
-   now the cell's own size, कण or not, and the कण sits beside its swar on the same line
-   instead of floating above it and riding up over the matra numbers. */
+   14 on तान 1) therefore read a size larger than their neighbours. Every main swar in the
+   grid is now the cell's own size, कण or not.
+   THE कण STAYS WHERE THE NOTATION PUTS IT - above or below its swar, in its own lane, at its
+   own smaller size. v8.151.58 had also pulled it onto the swar's line, which was not asked
+   for: a grace note beside its swar reads as two swars. */
 .bnd-flat .bnd-swar .sk-sw{ font-size:1em }
-.bnd-flat .bnd-swar .sk-sw.kan-host{ display:inline-flex; flex-direction:row-reverse; align-items:baseline;
-  padding:1px 2px }
-.bnd-flat .bnd-swar .sk-sw .kan{ position:relative; left:auto; top:auto; bottom:auto; transform:none;
-  font-size:1em; padding:0; margin-right:3px }
-/* no kan floats above now, so the room kept for it above every cell is not needed */
-.bnd.bnd-flat .bnd-swar .bnd-cell{ padding-top:6px }
 
 /* ---------- THE GRID SITS ON THE CARD'S LEFT WALL AND SPANS IT ----------
    The card body carried 12px of side padding and the notation lane a couple more, which read as
