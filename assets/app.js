@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.65";   // the page says why the app did not start
+  var APP_VERSION = "8.151.66";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2052,7 +2052,9 @@ var UPLOAD_SEQ = 0;
      meaningless. Files are APPENDED to the page's recordings, never inserted, because saved
      timings are keyed by media position - inserting in the middle would shift every later
      recording and play each line against the wrong file. */
+  var uploadFailReason = "";
   function uploadRecordings(l, files, statusEl, onAllDone, isRetry) {
+    uploadFailReason = "";
     function one(file, statusEl, onDone, onEnd, isRetry) {
       var ended = false;
       var end = function (ok2) { if (!ended) { ended = true; if (onEnd) onEnd(!!ok2); } };
@@ -2061,6 +2063,10 @@ var UPLOAD_SEQ = 0;
            end was written into the discarded one and never appeared; and a redraw that came
            afterwards wiped it anyway. */
         state.uploadNote = { t: t, cls: cls || "" };
+        /* THE REASON IS KEPT (v8.151.66). In a batch of files each one's message was replaced
+           by the next "uploading 2 of 5 …" and by the summary at the end, so "5 could not be
+           added" was all that was left on screen. */
+        if (cls === "bad") uploadFailReason = t;
         var el = document.getElementById("mtabNote") || statusEl;
         if (!el) return;
         el.textContent = t;
@@ -2204,7 +2210,8 @@ var UPLOAD_SEQ = 0;
       if (i >= list.length) {
         try { renderList(); renderStage(l); } catch (e) {}
         say("added " + added + " of " + list.length +
-          (failed ? " \u2014 " + failed + " could not be added: " + bad.join(", ") : ""), failed ? "bad" : "ok");
+          (failed ? " \u2014 " + failed + " could not be added: " + bad.join(", ") +
+                    (uploadFailReason ? " \u2014 " + uploadFailReason : "") : ""), failed ? "bad" : "ok");
         if (onAllDone) onAllDone(added);
         return;
       }
