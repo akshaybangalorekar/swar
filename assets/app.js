@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.66";   // the page says why the app did not start
+  var APP_VERSION = "8.151.67";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1108,7 +1108,7 @@
       shrinkPhoto(spec.photo, function (data) {
         if (!data) return;
         state.photos = state.photos || {};
-        state.photos[l.id + "|" + bKey] = data;
+        state.photos[l.id + "|" + bKey] = [data];
         photoSaveLocal();
         try { renderStage(l); } catch (e) {}
       });
@@ -1384,7 +1384,7 @@
       shrinkPhoto(spec.photo, function (data) {
         if (!data) return;
         state.photos = state.photos || {};
-        state.photos[id] = data;
+        state.photos[id] = [data];
         photoSaveLocal();
         try { renderStage(l); } catch (e) {}
       });
@@ -1406,6 +1406,13 @@
       var raw = JSON.parse(localStorage.getItem("sk_photos") || "null");
       state.photos = (raw && typeof raw === "object") ? raw : {};
     } catch (e) { state.photos = {}; }
+    /* ONE PHOTO PER PAGE BECAME A LIST (v8.151.67). A page used to keep a single data URL
+       under its key; it now keeps an array, and a page saved the old way is read as a list
+       of one so no photo is lost. */
+    Object.keys(state.photos || {}).forEach(function (k) {
+      var v = state.photos[k];
+      if (typeof v === "string") state.photos[k] = v ? [v] : [];
+    });
   }
   function photoSaveLocal() {
     try { localStorage.setItem("sk_photos", JSON.stringify(state.photos || {})); return true; }
@@ -1416,7 +1423,13 @@
     var k = sect || state.raagSect || "";
     return k ? (l.id + "|" + k) : l.id;
   }
-  function photoGet(l, sect) { return (state.photos || {})[photoKey(l, sect)] || ""; }
+  /* EVERY PHOTO OF THE PAGE, in the order they were attached (v8.151.67). */
+  function photoList(l, sect) {
+    var v = (state.photos || {})[photoKey(l, sect)];
+    if (!v) return [];
+    if (typeof v === "string") return v ? [v] : [];
+    return Array.isArray(v) ? v.slice() : [];
+  }
 
   /* Shrink a chosen file to something that fits, then hand back a data URL. */
   function shrinkPhoto(file, cb) {
@@ -1458,30 +1471,47 @@
   }
 
   var PH_OPEN = false;      // the reference-photo section, kept open while you stay on the page
-  function setPhoto(l, sect, dataUrl, label) {
+  /* THE PAGE'S WHOLE LIST OF PHOTOS, written in one place (v8.151.67). A page may carry
+     several reference photos now; the list is what is kept, and an empty list removes the key. */
+  function photoStoreList(l, sect, list, label) {
     pushHistory(label || "attached a photo");
     state.photos = state.photos || {};
-    var key = photoKey(l, sect), before = state.photos[key];
-    if (dataUrl) state.photos[key] = dataUrl;
+    var key = photoKey(l, sect), had = Object.prototype.hasOwnProperty.call(state.photos, key);
+    var before = state.photos[key];
+    if (list && list.length) state.photos[key] = list.slice();
     else delete state.photos[key];
     if (!photoSaveLocal()) {
       /* THE DEVICE'S STORAGE IS FULL (v8.151.43). The save used to fail in silence, the photo
          vanished on the next load and nothing had been said. */
-      if (before) state.photos[key] = before; else delete state.photos[key];
+      if (had) state.photos[key] = before; else delete state.photos[key];
       photoSaveLocal();
       renderStage(l);
       mkMsg("The photo could not be saved \u2014 this device\u2019s storage is full. Remove another photo first.");
-      return;
+      return false;
     }
     PH_OPEN = true;
     renderStage(l);
-    mkMsg(dataUrl ? "Photo attached." : "Photo removed \u2014 press Revert to put it back.");
+    return true;
+  }
+  function addPhotos(l, sect, urls, label) {
+    if (!urls || !urls.length) return;
+    if (photoStoreList(l, sect, photoList(l, sect).concat(urls), label)) {
+      mkMsg(urls.length > 1 ? urls.length + " photos attached." : "Photo attached.");
+    }
+  }
+  function removePhotoAt(l, sect, i, label) {
+    var list = photoList(l, sect);
+    if (i < 0 || i >= list.length) return;
+    list.splice(i, 1);
+    if (photoStoreList(l, sect, list, label)) mkMsg("Photo removed \u2014 press Revert to put it back.");
   }
 
-  /* The photo, as a folded section so it never crowds the notation. */
+  /* The photos, as a folded section so they never crowd the notation. A page may hold
+     several (v8.151.67): each one is shown with its own Save a copy and Remove, and the
+     file picker takes more than one at a time. */
   function appendPhotoSection(l) {
-    var url = photoGet(l);
-    if (!url && !editingNow()) return;
+    var urls = photoList(l);
+    if (!urls.length && !editingNow()) return;
     var st = $("#stage"); if (!st) return;
     var d = document.createElement("details");
     d.className = "ph-sec";
@@ -1491,44 +1521,57 @@
     d.addEventListener("toggle", function () { PH_OPEN = d.open; });
     var sm = document.createElement("summary");
     sm.className = "ph-sum";
-    sm.textContent = "\ud83d\udcf7 Reference photo" + (url ? "" : " \u2014 none yet");
+    sm.textContent = "\ud83d\udcf7 Reference photos" +
+      (urls.length ? (urls.length > 1 ? " (" + urls.length + ")" : "") : " \u2014 none yet");
     d.appendChild(sm);
     var body = document.createElement("div");
     body.className = "ph-body";
-    if (url) {
+    urls.forEach(function (url, i) {
+      var box = document.createElement("div");
+      box.className = "ph-item";
       var im = document.createElement("img");
-      im.className = "ph-img"; im.src = url; im.alt = "Reference page";
-      body.appendChild(im);
+      im.className = "ph-img"; im.src = url; im.alt = "Reference page" + (urls.length > 1 ? " " + (i + 1) : "");
+      box.appendChild(im);
       var row = document.createElement("div");
       row.className = "ph-row";
       var a = document.createElement("a");
-      a.className = "sk-btn"; a.href = url; a.download = "reference.jpg"; a.textContent = "Save a copy";
+      a.className = "sk-btn"; a.href = url; a.download = "reference" + (urls.length > 1 ? "-" + (i + 1) : "") + ".jpg";
+      a.textContent = "Save a copy";
       row.appendChild(a);
       if (editingNow()) {
         var rm = document.createElement("button");
         rm.className = "sk-btn ph-rm"; rm.type = "button"; rm.textContent = "\u2715 Remove photo";
-        rm.onclick = function () {
-          askConfirm("Remove the reference photo from this page?\n\nYou can put it back with Revert.",
-            function () { setPhoto(l, state.raagSect, null, "removed the reference photo"); });
-        };
+        rm.onclick = (function (ix) { return function () {
+          askConfirm("Remove this reference photo from the page?\n\nYou can put it back with Revert.",
+            function () { removePhotoAt(l, state.raagSect, ix, "removed a reference photo"); });
+        }; })(i);
         row.appendChild(rm);
       }
-      body.appendChild(row);
-    }
+      box.appendChild(row);
+      body.appendChild(box);
+    });
     if (editingNow()) {
       var lab = document.createElement("label");
       lab.className = "sk-btn ph-add";
-      lab.textContent = url ? "Replace photo" : "Add a photo";
+      lab.textContent = urls.length ? "Add another photo" : "Add a photo";
       var inp = document.createElement("input");
-      inp.type = "file"; inp.accept = "image/*"; inp.className = "ph-in";
+      inp.type = "file"; inp.accept = "image/*"; inp.className = "ph-in"; inp.multiple = true;
       inp.onchange = function () {
-        var f = inp.files && inp.files[0];
-        if (!f) return;
-        mkMsg("Preparing the photo\u2026");
-        shrinkPhoto(f, function (data, err) {
-          if (err) { mkMsg(err); return; }
-          setPhoto(l, state.raagSect, data, "attached a reference photo");
-        });
+        var fs = Array.prototype.slice.call(inp.files || []);
+        if (!fs.length) return;
+        var got = [], i = 0;
+        (function next() {
+          if (i >= fs.length) {
+            if (got.length) addPhotos(l, state.raagSect, got, got.length > 1 ? "attached reference photos" : "attached a reference photo");
+            return;
+          }
+          var f = fs[i++];
+          mkMsg("Preparing the photo\u2026");
+          shrinkPhoto(f, function (data, err) {
+            if (err) mkMsg(err); else got.push(data);
+            next();
+          });
+        })();
       };
       lab.appendChild(inp);
       body.appendChild(lab);

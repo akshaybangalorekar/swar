@@ -2922,3 +2922,7 @@ body::before, body::after { background: none !important; }
   color:var(--ink); background:var(--bg2); border:1px solid var(--line); border-radius:8px;
   padding:7px 9px; resize:vertical }
 .kn-note-in:focus{ outline:none; border-color:var(--saffron) }
+
+/* a page may carry several reference photos (v8.151.67) */
+.ph-item{ margin-bottom:14px }
+.ph-item:last-of-type{ margin-bottom:0 }
