@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.64";   // the page says why the app did not start
+  var APP_VERSION = "8.151.65";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3315,7 +3315,9 @@ var UPLOAD_SEQ = 0;
         kh += '<div class="sk-empty" style="padding:20px 8px">No songs yet.' +
           (editingNow() ? '<br><span class="sk-dim">Tap \u201cAdd a song\u201d below.</span>' : '') + '</div>';
       } else {
-        kh += '<div class="sk-sec-h"><span>\u0917\u0940\u0924</span></div>';
+        /* NO \u0917\u0940\u0924 HEADING ABOVE THE SONGS (v8.151.65). The rail was one group called
+           \u0917\u0940\u0924 with every song under it; the songs are the pages, so they stand on the
+           rail as they are. */
         songs.forEach(function (song) {
           var on = (song.id === state.lessonId) ? " on" : "";
           var sl = lesson(song.id);
@@ -4126,6 +4128,7 @@ var UPLOAD_SEQ = 0;
         rows: [{ swar: sw.slice(), lyric: ly.slice(), arc: [] }] } };
     }
     return { id: song.id, group: "\u0915\u0902\u0920\u0938\u094d\u0925", title: song.name || "Song",
+             note: song.note || "",
              mine: true, media: [], lines: [grid("Sthayi"), grid("Antara")] };
   }
   function mergeKanth() {
@@ -4145,6 +4148,21 @@ var UPLOAD_SEQ = 0;
        edit mode on for the page just made. A new song used to open in view mode while a new
        raag, \u0924\u093e\u0932 or \u0905\u0932\u0902\u0915\u093e\u0930 page opened ready to write. */
     createPage(kanthLesson(song), "Added a song \u2014 write its \u0938\u094d\u0925\u093e\u0908 and \u0905\u0902\u0924\u0930\u093e.");
+  }
+  /* A NOTE ON A \u0915\u0902\u0920\u0938\u094d\u0925 PAGE (v8.151.65): who sang it, where it was heard. It
+     lives on the song in kanth.json, so it travels with the list. */
+  function kanthNoteOf(id) {
+    var list = kanthList();
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i].note || "";
+    var l = lesson(id);
+    return (l && l.note) || "";
+  }
+  function kanthNoteSet(id, text) {
+    var list = kanthList(), hit = false;
+    list.forEach(function (x) { if (x && x.id === id) { x.note = text; hit = true; } });
+    var l = lesson(id);
+    if (l) l.note = text;
+    if (hit) kanthSet(list);
   }
   function kanthRename(id, name) {
     var list = kanthList();
@@ -4788,6 +4806,17 @@ var UPLOAD_SEQ = 0;
           '/view" target="_blank" rel="noopener" title="Open this file in Google Drive">\u2197 Drive</a>' : "") +
       "</div>" : "";
     if (l.sub && l.group !== "Taal") html += '<div class="sk-hsub">' + esc(l.sub) + "</div>";
+    /* A \u0915\u0902\u0920\u0938\u094d\u0925 NOTE (v8.151.65) - a line or two about the song, written in Edit and
+       read as plain text in view mode. Nothing is drawn when it is empty. */
+    if (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
+      var _knNote = kanthNoteOf(l.id);
+      if (state.canEdit) {
+        html += '<div class="kn-note-edit"><textarea class="kn-note-in" id="knNoteIn" rows="2" ' +
+          'placeholder="Note \u2014 who sang it, where you heard it">' + esc(_knNote) + "</textarea></div>";
+      } else if (_knNote) {
+        html += '<div class="kn-note">' + esc(_knNote) + "</div>";
+      }
+    }
     try { html += syncStaleBanner(); } catch (e) {}
     /* The red "Audio file needs to be uploaded / Upload audio" strip is gone. The recordings
        panel already says how many recordings a page has and already offers the one way to
@@ -4916,6 +4945,12 @@ var UPLOAD_SEQ = 0;
     s.innerHTML = rulesHTML(rulesKindFor(l)) + html;
     /* the page was just rebuilt; put the last upload message back where it belongs */
     try { restoreUploadNote(); } catch (e) {}
+    /* the \u0915\u0902\u0920\u0938\u094d\u0925 note is saved as it is typed, and again when it loses focus */
+    var knIn = document.getElementById("knNoteIn");
+    if (knIn) {
+      knIn.oninput = function () { try { kanthNoteSet(l.id, knIn.value); } catch (e) {} };
+      knIn.onchange = function () { try { kanthNoteSet(l.id, knIn.value); } catch (e) {} };
+    }
 
   
 

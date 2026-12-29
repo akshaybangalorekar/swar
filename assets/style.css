@@ -2912,3 +2912,13 @@ body::before, body::after { background: none !important; }
 .sk-inset .sk-bnd{ margin-left:0 }
 .sk-inset .sk-item{ width:100% }
 
+
+/* ---------- the note on a कंठस्थ page (v8.151.65) ----------
+   Who sang it, where it was heard: a line or two under the page's heading. Written in Edit,
+   read as plain text in view mode; nothing is drawn while it is empty. */
+.kn-note{ margin:2px 2px 12px; font-size:15px; line-height:1.5; color:var(--dim); white-space:pre-wrap }
+.kn-note-edit{ margin:2px 2px 12px }
+.kn-note-in{ width:100%; box-sizing:border-box; font-family:inherit; font-size:14px; line-height:1.45;
+  color:var(--ink); background:var(--bg2); border:1px solid var(--line); border-radius:8px;
+  padding:7px 9px; resize:vertical }
+.kn-note-in:focus{ outline:none; border-color:var(--saffron) }
