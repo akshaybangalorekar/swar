@@ -643,6 +643,116 @@ window.SANGEET ={
     }
    ],
    "media": []
+  },
+  {
+   "id": "al_my6mxgr8",
+   "group": "Alankar",
+   "title": "Alankar 23",
+   "mine": true,
+   "takes": [
+    "komal"
+   ],
+   "lines": [
+    {
+     "label": "Aaroh",
+     "text": "sa re sa ga re | re ga re ma ga | ga ma ga pa ma | ma pa ma dha pa | pa dha pa ni dha | dha ni dha sa ni | ni sa ni re sa",
+     "unit": 3
+    },
+    {
+     "label": "Avroh",
+     "text": "sa ni sa dha ni | ni dha ni pa dha | dha pa dha ma pa  | pa ma pa ga ma | ma ga  ma re ga | ga re ga sa re | re sa re ni sa ",
+     "unit": 3
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "al_my6n0xff",
+   "group": "Alankar",
+   "title": "Alankar 24",
+   "mine": true,
+   "takes": [
+    "komal"
+   ],
+   "lines": [
+    {
+     "label": "Aaroh",
+     "text": "sa re ma | re ga pa | ga ma dha | ma pa ni | pa dha sa ",
+     "unit": 3
+    },
+    {
+     "label": "Avroh",
+     "text": "sa ni pa | ni dha ma | dha pa ga | pa ma re | ma ga sa ",
+     "unit": 3
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "al_my6n3syt",
+   "group": "Alankar",
+   "title": "Alankar 25",
+   "mine": true,
+   "takes": [
+    "komal"
+   ],
+   "lines": [
+    {
+     "label": "Aaroh",
+     "text": "sa re ma re ga | re ga pa ga ma | ga ma dha ma pa | ma pa ni pa dha | pa dha sa dha ni | dha ni re ni sa ",
+     "unit": 3
+    },
+    {
+     "label": "Avroh",
+     "text": "sa ni pa ni dha | ni dha ma dha pa | dha pa ga pa ma | pa ma re ma ga | ma ga sa ga re | ga re ni re sa",
+     "unit": 3
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "al_my6tuy1n",
+   "group": "Alankar",
+   "title": "Alankar 23",
+   "mine": true,
+   "takes": [
+    "shuddha"
+   ],
+   "lines": [
+    {
+     "label": "Aaroh",
+     "text": "sa re sa ga re | re ga re ma ga | ga ma ga pa ma | ma pa ma dha pa | pa dha pa ni dha | dha ni dha sa ni | ni sa ni re sa",
+     "unit": 3
+    },
+    {
+     "label": "Avroh",
+     "text": "sa ni sa dha ni | ni dha ni pa dha | dha pa dha ma pa | pa ma pa ga ma | ma ga ma re ga | ga re ga sa re | re sa re ni sa",
+     "unit": 3
+    }
+   ],
+   "media": []
+  },
+  {
+   "id": "al_my6u561g",
+   "group": "Alankar",
+   "title": "Alankar 24",
+   "mine": true,
+   "takes": [
+    "shuddha"
+   ],
+   "lines": [
+    {
+     "label": "Aaroh",
+     "text": "sa re ma | re ga pa | ga ma dha | ma pa ni | pa dha sa ",
+     "unit": 3
+    },
+    {
+     "label": "Avroh",
+     "text": "sa ni pa | ni dha ma | dha pa ga | pa ma re | ma ga sa ",
+     "unit": 3
+    }
+   ],
+   "media": []
   }
  ]
 };
