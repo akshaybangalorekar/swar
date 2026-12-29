@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "8.151.63";   // the page says why the app did not start
+  var APP_VERSION = "8.151.64";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2865,7 +2865,7 @@ var UPLOAD_SEQ = 0;
              A recording filed on the bandish page itself (page "bandish:2") was offered on that
              page only, so the लयकारी / तान page said "listen to the recording" with no
              recording to listen to - and a file switched on with the eye was nowhere on them. */
-          if (m.page === k || m.page === "bandish:" + wantB) media.push(i);
+          if (m.page === k || (m.page === "bandish:" + wantB && m.kind === "audio")) media.push(i);
           return;
         }
         var ownB = (m.bnd == null ? "1" : String(m.bnd));
@@ -4320,6 +4320,11 @@ var UPLOAD_SEQ = 0;
     var l = lesson(id);
     if (!l) return;
     stopAll();
+    /* A VIDEO BOX IS NEVER OPEN BY ITSELF (v8.151.64). Every page opened with its video on
+       screen - the तान page of a bandish opened straight into the video, so the grid was
+       pushed down by a player nobody had asked for. The page now opens with the video put
+       away; tapping its tab brings it out and tapping the tab again puts it back. */
+    state.videoHidden = true;
     state.lessonId = id;
     /* remember which alankar category the owner is in, so the tab comes back to it */
     try { if (ALANKAR_CATS.filter(function (c) { return c.id === id; })[0]) localStorage.setItem("sk_alCat", id); } catch (e) {}

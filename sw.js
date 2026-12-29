@@ -13,7 +13,7 @@
  * still stream normally whenever there is a connection.
  */
 
-var CACHE = "riyaz-shell-v13";
+var CACHE = "riyaz-shell-v14";
 
 var FILES = [
   "./",
