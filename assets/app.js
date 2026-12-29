@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.5";   // the page says why the app did not start
+  var APP_VERSION = "9.0.6";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1204,7 +1204,8 @@
     if (!cat) return;
     var next = 1;
     lessonsOf("Alankar").forEach(function (x) {
-      var n = alNumber(x);
+      /* the numbers as THIS page shows them (v9.0.6) - a page numbers its own cards */
+      var n = alNumOf(l, x);
       /* ONLY THE ALANKARS THE APP SHOWS COUNT (v8.151.28). Alankar 23 sits in the data but is
          kept out of the rail (ALANKAR_LAST = 22), so counting it gave the first new alankar 24
          - a gap after the last one the owner can see. */
@@ -1229,7 +1230,9 @@
   }
   function askAlankarNumber(o) {
     if (!o) return;
-    var cur = alNumber(o);
+    var pgNow = lesson(state.lessonId);
+    var onPage = !!(pgNow && alankarCatOf(pgNow.id));
+    var cur = onPage ? alNumOf(pgNow, o) : alNumber(o);
     var ans = window.prompt("Number for this \u0905\u0932\u0902\u0915\u093e\u0930", cur ? String(cur) : "");
     if (ans == null) return;
     var n = parseInt(String(ans).replace(/[^0-9]/g, ""), 10);
@@ -1242,9 +1245,19 @@
         var dup = (pg0.lines || []).some(function (x) {
           if (!x || !x.srcLesson || x.srcLesson === o.id) return false;
           var ox = lesson(x.srcLesson);
-          return !!(ox && alNumber(ox) === n);
+          return !!(ox && alNumOf(pg0, ox) === n);
         });
         if (dup) { mkMsg("Alankar " + n + " is already on this page \u2014 pick a number that is free."); return; }
+        /* THE NUMBER IS THIS PAGE'S OWN (v9.0.6): the alankar's title, and so the other two
+           pages, are left exactly as they are. */
+        var en = mediaEditFor(pg0.id);
+        en.alnum = en.alnum || {};
+        en.alnum[o.id] = n;
+        try { mediaEditSaveAndPush(); } catch (e2) {}
+        try { renderList(); } catch (e) {}
+        try { renderStage(lesson(state.lessonId)); } catch (e) {}
+        mkMsg("Numbered " + n + " on " + ((alankarCatOf(pg0.id) || {}).h || "this page") + ".");
+        return;
       }
     } catch (e1) {}
     /* THE CARD KEEPS ITS RECORDING (v9.0.3): fix the match under the alankar's own id before
@@ -3315,7 +3328,11 @@ var UPLOAD_SEQ = 0;
        hold 19, 22 and 21 alankars: Komal and Shuddha are the takes an alankar carries, but the
        third is alankars 1 to 21 practised with the taal - and only 5 to 21 happen to have a
        video take, which is why that page began at 5 and held 17. */
-    if (k === "video") return alNumber(l) >= 1 && alNumber(l) <= ALANKAR_WITH_TAAL;
+    if (k === "video") {
+      var vid = (ALANKAR_CATS.filter(function (x) { return x.k === "video"; })[0] || {}).id || "";
+      var vn = alNumOf(vid, l);
+      return vn >= 1 && vn <= ALANKAR_WITH_TAAL;
+    }
     if ((l.takes || []).indexOf(k) >= 0) return true;
     return mediaIdxFor(l, k) >= 0;
   }
@@ -3329,7 +3346,7 @@ var UPLOAD_SEQ = 0;
     /* THE LINE'S OWN FLAGS COME WITH IT. "3 taal theka" is marked onlyVideo - it is the
        theka for the video take, and it belongs on the page only while a video is playing. */
     var v = {
-      label: "Alankar " + alNumber(o) + " (" + cat.h + ") " + (ln.label || ""),
+      label: "Alankar " + alNumOf(cat.id, o) + " (" + cat.h + ") " + (ln.label || ""),
       srcLesson: ref.srcLesson, srcLine: ref.srcLine
     };
     if (ln.onlyVideo) v.onlyVideo = true;
@@ -3346,7 +3363,7 @@ var UPLOAD_SEQ = 0;
         var mine = (l.takes || []).indexOf("mine") >= 0 || l.mine === true;
         return (mine || alankarInScope(l)) && alankarHasTake(l, cat.k);
       })
-      .sort(function (a, b) { return alNumber(a) - alNumber(b); })
+      .sort(function (a, b) { return alNumOf(cat.id, a) - alNumOf(cat.id, b); })
       .forEach(function (l) {
         (l.lines || []).forEach(function (ln, si) {
           if (isNoteLine(ln.label)) return;
@@ -3376,6 +3393,23 @@ var UPLOAD_SEQ = 0;
   /* alankars 1..21 are the ones practised with a taal */
   var ALANKAR_WITH_TAAL = 21;
   function alNumber(l) { var m = /(\d+)/.exec(l.title || ""); return m ? +m[1] : 0; }
+  /* THE NUMBER A CARD SHOWS IS THAT PAGE'S OWN (v9.0.6). It used to be the alankar's title,
+     one number for all three pages, so renumbering a card on Komal renumbered it on Shuddha
+     and on Alankar + Taal too. A page now keeps its own number for each alankar; the title
+     is only what a page shows when it has not been given a number of its own. */
+  function alNumMap(pageId) {
+    var e = (state.mediaEdit || {})[pageId] || {};
+    return (e.alnum && typeof e.alnum === "object") ? e.alnum : {};
+  }
+  function alNumOf(page, o) {
+    if (!o) return 0;
+    var pid = (page && page.id) ? page.id : page;
+    if (pid) {
+      var n = alNumMap(pid)[o.id];
+      if (n) return +n;
+    }
+    return alNumber(o);
+  }
   function alankarInScope(l) {
     /* THE DATA'S OWN NUMBER DECIDES (v8.151.41), not the one on the card: renumbering a card
        must not push it out of the app - al23 is the one kept out, whatever its card says. */
@@ -4300,6 +4334,11 @@ var UPLOAD_SEQ = 0;
         if (b.alrec && typeof b.alrec === "object") {
           a.alrec = a.alrec || {};
           Object.keys(b.alrec).forEach(function (k3) { if (!a.alrec[k3]) a.alrec[k3] = b.alrec[k3]; });
+        }
+        /* the number this page gives each alankar (v9.0.6) */
+        if (b.alnum && typeof b.alnum === "object") {
+          a.alnum = a.alnum || {};
+          Object.keys(b.alnum).forEach(function (k4) { if (!a.alnum[k4]) a.alnum[k4] = b.alnum[k4]; });
         }
       });
       state.mediaEdit = mine;
@@ -6786,7 +6825,7 @@ var UPLOAD_SEQ = 0;
     var frag = document.createDocumentFragment();
     groups.forEach(function (g) {
       var owner = g.src ? lesson(g.src) : null;
-      var n = owner ? alNumber(owner) : 0;
+      var n = owner ? alNumOf(l, owner) : 0;
       var card = document.createElement("div");
       card.className = "al-card";
       if (g.src) card.setAttribute("data-src", g.src);
@@ -9187,7 +9226,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         }
       }
     }
-    if (hit < 0) hit = byNum(alNumber(o));
+    if (hit < 0) hit = byNum(alNumOf(page, o));
     if (hit >= 0) {
       var got = ms[hit];
       alRecRemember(page, o.id, got.aid || got.id);
