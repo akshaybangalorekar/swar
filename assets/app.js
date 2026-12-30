@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.11";   // the page says why the app did not start
+  var APP_VERSION = "9.0.12";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -8593,6 +8593,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     if (src && src.clip) o.clip = String(src.clip);
     return o;
   }
+  /* WHICH RECORDING THE OFFSET WAS SET FROM (v9.0.12). This field was written when the clock
+     was pressed and then thrown away by the merge, so a card always fell back to its own
+     file however it had been timed. It is carried through now. */
+  function withOf(o, src) {
+    if (src && src.of) o.of = String(src.of);
+    return o;
+  }
   function normalizeLesson(src) {
     var dst = {};
     function put(tr, ln, e) {
@@ -8613,11 +8620,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         if (isLine(k2) && e && typeof e === "object" && e.del)
           put(key, k2, { del: true, at: e.at || 0 });
         else if (isLine(k2) && e && typeof e === "object" && typeof e.t === "number")
-          put(key, k2, withClip({ t: e.t, at: e.at || 0 }, e));
+          put(key, k2, withOf(withClip({ t: e.t, at: e.at || 0 }, e), e));
         else if (isLine(k2) && e && typeof e === "object" && e.takes && e.takes.length)
-          put(key, k2, { takes: e.takes.map(function (x) {
+          put(key, k2, withOf({ takes: e.takes.map(function (x) {
                            return withClip({ name: x.name || "", t: +x.t || 0, at: +x.at || 0 }, x); }),
-                         cur: +e.cur || 0 });
+                         cur: +e.cur || 0 }, e));
       });
       // legacy shape: the value is itself one line's mark (key = line)
       if (typeof v.t === "number") put(String(v.track || 0), key, { t: v.t, at: v.at || 0 });
