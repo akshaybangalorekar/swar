@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.7";   // the page says why the app did not start
+  var APP_VERSION = "9.0.8";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -3307,6 +3307,27 @@ var UPLOAD_SEQ = 0;
     }
   }
 
+  /* THE OLD RENUMBERING IS UNDONE (v9.0.8). Before v9.0.6 the circled number was the
+     alankar's title, one for all three pages, so a renumbering on one page changed them all
+     and a card could be left showing a number that belongs to another alankar. The number is
+     the page's own now: a data alankar goes back to the number it was born with (al18 -> 18)
+     and the pages keep whatever numbers they have been given since. Runs once per device. */
+  function alankarNumbersHome() {
+    try { if (localStorage.getItem("sk_al_num_home") === "1") return; } catch (e) { return; }
+    var fixed = 0;
+    (D.lessons || []).forEach(function (l) {
+      if (!l || l.group !== "Alankar") return;
+      var m = /^al(\d+)$/.exec(String(l.id || ""));
+      if (!m) return;
+      var n = +m[1];
+      if (alNumber(l) !== n) { l.title = "Alankar " + n; fixed++; }
+    });
+    var kept = myAlankars().filter(function (r) { return !(r && /^al\d+$/.test(String(r.id || ""))); });
+    myAlankarsSave(kept);
+    try { localStorage.setItem("sk_al_num_home", "1"); } catch (e) {}
+    return fixed;
+  }
+
   /* THE FOURTH GROUP IS PUT INTO THE ONE ARRAY every reader already walks, so the rail, the
      stage, the tab's memory and the delete list all see it without being taught about it. */
   function syncMyAlCat() {
@@ -3329,8 +3350,10 @@ var UPLOAD_SEQ = 0;
        third is alankars 1 to 21 practised with the taal - and only 5 to 21 happen to have a
        video take, which is why that page began at 5 and held 17. */
     if (k === "video") {
-      var vid = (ALANKAR_CATS.filter(function (x) { return x.k === "video"; })[0] || {}).id || "";
-      var vn = alNumOf(vid, l);
+      /* THE ALANKAR'S OWN NUMBER DECIDES (v9.0.8), not the one its card shows: renumbering a
+         card on this page must not take it off the page. */
+      var mv = /^al(\d+)$/.exec(String((l && l.id) || ""));
+      var vn = mv ? +mv[1] : alNumber(l);
       return vn >= 1 && vn <= ALANKAR_WITH_TAAL;
     }
     if ((l.takes || []).indexOf(k) >= 0) return true;
@@ -3409,6 +3432,11 @@ var UPLOAD_SEQ = 0;
       if (n) return +n;
     }
     return alNumber(o);
+  }
+  /* what a card is called in a message: the number THIS page shows, not the alankar's title */
+  function alankarNameOn(page, o) {
+    var n = alNumOf(page, o);
+    return n ? ("Alankar " + n) : ((o && o.title) || "this alankar");
   }
   function alankarInScope(l) {
     /* THE DATA'S OWN NUMBER DECIDES (v8.151.41), not the one on the card: renumbering a card
@@ -3644,7 +3672,7 @@ var UPLOAD_SEQ = 0;
             if (sec.k === "all") return (l.lines || []).length > 0;   // the content itself
             return hasTake(l, sec.k);
           })
-          .sort(function (a, b) { return alNumber(a) - alNumber(b); });
+          .sort(function (a, b) { return alNumOf(sec.id || "", a) - alNumOf(sec.id || "", b); });
         /* A PAGE YOU MADE STAYS IN THE RAIL EVEN WHEN IT IS EMPTY. Skipping empty categories
            hid a brand-new page, so there was no way to open it and add its first card. */
         if (!items.length && !sec.own) return;
@@ -9262,7 +9290,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     }
     /* THE RECORDING LIVES ON THIS PAGE, not on the alankar - the old wording sent the owner
        off to open the alankar and add it there. */
-    if (!m) { mkMsg("\u201c" + (o.title || "this alankar") + "\u201d has no recording on this page yet \u2014 add its audio first."); return true; }
+    if (!m) { mkMsg("\u201c" + alankarNameOn(l, o) + "\u201d has no recording on this page yet \u2014 add its audio first."); return true; }
     /* the offset is the PAGE's (v8.151.31) - the same alankar is timed differently on each */
     var off = TIMING.offset(l, li);
     var au = document.getElementById("auHolder") && document.querySelector("#auHolder audio:not(#auClip)");
@@ -9280,7 +9308,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     ensureLoop();
     au.play().catch(function () {});
     try { syncLineBtns(); } catch (e) {}
-    mkMsg("Playing " + (o.title || "this alankar") + (off && off.t != null ? " from " + fmtTime(off.t) : "") + ".");
+    mkMsg("Playing " + alankarNameOn(l, o) + (off && off.t != null ? " from " + fmtTime(off.t) : "") + ".");
     return true;
   }
 
@@ -11130,6 +11158,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   try { mergeMyTaals(); } catch (e) {}
   try { applyDeletedRaags(); } catch (e) {}
   try { mergeMyAlankars(); } catch (e) {}
+  try { alankarNumbersHome(); } catch (e) {}
   try { ensureAlankarPages(); } catch (e) {}
   try { splitAlankarPages(); } catch (e) {}
   try { alankarKeyEdits(); } catch (e) {}
