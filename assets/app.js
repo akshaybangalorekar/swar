@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.13";   // the page says why the app did not start
+  var APP_VERSION = "9.0.14";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4669,6 +4669,7 @@ var UPLOAD_SEQ = 0;
     } catch (e) {}
     var l = lesson(id);
     if (!l) return;
+    var wasId = state.lessonId;
     stopAll();
     /* A VIDEO BOX IS NEVER OPEN BY ITSELF (v8.151.64). Every page opened with its video on
        screen - the तान page of a bandish opened straight into the video, so the grid was
@@ -4763,6 +4764,10 @@ var UPLOAD_SEQ = 0;
     localStorage.setItem("sk_sect", state.raagSect || "");   // so a refresh lands back here
     renderList();
     renderStage(l);
+    /* A NEW PAGE STARTS AT ITS TOP (v9.0.14). The window kept the scroll it had on the page
+       you left, so going from अलंकार 16 on Komal to Shuddha put you at the same height there
+       - which read as the two pages being connected. They are not. */
+    try { if (wasId !== id) window.scrollTo(0, 0); } catch (e) {}
   }
 
   /* Editing is per page now: a pen beside the heading opens that page's editor, and clicking
@@ -6827,12 +6832,27 @@ var UPLOAD_SEQ = 0;
     for (var i = 0; i < ALANKAR_CATS.length; i++) if (ALANKAR_CATS[i].id === id) return ALANKAR_CATS[i];
     return null;
   }
-  function lastAlankarGet() {
-    try { return localStorage.getItem("sk_lastAl") || ""; } catch (e) { return ""; }
+  /* THE LAST ALANKAR IS REMEMBERED PER PAGE (v9.0.14). It was one value for all three pages,
+     so being on अलंकार 16 on Komal marked अलंकार 16 on Shuddha too - the three pages are not
+     connected, and neither is where you left off in each. */
+  function lastAlankarGet(pageId) {
+    try {
+      var raw = localStorage.getItem("sk_lastAl") || "";
+      if (!raw) return "";
+      var m = JSON.parse(raw);
+      if (typeof m === "string") return "";              // the old one value for all pages
+      return (m && m[pageId || state.lessonId]) || "";
+    } catch (e) { return ""; }
   }
-  function lastAlankarSet(src) {
+  function lastAlankarSet(src, pageId) {
     if (!src) return;
-    try { localStorage.setItem("sk_lastAl", src); } catch (e) {}
+    try {
+      var raw = localStorage.getItem("sk_lastAl") || "";
+      var m = {};
+      try { var j = JSON.parse(raw); if (j && typeof j === "object" && typeof j !== "string") m = j; } catch (e2) {}
+      m[pageId || state.lessonId] = src;
+      localStorage.setItem("sk_lastAl", JSON.stringify(m));
+    } catch (e) {}
   }
   /* ---------- A CARD PLAYS ITS LINES IN ORDER ----------
      One transport on the card could only ever start the first line - आरोह played, and अवरोह
@@ -6969,7 +6989,7 @@ var UPLOAD_SEQ = 0;
         var playBtn = tb.el.querySelector(".tr-play");
         if (playBtn && firstLi != null) {
           playBtn.onclick = function () {
-            lastAlankarSet(g.src);
+            lastAlankarSet(g.src, l.id);
             if (CARD_SEQ.on) { cardSeqStop(); try { TRANSPORT.toggle(firstLi); } catch (e) {} return; }
             var lis = g.items.map(function (x) { return x.li; }).filter(lineHasAudio);
             if (lis.length <= 1) { try { TRANSPORT.toggle(firstLi); } catch (e) {} return; }
@@ -7011,7 +7031,7 @@ var UPLOAD_SEQ = 0;
     /* THE LAST ALANKAR IS REMEMBERED, BUT THE PAGE IS NOT SCROLLED TO IT. Scrolling on render
        meant the अलंकार tab always opened part-way down the page - the tab looked broken before
        you had touched it. The card is marked instead, so you can see where you left off. */
-    var last = lastAlankarGet();
+    var last = lastAlankarGet(l.id);
     if (last) {
       var want = groups.filter(function (g) { return g.src === last; })[0];
       if (want && want.card) want.card.classList.add("al-last");
@@ -7027,7 +7047,7 @@ var UPLOAD_SEQ = 0;
 
     /* any tap inside a card remembers it */
     [].forEach.call(box.querySelectorAll(".al-card"), function (c) {
-      c.addEventListener("click", function () { lastAlankarSet(c.getAttribute("data-src")); }, true);
+      c.addEventListener("click", function () { lastAlankarSet(c.getAttribute("data-src"), l.id); }, true);
     });
   }
 
