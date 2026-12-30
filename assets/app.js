@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.0";   // the page says why the app did not start
+  var APP_VERSION = "9.1.1";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4072,6 +4072,17 @@ var UPLOAD_SEQ = 0;
     list.forEach(function (x) { if (x.id === id) x[field] = val; });
     sadhanaSet(list);
   }
+  /* THE LINES OF \u0928\u093f\u0924\u094d\u092f \u0938\u093e\u0927\u0928\u093e MOVE UP AND DOWN (v9.1.1) - the order is the order you
+     practise them in. */
+  function sadhanaMove(id, dir) {
+    var list = sadhanaList(), i = -1;
+    list.forEach(function (x, k) { if (x.id === id) i = k; });
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    var t = list[i]; list[i] = list[j]; list[j] = t;
+    sadhanaSet(list);
+    renderDailyStage();
+  }
 
   function dailyDay() {
     var d = new Date();
@@ -4159,6 +4170,8 @@ var UPLOAD_SEQ = 0;
             esc(x.link || "").replace(/"/g, "&quot;") + '" placeholder="YouTube or Google Drive link">' +
           "</div>" +
           '<button class="sd-done" data-id="' + x.id + '" title="Done">' + ico("check") + "</button>" +
+          '<button class="sd-mv" data-id="' + x.id + '" data-d="-1" title="Move up">' + ico("up") + "</button>" +
+          '<button class="sd-mv" data-id="' + x.id + '" data-d="1" title="Move down">' + ico("down") + "</button>" +
           '<button class="sd-x" data-id="' + x.id + '" title="Remove this line">' + ico("close") + "</button>";
       } else {
         var _vu = x.link ? sadhanaVideoURL(x.link) : "";
@@ -4175,7 +4188,9 @@ var UPLOAD_SEQ = 0;
                (sdVid[x.id] ? "Put the video away" : "Play the video for this line") + '">' + ico("play") + "</button>";
         }
         if (state.canEdit) {
-          h += '<button class="sd-edit" data-id="' + x.id + '" title="Edit this line">' + ico("pen") + "</button>";
+          h += '<button class="sd-mv" data-id="' + x.id + '" data-d="-1" title="Move up">' + ico("up") + "</button>" +
+               '<button class="sd-mv" data-id="' + x.id + '" data-d="1" title="Move down">' + ico("down") + "</button>" +
+               '<button class="sd-edit" data-id="' + x.id + '" title="Edit this line">' + ico("pen") + "</button>";
         }
       }
       h += "</div>";
@@ -4187,6 +4202,9 @@ var UPLOAD_SEQ = 0;
 
     Array.prototype.forEach.call(st.querySelectorAll(".sd-tick"), function (b) {
       b.onclick = function (e) { e.stopPropagation(); dailyToggle(b.dataset.id); };
+    });
+    Array.prototype.forEach.call(st.querySelectorAll(".sd-mv"), function (b) {
+      b.onclick = function (e) { e.stopPropagation(); sadhanaMove(b.dataset.id, +b.dataset.d || 0); };
     });
     Array.prototype.forEach.call(st.querySelectorAll(".sd-edit"), function (b) {
       b.onclick = function (e) { e.stopPropagation(); sdOpen[b.dataset.id] = true; renderDailyStage(); };
@@ -5238,10 +5256,12 @@ var UPLOAD_SEQ = 0;
       "</div>";
       /* THE FILE BEHIND A PART (v8.151.42): shown while its switch is on - the same chip a
          video carries under its player. */
+      /* THE FILE NAME CHIP IS FOR A VIDEO ONLY (v9.1.1). An audio recording's name is already
+         on its tab, and the chip printed the same name again under the tabs. */
       tabMs.forEach(function (t) {
+        if (t.m.kind !== "video") return;
         if (!mediaShowOn(l, t.m)) return;
-        html += '<div class="sk-dim mtab-filechip">' +
-          (t.m.kind === "video" ? ico("video") : ico("audio")) + " " + esc(t.m.name || t.m.id) + "</div>";
+        html += '<div class="sk-dim mtab-filechip">' + ico("video") + " " + esc(t.m.name || t.m.id) + "</div>";
       });
     }
     /* adding a recording lives here, with the tabs, in edit mode only */
@@ -5279,7 +5299,8 @@ var UPLOAD_SEQ = 0;
     // controls: audio lessons only, and never on Alankar (just the per-line buttons there)
     /* controls: audio lessons only, and never on Alankar (just the per-line buttons there) */
     var bareLesson = l.group === "Alankar";
-    s.innerHTML = rulesHTML(rulesKindFor(l)) + html;
+    /* THE RULES ARE IN SETTINGS NOW (v9.1.1), not above every ताल, तान and लयकारी page. */
+    s.innerHTML = html;
     /* the page was just rebuilt; put the last upload message back where it belongs */
     try { restoreUploadNote(); } catch (e) {}
     /* the \u0915\u0902\u0920\u0938\u094d\u0925 note is saved as it is typed, and again when it loses focus */
@@ -5488,8 +5509,9 @@ var UPLOAD_SEQ = 0;
           state.mediaIdx = _firstAudio;
           return renderStage(l);
         }
-        p.innerHTML = '<div class="vid-away">' + ico("video") +
-          ' <span>Video put away \u2014 tap a video tab to bring it back.</span></div>';
+        /* NOTHING IS PRINTED WHILE THE VIDEO IS PUT AWAY (v9.1.1): the line said the video was
+           away on every page that opened on a video tab. The tab itself brings it back. */
+        p.innerHTML = "";
         state.video = null; state.audio = null;
         return;
       }
@@ -6605,14 +6627,10 @@ var UPLOAD_SEQ = 0;
     var box = $("#notation");
     if (!box) return;
     box.innerHTML = "";
-    /* a taal page opens with the trainer; the theka beneath it is the app's own notation */
+    /* THE THEKA COMES FIRST AND THE CHAKRA UNDER IT (v9.1.1). The wheel used to open the
+       page, above the theka the owner reads. It is added at the foot of this function, in a
+       card of the same shape. */
     try { trainerStop(); } catch (e) {}
-    if (l.group === "Taal") {
-      try {
-        var _tt = taalTrainer(l);
-        if (_tt) box.appendChild(_tt);
-      } catch (e) {}
-    }
     state.lineBtns = {};
     var curIsVideo = (l.media[state.mediaIdx] || {}).kind === "video";
     var secKey = (l.group === "Raag" && state.raagSect) ? state.raagSect : null;
@@ -6823,6 +6841,25 @@ var UPLOAD_SEQ = 0;
         box.appendChild(alAdd);
       }
     } catch (e) {}
+    /* THE CHAKRA, UNDER THE THEKA, IN A CARD OF THE SAME SHAPE (v9.1.1) */
+    if (l.group === "Taal") {
+      try {
+        var _tt = taalTrainer(l);
+        if (_tt) {
+          var tcard = document.createElement("div");
+          tcard.className = "lc-card tt-card";
+          var th = document.createElement("div");
+          th.className = "lc-head";
+          var tt3 = document.createElement("span");
+          tt3.className = "lc-title";
+          tt3.textContent = "\u091a\u0915\u094d\u0930 \u00b7 \u092e\u093e\u0924\u094d\u0930\u093e";
+          th.appendChild(tt3);
+          tcard.appendChild(th);
+          tcard.appendChild(_tt);
+          box.appendChild(tcard);
+        }
+      } catch (e) {}
+    }
     var fb = filesBox(l);
     if (fb) box.appendChild(fb);
   }
@@ -9153,7 +9190,15 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   function rowKey(li, ri) { return li + "." + ri; }
   function rowSeg(li, ri) {
     var s = segsOf()[rowKey(li, ri)];
-    return (s && s.t != null) ? s : null;
+    if (!s || s.t == null) return null;
+    /* A ROW'S END READS LIKE A LINE'S (v9.1.1): a line with no end of its own runs to the next
+       timed line, and a row does the same to the next timed row - so the time under its
+       buttons is 0:00 - length, the same shape as everywhere else. */
+    if (typeof s.end !== "number") {
+      var e = rowEnd(li, ri);
+      if (e < 1e9) { var c = {}; for (var k in s) c[k] = s[k]; c.end = e; return c; }
+    }
+    return s;
   }
   function rowEnd(li, ri) {
     var s = segsOf(), l = lesson(state.lessonId);
@@ -10546,6 +10591,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       '<details class="set-sec" id="setRepo"><summary>Repo files \u2014 what is actually stored</summary>' +
         '<p class="set-note">Every mp3 in the repository, and which page each one belongs to. Deleting a file here also removes the recordings that used it.</p>' +
         '<div id="repoFiles" class="repo-files"></div>' +
+      '</details>' +
+
+      '<details class="set-sec" id="setRules"><summary>Rules \u2014 \u0924\u093e\u0932, \u0924\u093e\u0928, \u0932\u092f\u0915\u093e\u0930\u0940</summary>' +
+        '<p class="set-note">The rules that used to sit above those pages.</p>' +
+        rulesHTML("taal") + rulesHTML("laikari") + rulesHTML("tana") +
       '</details>' +
 
       '<details class="set-sec" open><summary>Guru</summary>' +

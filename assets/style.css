@@ -2230,7 +2230,7 @@ body::before, body::after { background: none !important; }
 
 /* साधना — the editing controls on a line */
 .sd-body{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px}
-.sd-edit, .sd-x, .sd-done{
+.sd-edit, .sd-x, .sd-done, .sd-mv{
   flex:0 0 auto; width:24px; height:24px; border-radius:6px;
   border:1px solid transparent; background:transparent; color:var(--faint);
   cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0;
@@ -2238,7 +2238,8 @@ body::before, body::after { background: none !important; }
 .sd-edit:hover{color:var(--saffron); border-color:var(--saffron)}
 .sd-x:hover{color:var(--saffron-d); border-color:var(--saffron)}
 .sd-done{color:var(--sage)} .sd-done:hover{background:var(--sage); color:#fff; border-color:var(--sage)}
-.sd-edit svg, .sd-x svg, .sd-done svg{width:13px; height:13px}
+.sd-edit svg, .sd-x svg, .sd-done svg, .sd-mv svg{width:13px; height:13px}
+.sd-mv:hover{color:var(--saffron); border-color:var(--saffron)}
 .sd-row.open{background:var(--panel2); border-radius:8px; padding-left:8px; padding-right:8px}
 .sd-editing{gap:5px}
 .sd-in{
@@ -2397,8 +2398,11 @@ body::before, body::after { background: none !important; }
    from above. The host reserves room on the side the note sits, so it never
    collides with the line above or the one below.
    ============================================================================ */
-.sk-sw.kan-below{padding-top:0 !important; padding-bottom:30px}
-.bnd-swar .sk-sw.kan-below, .bnd-lyr .sk-sw.kan-below{padding-top:0 !important; padding-bottom:26px}
+/* A GRACE NOTE BELOW SITS INSIDE ITS HOST'S BOTTOM PADDING, and the murki bracket of the
+   group beside it ends about 12px under the swar - so the two met (v9.1.1). The host is
+   given the extra room here, so the note clears the bracket. */
+.sk-sw.kan-below{padding-top:0 !important; padding-bottom:38px}
+.bnd-swar .sk-sw.kan-below, .bnd-lyr .sk-sw.kan-below{padding-top:0 !important; padding-bottom:34px}
 
 /* These selectors carry as many classes as the rules that put the kan on top
    (.sk-notation .bnd-lyr .sk-sw .kan has four), or they lose the cascade and the
@@ -2658,6 +2662,8 @@ body::before, body::after { background: none !important; }
 /* THE LAST ALANKAR YOU WERE IN IS MARKED, not scrolled to - scrolling on open made the tab
    look broken before it had been touched. */
 .al-card.al-last{ box-shadow:inset 3px 0 0 var(--gold) }
+/* the chakra sits in a card of the same shape as the theka (v9.1.1) */
+.lc-card.tt-card .tt-wrap{ margin:0 }
 /* which recording a card plays, in small print beside its number (v9.0.7) */
 .al-head .al-rec{ font-size:11px; color:var(--dim); margin-left:8px; font-weight:400; }
 
