@@ -489,9 +489,11 @@ body{
      the box having to be made taller to hold it. */
   font-size:12px; line-height:1; font-weight:700; color:var(--saffron); white-space:nowrap;
   letter-spacing:-.02em}
-.mk-grp{position:relative; display:inline-block; padding-bottom:15px}
-.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1px; height:11px;
-  border:2px solid var(--saffron); border-top:0; border-radius:0 0 11px 11px; opacity:1}
+/* THE MURKI CURVE HUGS ITS SWAR (v9.1.4): it sat about 15px under the swar and read as a
+   separate rule. Closer, and a little shallower. */
+.mk-grp{position:relative; display:inline-block; padding-bottom:11px}
+.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1px; height:9px;
+  border:2px solid var(--saffron); border-top:0; border-radius:0 0 9px 9px; opacity:1}
 .bnd-swar .sk-sw{padding:1px 2px; font-size:16px}
 .bnd-swar .mk-grp{padding-bottom:12px}
 .bnd-swar .sk-sw.kan-host{padding-top:32px}
@@ -1393,7 +1395,7 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
   padding-top:22px; padding-bottom:2px}
 .bnd-swar .sk-sw.kan-host, .bnd-lyr .sk-sw.kan-host{padding-top:0; padding-bottom:0}
 .bnd-swar .sk-sw .kan, .bnd-lyr .sk-sw .kan{top:-1.15em; bottom:auto}
-.bnd-swar .mk-grp, .bnd-lyr .mk-grp{padding-bottom:11px}
+.bnd-swar .mk-grp, .bnd-lyr .mk-grp{padding-bottom:8px}
 
 /* the same on a plain notation line, where there is no cell to share the room */
 .sk-notation .sk-line{padding-top:20px}
@@ -2404,8 +2406,8 @@ body::before, body::after { background: none !important; }
 /* A GRACE NOTE BELOW SITS INSIDE ITS HOST'S BOTTOM PADDING, and the murki bracket of the
    group beside it ends about 12px under the swar - so the two met (v9.1.1). The host is
    given the extra room here, so the note clears the bracket. */
-.sk-sw.kan-below{padding-top:0 !important; padding-bottom:38px}
-.bnd-swar .sk-sw.kan-below, .bnd-lyr .sk-sw.kan-below{padding-top:0 !important; padding-bottom:34px}
+.sk-sw.kan-below{padding-top:0 !important; padding-bottom:32px}
+.bnd-swar .sk-sw.kan-below, .bnd-lyr .sk-sw.kan-below{padding-top:0 !important; padding-bottom:28px}
 
 /* These selectors carry as many classes as the rules that put the kan on top
    (.sk-notation .bnd-lyr .sk-sw .kan has four), or they lose the cascade and the

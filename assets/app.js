@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.3";   // the page says why the app did not start
+  var APP_VERSION = "9.1.4";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2642,8 +2642,8 @@ var UPLOAD_SEQ = 0;
     + '.ex-doc .sk-sw .shr{position:absolute; right:-2px; top:-1px; font-size:8pt; line-height:1; font-weight:700}'
     + '.ex-doc .sk-sw.orn-host{padding-top:15px}'
     + '.ex-doc .sk-sw .orn{position:absolute; left:50%; transform:translateX(-50%); top:-3px; font-size:8pt; line-height:1; white-space:nowrap}'
-    + '.ex-doc .mk-grp{position:relative; display:inline-block; padding-bottom:15px}'
-    + '.ex-doc .mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1px; height:11px; border:2px solid #000; border-top:0; border-radius:0 0 11px 11px}'
+    + '.ex-doc .mk-grp{position:relative; display:inline-block; padding-bottom:11px}'
+    + '.ex-doc .mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1px; height:9px; border:2px solid #000; border-top:0; border-radius:0 0 9px 9px}'
     + '.ex-doc .md-grp{position:relative; display:inline-block; padding-top:12px}'
     + '.ex-doc .md-grp::before{content:""; position:absolute; left:0; right:0; top:2px; height:7px; border-top:2px solid #000; border-radius:50% 50% 0 0 / 100% 100% 0 0}'
     + '.ex-doc .sk-sep{display:inline-block; padding:1px 6px; color:#444; font-weight:700}'
