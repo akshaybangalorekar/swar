@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.12";   // the page says why the app did not start
+  var APP_VERSION = "9.0.13";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -9182,28 +9182,51 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       var tgt = (ri != null) ? { store: localStoreFor(LINE_KEY, l.id), key: rowKey(li, ri) }
                              : writeTargetFor(l, li);
       var store = tgt.store, key = tgt.key;
-      pushHistory("set the start of this line");          // the revert can put the old span back
-      writeTake(store, key, +live.currentTime.toFixed(2));
-      store[key].of = mediaNameOf(l, state.mediaIdx);
-      /* THE CLOCK STARTS THE RECORDING, on a कंठस्थ row as on a line (v8.151.47). Pressing it
-         should carry on from where the last stop left off, not sit waiting for a separate
-         play - the row was the one place it did not. */
-      try { if (live.paused) { live.play().catch(function () {}); } } catch (e) {}
-      /* the span just changed, so a clip cut for the old span is no longer this one */
-      try {
-        var _e = store[key], _ts = takesOf(_e);
-        if (_ts && _ts.length) {
-          var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
-          if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
-          state.clipState[String(key)] = "waiting";
-        }
-      } catch (e) {}
-      saveAllLocal();
-      renderNotation(l);
-      if (ri == null) { var r = state.lineRows[li]; if (r) r.classList.add("marked"); }
-      updateMarksMsg();
-      schedulePush();
-      cutSoon(l, li, ri);               // the span changed: its copy is cut again, in the background
+      /* THE CLOCK ON A LINE THAT ALREADY HAS AN OFFSET ASKS FIRST (v9.0.13). It used to write
+         the new start over the old one without a word. Now it says what is there and asks:
+         the old offset is deleted, and a new one is made from where the recording is now. */
+      var setStart = function () {
+        pushHistory("set the start of this line");          // the revert can put the old span back
+        writeTake(store, key, +live.currentTime.toFixed(2));
+        store[key].of = mediaNameOf(l, state.mediaIdx);
+        /* THE CLOCK STARTS THE RECORDING, on a कंठस्थ row as on a line (v8.151.47). Pressing it
+           should carry on from where the last stop left off, not sit waiting for a separate
+           play - the row was the one place it did not. */
+        try { if (live.paused) { live.play().catch(function () {}); } } catch (e) {}
+        /* the span just changed, so a clip cut for the old span is no longer this one */
+        try {
+          var _e = store[key], _ts = takesOf(_e);
+          if (_ts && _ts.length) {
+            var _i = Math.min(Math.max(+_e.cur || 0, 0), _ts.length - 1);
+            if (_e.takes && _e.takes.length) delete _e.takes[_i].clip;
+            state.clipState[String(key)] = "waiting";
+          }
+        } catch (e) {}
+        saveAllLocal();
+        renderNotation(l);
+        if (ri == null) { var r = state.lineRows[li]; if (r) r.classList.add("marked"); }
+        updateMarksMsg();
+        schedulePush();
+        cutSoon(l, li, ri);               // the span changed: its copy is cut again, in the background
+      };
+      var already = takesOf(store[key]);
+      if (already && already.length) {
+        var _cur = Math.min(Math.max(+(store[key] || {}).cur || 0, 0), already.length - 1);
+        var _tk = already[_cur];
+        var _span = fmtTime(_tk.t) + (typeof _tk.end === "number" ? " \u2013 " + fmtTime(_tk.end) : "");
+        askConfirm("This line already has an offset (" + _span + "). Delete it and set a new one?",
+          function () {
+            pushHistory("deleted the offset of this line");
+            delete store[key];
+            try { delete state.clipState[String(key)]; } catch (e0) {}
+            saveAllLocal();
+            updateMarksMsg();
+            schedulePush();
+            setStart();
+          }, "Yes, delete and set a new one");
+        return;
+      }
+      setStart();
     },
     /* THE STOP: the end at the playhead. A line's span is something you decide, not something
        guessed from the next line. */
