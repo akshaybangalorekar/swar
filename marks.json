@@ -714,9 +714,10 @@
     "takes": [
      {
       "name": "Take 1",
-      "t": 3.46,
-      "at": 1798612801735,
-      "end": 80.11
+      "t": 7.03,
+      "at": 1798612808601,
+      "end": 80.11,
+      "clip": "audio/clips/alshuddha/al19-0.mp3"
      }
     ],
     "cur": 0,
