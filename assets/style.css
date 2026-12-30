@@ -491,9 +491,13 @@ body{
   letter-spacing:-.02em}
 /* THE MURKI CURVE HUGS ITS SWAR (v9.1.4): it sat about 15px under the swar and read as a
    separate rule. Closer, and a little shallower. */
-.mk-grp{position:relative; display:inline-block; padding-bottom:11px}
-.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1px; height:9px;
-  border:2px solid var(--saffron); border-top:0; border-radius:0 0 9px 9px; opacity:1}
+/* THE MURKI CURVE HUGS ITS SWAR (v9.1.4, in em since v9.1.6). The notation's font-size is a
+   clamp on the viewport width - 21px with the rail open, 29px with it folded - so a fixed px
+   gap looked right at one width and far too wide at the other. Every one of these distances
+   is in em now and scales with the swar it belongs to. */
+.mk-grp{position:relative; display:inline-block; padding-bottom:.30em}
+.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:.03em; height:.26em;
+  border:2px solid var(--saffron); border-top:0; border-radius:0 0 .26em .26em; opacity:1}
 .bnd-swar .sk-sw{padding:1px 2px; font-size:16px}
 .bnd-swar .mk-grp{padding-bottom:12px}
 .bnd-swar .sk-sw.kan-host{padding-top:32px}
@@ -2406,7 +2410,7 @@ body::before, body::after { background: none !important; }
 /* A GRACE NOTE BELOW SITS INSIDE ITS HOST'S BOTTOM PADDING, and the murki bracket of the
    group beside it ends about 12px under the swar - so the two met (v9.1.1). The host is
    given the extra room here, so the note clears the bracket. */
-.sk-sw.kan-below{padding-top:0 !important; padding-bottom:32px}
+.sk-sw.kan-below{padding-top:0 !important; padding-bottom:1.05em}
 .bnd-swar .sk-sw.kan-below, .bnd-lyr .sk-sw.kan-below{padding-top:0 !important; padding-bottom:28px}
 
 /* These selectors carry as many classes as the rules that put the kan on top
@@ -2418,7 +2422,7 @@ body::before, body::after { background: none !important; }
 .bnd-lyr .sk-sw .kan.below,
 .sk-notation .bnd-swar .sk-sw .kan.below,
 .sk-notation .bnd-lyr .sk-sw .kan.below{
-  top:auto; bottom:0; padding-bottom:0; padding-top:5px;
+  top:auto; bottom:0; padding-bottom:0; padding-top:.17em;
 }
 
 /* THE EDIT SWITCH - one per page, the same switch as Apple's settings.
