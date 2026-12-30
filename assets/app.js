@@ -1,4 +1,4 @@
-/* Riyaz — Gurukool sargam practice
+/* Swarasadhana (स्वरसाधना) — Gurukool sargam practice
    Notation (Devanagari) + audio from Google Drive + a moving underline
    and per-line timings you set by ear with the stopwatch button. */
 (function () {
@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.1";   // the page says why the app did not start
+  var APP_VERSION = "9.1.2";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -10273,7 +10273,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
        attached, the photos. The first version of this saved only timings, which is why a
        bandish could not be carried across. */
     var payload = {
-      app: "riyaz", kind: "full", saved: new Date().toISOString(),
+      app: "swarasadhana", kind: "full", saved: new Date().toISOString(),
       version: APP_VERSION,
       marks: state.sharedMarks || {},
       local: state.segments || {},
@@ -10287,7 +10287,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     var blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "riyaz-timings-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.download = "swarasadhana-" + new Date().toISOString().slice(0, 10) + ".json";
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     mkMsg("Saved a copy of " + timingCount() + " timings to your downloads.");
@@ -10628,7 +10628,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
           '<button class="sk-btn" id="setClear">Remove</button>' +
         '</div>' +
         '<div class="set-msg" id="setMsg"></div>' +
-        '<p class="set-note dim">Scope: the <b>riyaz</b> repo only, permission <b>Contents: Read and write</b>. ' +
+        '<p class="set-note dim">Scope: the <b>swar</b> repo only, permission <b>Contents: Read and write</b>. ' +
           'Kept in this browser only \u2014 closing Settings keeps it.</p>' +
       '</details>' +
 

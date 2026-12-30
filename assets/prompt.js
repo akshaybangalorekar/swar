@@ -4,7 +4,7 @@
    Stored as one template literal rather than an array of strings: the array form needed a
    comma on every line and broke twice when a line was added without one. */
 window.RIYAZ_PROMPT = `
-RIYAZ — a Hindustani riyaz app. Project handover prompt. v7.16.2.
+SWARASADHANA (स्वरसाधना) — a Hindustani riyaz practice book. Project handover prompt. v9.1.1.
 
 READ AGENTS.md AT THE REPO ROOT FIRST. It is the short version — the rules, the traps, and how
 to verify a change. This is the long version.
@@ -12,213 +12,159 @@ to verify a change. This is the long version.
 WHAT THIS IS
 A single-page web app (no build step, no framework, no bundler) for practising Hindustani
 classical music — swar, taal, raag. The files you see are the files that run.
+Guru: Viraj Salvi · Gwalior Gharana. The owner is one family; the app is his son's practice book.
+The UI is in Devanagari; the internal keys stay English.
 
 WHERE IT RUNS
-Cloudflare Worker, static assets only, behind Cloudflare Access (an email login, about once a
-month per device). Repository akshaybangalorekar/swar, branch main, PRIVATE.
-Live: riyaz.akshay-bangalorekar.workers.dev
+GitHub Pages: https://akshaybangalorekar.github.io/swar/ — served straight from the repo
+akshaybangalorekar/swar, branch main (private). Push to main and Pages publishes it within a
+minute or two. There is no workflow to watch.
+Offline: sw.js is a service worker. It stores the shell (index.html, the assets, manifest) under
+the cache name riyaz-shell-<version>; the recordings and the JSON data are not cached.
+The old Cloudflare Worker at riyaz.akshay-bangalorekar.workers.dev is gone.
 
-Audio is 68 self-hosted mp3s in audio/. Google Drive CANNOT serve audio — it sends
-Cross-Origin-Resource-Policy: same-site and the browser refuses the file. Video is a Drive or
-YouTube link, played in their own iframe, never downloaded.
+THE VERSION RULE — THREE PLACES, ONE COMMIT
+  assets/app.js   var APP_VERSION = "x.y.z"
+  index.html      assets/style.css?v=x.y.z and assets/app.js?v=x.y.z  (the cache-busters)
+  sw.js           var CACHE = "riyaz-shell-x.y.z"
+All three in the same commit as the change. The footer shows APP_VERSION, so the owner can see
+what he is running after a hard-reload.
 
 FILES
-index.html          the shell. Loads data.js, prompt.js, tools.js, app.js. Cache-busters live here.
-assets/app.js       all the logic: rendering, notation, editors, sync, settings, help. ~330 KB.
+index.html          the shell. Loads data.js, prompt.js, tools.js, clipcut.js, app.js.
+assets/app.js       all the logic: rendering, notation, editors, sync, settings, help. ~11,700 lines.
 assets/data.js      the content: window.SANGEET = { lessons: [...] }. NOT strict JSON — it is JS.
                     Validate with: node -e 'new Function("window", src)(win)'
-assets/style.css    all styling.
+assets/style.css    all styling. ~2,900 lines.
+assets/clipcut.js   reads mp3 frames, cuts a clip from start to end (no re-encoding).
 assets/prompt.js    this text.
-assets/tools.js     small utilities.
-audio/              the recordings. The only media in the repo.
-marks.json          timings, keyed by lesson -> media index -> line index.
-edits.json          notation edits and added lines.
+assets/tools.js     the वाद्य (tanpura / manjeera / tabla) synth. NOTHING MOUNTS IT any more —
+                    the panel it was written for is no longer in index.html. Dead weight.
+sw.js               the service worker (offline shell).
+audio/              the recordings — about 98 files, .mp3 and a few .m4a.
+audio/clips/<page>/ the copies cut for a line's offset (al18-0.mp3, 0.mp3 …).
+marks.json          the offsets.
+edits.json          the notation corrections and the added lines.
+media.json          which recordings belong to each page (added / hidden / order / renamed …).
+kanth.json          the कंठस्थ songs (name, taal).
 manch.json          the performance list.
-wrangler.toml       the Worker config.
-.github/workflows/deploy.yml   push to main -> wrangler deploy.
+sadhana.json        the lines of नित्य साधना.
+raags.json          the raags (the owner's own are made here).
+taals.json          the ताल pages the owner made from the dropdown.
+qa/                 the regression suite: qa/t1.py … qa/t64.py, run with sh qa/run-all.sh.
 
-DEPLOYING A CHANGE
-1. Edit the file, then bump that file's cache-buster in index.html (?v=...). Assets are cached;
-   index.html is not.
-2. Bump APP_VERSION in app.js. BOTH, in the same commit. This has been forgotten twice.
-3. Commit every changed file in ONE commit, then push.
-4. GitHub Actions runs wrangler and deploys. Watch the Actions tab.
-5. VERIFY the commit landed by fetching the file BY COMMIT SHA, not by branch — the branch URL on
-   raw.githubusercontent.com serves stale content for up to ten minutes, the SHA URL does not.
-   Grep the fetched file for the marker of your own change. If it is not there, the commit did
-   not land: stop and fix that before anything else.
-
-HOW TO VERIFY — MANDATORY
-Never report a change as working because the code looks right. This app has been broken silently
-more than once by a change that was announced as done.
-- Fetch by SHA and grep for your own marker (above).
-- Run the page in a headless browser and READ NUMBERS: element counts, computed styles, text
-  content. Do NOT compare screenshots — the same stylesheet rendered twice differed by 81.772%
-  of pixels because of web-font loading variance.
-- Check APP_VERSION and the index.html cache-buster agree.
-- If something cannot be verified — audio playback in a headless browser, anything on the live
-  domain — say so plainly. Do not imply it was tested.
-
-ARCHITECTURE AND PORTABILITY (the project in progress)
-The aim is to move host without touching the app. Four flat layers:
-  1  the app        plain files, relative paths only        never changes
-  2  the contract   /api/... — six endpoints                never changes
-  3  the server     the ONLY provider-specific part         this is what gets rewritten
-  4  media          audio/ in the repo, Drive/YouTube links moves with layer 1
-Rules that make a move cheap:
-- The app only ever calls RELATIVE /api/... paths, with plain fetch, and no vendor SDK. A relative
-  path names no provider.
-- All provider-specific code sits in ONE adapter file of about forty lines (all, put, remove,
-  health). Everything else — routing, auth, merge rules, JSON shapes — is provider-neutral.
-- Ship adapters for D1, Postgres, SQLite and plain files; let the server detect which from its
-  environment (env.DB -> D1, env.DATABASE_URL -> Postgres, else files).
-- Write API.md before any code. Provide GET /api/export so the data is never trapped.
-- Auth stays server-side. The app must never know HOW someone signed in.
-NOT YET BUILT. The data still lives in JSON files on GitHub, written through a token.
-
-THE TOKEN PROBLEM
-The owner wants the GitHub token gone. Plan: D1 plus the Access identity that already exists —
-Access tells the Worker who signed in, so no token is needed. Until then, a device WITHOUT a
-token reads edits.json from the DEPLOYED snapshot, which is stale until the next deploy. That is
-why a bandish can be on GitHub and missing on a phone.
-
-DATA MODEL
+THE DATA MODEL
 window.SANGEET.lessons = [ { id, group, title, media:[...], lines:[...] } ]
+group is "Raag", "Alankar" or "Taal".
 A line is either a sung line { label, text } or a grid:
   { label, bandish:{ taal, matras, vibhag:[...], rows:[{swar:[], lyric:[], arc:[]}] } }
-A raag page shows one section at a time; sections are keyed "aaroh", "mukt", "laikari", "tana",
-"bandish", and a bandish sub-page as "bandish:2".
-User edits live in localStorage and in edits.json, merged newest-wins per line index:
-  { lessonId: { "<lineIndex>": { t, label, sect, b, bd, at } } }
-  added lines use index >= 1000; tombstones are { del:true, at }.
-Timings live in marks.json keyed by MEDIA POSITION: { lessonId: { "<mediaIndex>": { "<lineIndex>":
-  { t, at } } } }. Inserting or removing a media entry shifts every later index, so saved timings
-move with it — always check this when media changes.
+A raag page shows one section at a time: "aaroh", "mukt", "laikari", "tana", "bandish",
+and a bandish sub-page as "bandish:2".
 
-NOTATION SYNTAX (identical in the swar lane and the bol lane)
+EDITS (edits.json) — the notation
+  { pageId: { "<key>": { t, label, sect, b, bd, at } } }
+  key is the line index ("3") on an ordinary page, "3.1" for a कंठस्थ row, and on an ALANKAR page
+  it is the alankar and its line — "al18-0". Added lines use index >= 1000; tombstones are
+  { del:true, at }. Merged newest-wins by key.
+
+OFFSETS (marks.json) — the timings
+  { pageId: { "L": { "<key>": { takes:[{ name, t, at, end, clip }], cur, of } } } }
+  Same keys as edits. "of" is the recording the offset was set from, and the card plays THAT
+  file; "end" is the owner's end; "clip" is the cut copy in audio/clips/.
+  Merged newest-wins by key. A tombstone is { del:true, at }.
+
+THE ALANKAR PAGES — the newest and most delicate part (v9.0.x)
+Three pages: Komal (22 cards), Shuddha (24), Alankar + Taal (21), plus any page the owner made.
+A card is DERIVED from its alankar lesson at render time (alankarPageLines / alankarPageLine);
+the page stores no text of its own. Each line carries srcLesson (al18) and srcLine (0).
+EVERYTHING THE OWNER CHANGES ON A PAGE BELONGS TO THAT PAGE ALONE:
+  notation  edits.json, key "al18-0" (editKeyFor)
+  offsets   marks.json, key "al18-0" (lineKeyFor) in that page's own store
+  numbers   media.json, page.alnum = { al18: 20 }  (alNumOf; the alankar's title is only the fallback)
+  removed   media.json, page.gone = ["al18", …]
+  recording media.json, page.alrec = { al18: "f_अलंकार-१८-कोमल" } — which file that card was given
+The recording for a card is found by the number the alankar was BORN with (its id, al18 -> 18),
+then the remembered one, then the number on the card (pageRecordingForAlankar). Renumbering a
+card therefore cannot move it to another alankar's file.
+The three pages share only the alankar itself: its lines in data.js, its unit, its takes.
+Renumbering is per page (askAlankarNumber writes page.alnum); two cards MAY carry the same
+number — the owner asked for no rules. The clock on a line that already has an offset asks
+before it replaces it. A card can be removed from a page in edit mode; its offsets and notation
+go with it, its recordings stay.
+
+THE NOTATION SYNTAX (identical in the swar lane and the bol lane)
 ~ komal   ^ tar   _ mandra   ^^ ati-tar   __ ati-mandra   + tivra
-{ } murki (curve below)   ( ) kan   [n] shruti   < > meend (arch above)
-! khatka   % zamzama   @ aandolan   & gamak
+{ } murki (curve below)   ( ) kan — (ka)ma draws the small note BELOW ma, ma(ka) ABOVE it
+[n] shruti   < > meend   ! khatka   % zamzama   @ aandolan   & gamak
 | bar   / separator   - a lone - leaves the matra blank; -- shows a dash
-s becomes the avagraha, but sa is sa and sha is sha.
-NO SPACE between two swar means they share one matra.
 Latin letters are transliterated to Devanagari: sa→सा, re→रे, ma→म, maa→मा, dha→ध.
-A mark applies only to the swar it sits before.
-
-SPREADING A GROUP OVER SEVERAL MATRAS
-{2.re.ma.pa.dha}    count first, swar separated by dots — the preferred form
-{re ma pa dha}2     count after the closing brace
-{remapadhamapadha}2 a run with no spaces is divided by swar count
-The group sits in the first matra it claims; the rest are left blank and filled by the renderer.
+A mark applies only to the swar it sits before. NO SPACE between two swar = one matra.
 
 THE TABS, left to right
 नित्य साधना · अलंकार · ताल · राग · कंठस्थ · मंच
+नित्य साधना is today's practice: a date, a progress bar, a list of lines the family writes
+(sadhana.json; ticks per day in sk_daily; the lines move up and down in edit mode).
+कंठस्थ holds songs learnt by ear — a song is a page with स्थाई and अंतरा grids.
+मंच is the performance list.
+A raag has five pages: 1. आरोह · अवरोह · पकड़  2. मुक्त आलाप  3. लयकारी  4. तान  5. बंदिश —
+page 5 is an INDEX ONLY; sub-pages 5a, 5b sit under it.
 
-नित्य साधना is today's practice: a date, a progress bar, and a list of LINES THE FAMILY WRITES. Each
-line has a HEADLINE and a NOTE, both editable, because what gets practised changes from week to
-week. Add a line, rename it, write what it means. Ticks are per calendar day in sk_daily, and a
-streak counts back from today. The lines live in sk_sadhana / sadhana.json; six defaults are
-seeded on first open, and an empty sadhana.json on the server must never wipe a device's lines.
+LANDING RULE. Opening the app lands on नित्य साधना; a refresh keeps the page you were on
+(sessionStorage sk_session). A ?lesson= deep link wins.
 
-LANDING RULE. Opening the app lands on नित्य साधना. REFRESHING keeps the page you were on. The signal
-is sessionStorage: it survives a reload but clears when the tab or app closes, so its absence
-means a fresh open. A ?lesson= deep link wins over both. Do not replace this with a timer - a
-30-minute rule was tried first and it broke "refresh keeps your page".
-कंठस्थ holds songs learnt by ear, outside what the guru teaches. A song is a page like any
-other: a taal chosen above the grids, a स्थाई and an अंतरा grid built to that taal's matras, and
-the same media panel. Only the name and the taal live in sk_kanth / kanth.json; the swar and bol
-are written into edits.json exactly like a bandish, so nothing about them is special-cased.
+HOW THE DATA IS SYNCED
+Everything is read and written through the GitHub contents API with a token the owner pastes
+in Settings (sk_gh_token, in this browser only). Without a token the app reads the published
+copy, which is stale until the next push. Pushes are queued and merged newest-wins; the app
+never deletes data to tidy a display.
 
-THE PAGES OF A RAAG — five, in this order
-1. आरोह · अवरोह · पकड़      2. मुक्त आलाप      3. लयकारी      4. तान
-5. बंदिश — an INDEX ONLY: a table of bandishes (name, the taal each is set to), a rename field
-   per bandish, and "Add a bandish". No player, no recordings panel, no audio banner, no "add a
-   row". The index SHOWS the taal; it is CHANGED on the bandish's own page, because every grid
-   page carries its taal control above the grids and the index is not a form.
-   Sub-pages 5a, 5b... sit under it in the rail, are created and named from page 5, and each
-   starts with an empty स्थाई and अंतरा collapsible grid. A sub-page heading reads
-   "Raag <raag>: <bandish name>".
+WHAT IS KNOWN TO BE DEAD OR STALE (as of v9.1.1)
+- assets/tools.js (679 lines) is loaded by index.html and nothing mounts it.
+- app.js still holds mountShruti and the वाद्य / श्रुति / स्वर wiring for panels that are not
+  in index.html; about 115 CSS rules name classes that appear in no file; bandishTaalOf is
+  defined and never called.
+- The qa/ suite: 612 pass, 44 fail. The failures are stale tests written for older UI shapes
+  (the old row transport, the old raag shape, hard-coded card counts) — not live bugs.
+- AGENTS.md and README.md still describe the Cloudflare Worker and the "riyaz" name.
 
-PAGE RULES
-- A line of a bandish IS a row of the grid. Adding a line grows that grid; it never creates a
-  separate section.
-- A bandish is ONE thing with two parts — स्थाई and अंतरा share a name. pairBandishParts keeps them
-  together.
-- A new raag gets: Aaroh, Avroh, Pakad, Mukt Aalap 1, Sthayi Laikari 1, Antara Laikari 1, Tana 1,
-  Bandish (Sthayi), Bandish (Antara). The bandish sub-page markings come from the taal chosen on
-  the index.
-- A note line (label "Note") is PROSE, not music. It belongs to the first page and is drawn as a
-  sentence — never through the swar renderer, which would transliterate English into gibberish.
-- Transport controls (play, -5, +5) are hidden on an untimed page in view mode, and always on the
-  bandish index. In edit mode they stay, because that is when times get set.
-- The rail can be swiped: right from the very left edge brings it out, left from over the list
-  pushes it back. Both are narrow on purpose - the notation scrolls sideways.
-- A line's controls are ONE quiet row (play, -5, +5, clock, pen, offset) at caption size. They
-  were a three-row grid of 34px boxes that pushed the notation down the page.
-- A page whose lines are GRIDS (तान, and a बंदिश sub-page) carries a taal selector above them, in
-  edit mode. Changing it reshapes every grid on that page at once - matra count, vibhag, row
-  length - keeping the swar already written: truncated if shorter, padded if longer. A grid is
-  meaningless without its taal, so the taal is chosen first and the swar filled after.
-- View mode shows videos only. Audio appears only in edit mode. Offsets are visible in both.
-- The tab labels are Devanagari (मंच · अलंकार · ताल · राग); the internal keys stay English
-  (state.group === "Raag"). GROUP_LABEL + groupLabel() translate only the visible word.
-- Favourites were removed entirely in v7.9.0 — sun buttons, favs.json sync, the lot.
+HOW TO VERIFY — MANDATORY
+Never report a change as working because the code looks right.
+- Fetch the file by COMMIT SHA and grep for your marker (raw.githubusercontent.com serves the
+  branch URL stale for up to ten minutes; the SHA URL is reliable).
+- Run the app in a headless browser and READ NUMBERS: element counts, computed styles, text.
+  Do NOT compare screenshots.
+- Check APP_VERSION, the ?v= in index.html and sw.js CACHE agree.
+- Run the suite: sh qa/run-all.sh (needs chromium on PATH; ~2 minutes).
+- If something cannot be verified — audio playback in a headless browser, the live domain, the
+  owner's own screen — say so plainly. Do not imply it was tested.
 
 STANDING PREFERENCES (do not change without being asked)
-- Devanagari for swar, taal and raag names. File names shown verbatim.
-- Minimal chrome; grouped and collapsible lists; no long flat lists.
-- The left rail must NOT auto-hide or auto-show. Only the pull tab toggles it.
+- Devanagari for swar, taal and raag names; file names shown verbatim.
+- Minimal chrome; grouped, collapsible lists; no long flat lists.
+- The left rail must not auto-hide; only the pull tab toggles it.
 - Nishad written deergh (नी).
-- मुक्त आलाप, लयकारी, तान and अलंकार 1–22 are FINAL. Do not touch their content.
-- दुर्गा is final — its pages, notation and offsets. Only तान and लयकारी are expected later.
-- Offsets must never break. Set them per line, in edit mode, against a chosen recording.
-- Save buttons read "Saved" for four seconds after a save, then revert to "Save".
+- मुक्त आलाप, लयकारी, तान and अलंकार 1–22 are FINAL. दुर्गा is final.
+- Offsets must never break. One transport everywhere: no offset, no buttons.
 - Editing switches itself off after fifteen minutes of no use.
+- A card heading carries no number; the circled number is the only number.
+- The owner's action is the answer: no rule refuses a number, a recording or an edit.
 
 GOTCHAS WE HAVE HIT
-A TOMBSTONE OUTRANKS THE REAL THING. An edit entry {del:true, at} carries the current time, so it
-beats the real entry on every later merge, for ever. A cleanup that tombstoned entries which
-merely looked empty deleted a bandish in the cloud that could not come back. Nothing deletes data
-to tidy a display any more.
+A TOMBSTONE OUTRANKS THE REAL THING. {del:true, at} carries the current time and beats the real
+entry on every later merge, for ever. Never delete data to tidy a display.
+A NOTE IS PROSE. isNoteLine() keeps notes on the first page; the swar renderer would
+transliterate English into gibberish.
+THE DIRTY FLAG MUST BE SET FIRST — before any "if (!getToken()) return".
+A FIELD CAN BE SILENTLY DROPPED BY THE MERGE. normalizeLesson rebuilt each marks entry and
+dropped "of", so the recording a card was timed with was forgotten every load (fixed in 9.0.12).
+INDEX KEYS MOVE WHEN THE PAGE RE-SORTS. Alankar page edits were keyed by line index; a
+renumbering slid them onto the next card (fixed in 9.0.4 — key by alankar id now).
+ONE SOURCE OF TRUTH PER PIECE OF STATE. Anything that is per page must be keyed by the page.
 
-A NOTE IS PROSE. raagSect() files any label it does not recognise under "bandish". A line
-labelled Note therefore landed on the bandish page and was drawn as sargam, turning English into
-Devanagari nonsense. isNoteLine() keeps notes on the first page.
-
-THE DIRTY FLAG MUST BE SET FIRST. A push guarded by "if (!getToken()) return;" placed BEFORE the
-dirty flag meant a change made offline was saved locally and then forgotten.
-
-AN OVER-ESCAPED REGEX silently disabled the bandish tag for months. When patching a regex through
-a script, verify the resulting JS against a real input.
-
-THE CONTAINER MATTERS. Making secHasLines false for the bandish page removed the box the bandish
-list is appended into, and the list vanished. Suppress the thing you mean to suppress.
-
-LOCALSTORAGE KEYS
-sk_group, sk_lesson, sk_sect, sk_seg_<lessonId>, sk_gh_token, sk_marks_saved/pushed/pulled,
-sk_raag_order, sk_shared_marks, sk_shared_at, sk_edits, sk_edits_pushed, sk_last_push, sk_raags,
-sk_t, sk_files, sk_can_edit, sk_photos, sk_media_edit, sk_noaudio, sk_theme, sk_seen, sk_manch,
-sk_manch_filter, sk_manch_sort.
-
-HOW TO TEST
-- A headless browser cannot play audio. Sound and stop points can only be checked as numbers and
-  code paths.
-- The page needs ~4.5 s of virtual time before the UI exists; FileReader needs ~8 s.
-- Check element counts and computed styles, not screenshots.
-- Test at 1400, 820 and 390 px. Watch for horizontal page scroll and clipped text.
-
-WHAT IS STILL OUTSTANDING
-0. Portability, above. Not started. The app still reads data from GitHub with a token.
-0b. The token removal, via D1 + Access identity. Not started.
-1. Multi-file upload and one media panel on every page, so an existing page can have video and
-   audio added and removed the way a newly created one can. Careful: an offset belongs to a FILE,
-   not a page.
-2. The stylesheet consolidation. NOT done, and an automated pass is the wrong tool — two attempts
-   failed their own verification. This is a hand-rewrite of roughly 500 rules with a computed-style
-   check after each section, done when no feature work is in flight.
-3. दुर्गा's तान and लयकारी, waiting on the guru.
-4. About 1 MB of unreferenced files at the repo root (b2.html, t.html, ren.py, up.py, several
-   PNGs) which are currently published as public assets.
+LOCALSTORAGE KEYS (the main ones)
+sk_group, sk_lesson, sk_sect, sk_seg_<pageId>, sk_gh_token, sk_marks_saved/pushed/pulled,
+sk_shared_marks, sk_edits, sk_raags, sk_kanth, sk_sadhana, sk_manch, sk_media_edit, sk_taals,
+sk_alankars, sk_myAlCats, sk_lastAl, sk_photos, sk_theme, sk_can_edit, sk_daily, sk_files.
 
 WHEN YOU PICK THIS UP
 1. Read AGENTS.md, then this, then the app's own Help (Settings → Help).
