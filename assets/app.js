@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.8";   // the page says why the app did not start
+  var APP_VERSION = "9.0.9";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1242,12 +1242,8 @@
     try {
       var pg0 = lesson(state.lessonId);
       if (pg0 && alankarCatOf(pg0.id)) {
-        var dup = (pg0.lines || []).some(function (x) {
-          if (!x || !x.srcLesson || x.srcLesson === o.id) return false;
-          var ox = lesson(x.srcLesson);
-          return !!(ox && alNumOf(pg0, ox) === n);
-        });
-        if (dup) { mkMsg("Alankar " + n + " is already on this page \u2014 pick a number that is free."); return; }
+        /* NO RULE ABOUT A NUMBER BEING UNIQUE (v9.0.9). The owner's action is the answer:
+           two cards may carry the same number if that is what he sets. */
         /* THE NUMBER IS THIS PAGE'S OWN (v9.0.6): the alankar's title, and so the other two
            pages, are left exactly as they are. */
         var en = mediaEditFor(pg0.id);
@@ -3432,6 +3428,21 @@ var UPLOAD_SEQ = 0;
       if (n) return +n;
     }
     return alNumber(o);
+  }
+  /* THE RECORDING A CARD WAS TIMED WITH (v9.0.9). Pressing the clock writes down which
+     recording was selected at that moment ("of"); the card plays that recording from then on,
+     whatever its number or its file's name says. Time it again from another recording and that
+     one takes over - nothing is refused and nothing is checked against another card. */
+  function recByOffsetOf(page, of) {
+    var nm = String(of || "");
+    if (!nm) return null;
+    var ms = (page && page.media) || [];
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (!m || m.hidden) continue;
+      if (String(m.name || m.cls || "") === nm) return m;
+    }
+    return null;
   }
   /* what a card is called in a message: the number THIS page shows, not the alankar's title */
   function alankarNameOn(page, o) {
@@ -9283,6 +9294,13 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     if (!o) return false;
     var mi = 0, m = (o.media || [])[mi];
     while (m && m.hidden) { mi++; m = (o.media || [])[mi]; }
+    /* the offset is the PAGE's (v8.151.31) - the same alankar is timed differently on each */
+    var off = TIMING.offset(l, li);
+    if (!m) {
+      /* the recording this card was timed with (v9.0.9) */
+      var mOf = recByOffsetOf(l, off && off.of);
+      if (mOf) m = mOf;
+    }
     if (!m) {
       /* the recording is on the अलंकार page, under the alankar's number */
       var pi = pageRecordingForAlankar(l, o);
@@ -9291,8 +9309,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     /* THE RECORDING LIVES ON THIS PAGE, not on the alankar - the old wording sent the owner
        off to open the alankar and add it there. */
     if (!m) { mkMsg("\u201c" + alankarNameOn(l, o) + "\u201d has no recording on this page yet \u2014 add its audio first."); return true; }
-    /* the offset is the PAGE's (v8.151.31) - the same alankar is timed differently on each */
-    var off = TIMING.offset(l, li);
     var au = document.getElementById("auHolder") && document.querySelector("#auHolder audio:not(#auClip)");
     if (!au) { mkMsg(noLiveText(l)); return true; }
     var src = audioSources(m)[0];
@@ -10874,14 +10890,15 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       if (!take || take.t == null || take.clip) return;
       if (onlyEnded && typeof take.end !== "number") return;
       need.push({ key: String(tgt.key), li: li, t: take.t, end: take.end,
-                  store: tgt.store, owner: owner, src: tgt.src || null });
+                  store: tgt.store, owner: owner, src: tgt.src || null,
+                  of: take.of || "" });
     });
     Object.keys(store).forEach(function (k) {
       if (k.indexOf(".") < 0) return;                 // a whole line, done above
       var take = takeOf(k);
       if (!take || take.t == null || take.clip) return;
       if (onlyEnded && typeof take.end !== "number") return;
-      need.push({ key: k, t: take.t, end: take.end });
+      need.push({ key: k, t: take.t, end: take.end, of: take.of || "" });
     });
     if (!need.length) return;
 
@@ -10890,6 +10907,9 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
        (v8.151.20). Cutting from the selected tab sliced the wrong file, and an offset that
        started past the end of it cut nothing at all. */
     function recFor(it) {
+      /* the recording the line was timed with (v9.0.9) comes first */
+      var _mOf = recByOffsetOf(l, it.of);
+      if (_mOf) return _mOf;
       var _o = it.src || it.owner;
       if (_o && _o !== l) {
         var ms = _o.media || [];
@@ -10973,7 +10993,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
                   : ghWhy(up.why === "network" ? 0 : up.status));
           continue;
         }
-        setTakeEndClip(it.store || store, it.key, +cut.end.toFixed(3), path);
+        /* THE OWNER'S END STAYS AS HE SET IT (v9.0.9). The copy is only as long as the
+           recording it was cut from, and the cut's own length used to be written back into
+           the offset - which is how a 1:23 span came back as 1:16. */
+        setTakeEndClip(it.store || store, it.key,
+                       (typeof it.end === "number") ? it.end : +cut.end.toFixed(3), path);
         delete state.clipState[it.key];
         done++;
       }
