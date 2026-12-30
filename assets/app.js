@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.10";   // the page says why the app did not start
+  var APP_VERSION = "9.0.11";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1287,11 +1287,40 @@
     var cat = alankarCatOf(l.id);
     var al = lesson(alId);
     if (!cat || !al) return;
-    askConfirm("Remove \u201c" + alankarNameOn(l, al) + "\u201d from " + cat.h + "? It stays on the other pages.", function () {
+    askConfirm("Remove \u201c" + alankarNameOn(l, al) + "\u201d from " + cat.h
+               + "? Its offsets and its notation go with it. The recordings stay. It stays on the other pages.",
+      function () {
       pushHistory("removed a \u0905\u0932\u0902\u0915\u093e\u0930 from " + cat.h);
+      /* THE CARD'S OFFSETS AND ITS NOTATION GO WITH IT (v9.0.11). Its lines are filed under
+         al18-0, al18-1 ... - every one of them is dropped from this page's marks and from its
+         edits. THE RECORDINGS ARE NOT TOUCHED: the file the offset was set from stays where
+         it is, on this page and in audio/. */
+      var pref = alId + "-";
+      [state.segments, state.sharedMarks].forEach(function (bag) {
+        if (!bag) return;
+        var b = bag[l.id];
+        var L = b && b[LINE_KEY];
+        if (!L) return;
+        Object.keys(L).forEach(function (k) { if (k.indexOf(pref) === 0) delete L[k]; });
+        if (!Object.keys(L).length) delete b[LINE_KEY];
+        if (!Object.keys(b).length) delete bag[l.id];
+      });
+      try {
+        var ed = state.edits[l.id];
+        if (ed) Object.keys(ed).forEach(function (k) { if (k.indexOf(pref) === 0) delete ed[k]; });
+        Object.keys(state.clipState || {}).forEach(function (k) {
+          if (k.indexOf(pref) === 0) delete state.clipState[k];
+        });
+      } catch (e7) {}
       var e = mediaEditFor(l.id);
       e.gone = Array.isArray(e.gone) ? e.gone : [];
       if (e.gone.indexOf(alId) < 0) e.gone.push(alId);
+      /* the number and the remembered recording were the card's own notes too */
+      try { if (e.alnum) delete e.alnum[alId]; } catch (e8) {}
+      try { if (e.alrec) delete e.alrec[alId]; } catch (e9) {}
+      try { saveAllLocal(); } catch (e1) {}
+      try { saveEdits(); scheduleEditsPush(); } catch (e2) {}
+      try { marksSchedulePush(); } catch (e3) {}
       try { mediaEditSaveAndPush(); } catch (e0) {}
       try { renderList(); } catch (e) {}
       try { open(l.id); } catch (e) {}
