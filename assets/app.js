@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.4";   // the page says why the app did not start
+  var APP_VERSION = "9.1.5";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6613,6 +6613,19 @@ var UPLOAD_SEQ = 0;
         /* a \u092c\u0902\u0926\u093f\u0936 card's own header is hidden only while the bar above carries its block;
            with no offset the header stays, so the card is not left without a name */
         if (bandishPage && host !== card.previousElementSibling) head.classList.remove("lc-head-bare");
+      } catch (e) {}
+      /* A कंठस्थ ROW'S TRANSPORT SITS IN THE CARD HEAD (v9.1.5), where every other page puts
+         it. It was drawn on the row's own strip inside the grid, so the कंठस्थ page read as a
+         different app. The row keeps its clock and stop, because that is how the row is timed. */
+      try {
+        if (l.group === "\u0915\u0902\u0920\u0938\u094d\u0925") {
+          [].forEach.call(row.querySelectorAll(".row-ctl .tr-block"), function (tb) {
+            head.appendChild(tb);
+          });
+          [].forEach.call(row.querySelectorAll(".row-ctl"), function (rc) {
+            if (!rc.children.length) { if (rc.parentNode) rc.parentNode.removeChild(rc); }
+          });
+        }
       } catch (e) {}
     });
   }
