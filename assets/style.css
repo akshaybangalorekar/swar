@@ -2658,6 +2658,8 @@ body::before, body::after { background: none !important; }
 /* THE LAST ALANKAR YOU WERE IN IS MARKED, not scrolled to - scrolling on open made the tab
    look broken before it had been touched. */
 .al-card.al-last{ box-shadow:inset 3px 0 0 var(--gold) }
+/* which recording a card plays, in small print beside its number (v9.0.7) */
+.al-head .al-rec{ font-size:11px; color:var(--dim); margin-left:8px; font-weight:400; }
 
 /* ---------- THE SWARS WRAP INSIDE A CARD ----------
    The lane scrolls sideways on the page, which is right for a long tana. Inside a card it is

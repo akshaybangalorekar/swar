@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.6";   // the page says why the app did not start
+  var APP_VERSION = "9.0.7";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -6853,6 +6853,20 @@ var UPLOAD_SEQ = 0;
          its number ("Alankar 7") - the heading says the word alone. */
       tt.textContent = "\u0905\u0932\u0902\u0915\u093e\u0930";
       head.appendChild(tt);
+      /* WHICH RECORDING THIS CARD PLAYS, in small print (v9.0.7). A card is known by its
+         recording - "अलंकार १८ - शुद्ध" - and after a renumbering the circled number can
+         point at another alankar's file. The file's name on the card says which it is. */
+      try {
+        var _pi = owner ? pageRecordingForAlankar(l, owner) : -1;
+        var _rm = _pi >= 0 ? (l.media[_pi] || {}) : null;
+        var _rn = _rm ? String(_rm.name || _rm.cls || _rm.id || "").replace(/\.(mp3|m4a|mp4|webm)$/i, "") : "";
+        if (_rn) {
+          var rc = document.createElement("span");
+          rc.className = "al-rec";
+          rc.textContent = _rn;
+          head.appendChild(rc);
+        }
+      } catch (e5) {}
       /* A SMALL x ON A CARD THE OWNER ADDED. The 19, 22 and 21 are his notation and are never
          offered; a card he added can leave this page, and stays on the pages it is still on. */
       if (state.canEdit && owner && owner.mine) {
