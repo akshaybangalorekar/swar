@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.0.9";   // the page says why the app did not start
+  var APP_VERSION = "9.0.10";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1276,22 +1276,26 @@
     try { renderStage(lesson(state.lessonId)); } catch (e) {}
     mkMsg("Numbered " + n + ".");
   }
+  /* THE CARDS TAKEN OFF THIS PAGE (v9.0.10). A list of alankar ids kept with the page in
+     media.json, so removing a card is the page's own doing - the alankar stays on the pages
+     it is still on, and Revert puts the card back. */
+  function pageGone(pageId) {
+    var e = (state.mediaEdit || {})[pageId] || {};
+    return Array.isArray(e.gone) ? e.gone : [];
+  }
   function alankarDropFrom(l, alId) {
     var cat = alankarCatOf(l.id);
     var al = lesson(alId);
-    if (!cat || !al || !al.mine) return;
-    askConfirm("Remove \u201c" + (al.title || "this \u0905\u0932\u0902\u0915\u093e\u0930") + "\u201d from " + cat.h + "? It stays on any other page it is on.", function () {
-      al.takes = (al.takes || []).filter(function (k) { return k !== cat.k; });
-      /* nothing left anywhere: the alankar itself goes */
-      if (!al.takes.length) {
-        D.lessons = D.lessons.filter(function (x) { return x.id !== alId; });
-        myAlankarsSave(myAlankars().filter(function (r) { return r && r.id !== alId; }));
-      }
-      try { saveAllLocal(); } catch (e) {}
-      try { ensureAlankarPages(); } catch (e) {}
-      try { open(l.id); } catch (e) {}
+    if (!cat || !al) return;
+    askConfirm("Remove \u201c" + alankarNameOn(l, al) + "\u201d from " + cat.h + "? It stays on the other pages.", function () {
+      pushHistory("removed a \u0905\u0932\u0902\u0915\u093e\u0930 from " + cat.h);
+      var e = mediaEditFor(l.id);
+      e.gone = Array.isArray(e.gone) ? e.gone : [];
+      if (e.gone.indexOf(alId) < 0) e.gone.push(alId);
+      try { mediaEditSaveAndPush(); } catch (e0) {}
       try { renderList(); } catch (e) {}
-      try { mkMsg("Removed from " + cat.h + "."); } catch (e) {}
+      try { open(l.id); } catch (e) {}
+      try { mkMsg("Removed from " + cat.h + ". Revert puts it back."); } catch (e) {}
     });
   }
   /* ---------- THE RAIL ADDS A PAGE ----------
@@ -3375,9 +3379,11 @@ var UPLOAD_SEQ = 0;
   }
   function alankarPageLines(cat) {
     var out = [];
+    var gone = pageGone(cat.id);
     lessonsOf("Alankar")
       .filter(function (l) {
         if (l.id === cat.id) return false;
+        if (gone.indexOf(l.id) >= 0) return false;        // taken off this page (v9.0.10)
         /* a new alankar has no number in the 1-22 range, so it is let in by its take */
         var mine = (l.takes || []).indexOf("mine") >= 0 || l.mine === true;
         return (mine || alankarInScope(l)) && alankarHasTake(l, cat.k);
@@ -4378,6 +4384,12 @@ var UPLOAD_SEQ = 0;
         if (b.alnum && typeof b.alnum === "object") {
           a.alnum = a.alnum || {};
           Object.keys(b.alnum).forEach(function (k4) { if (!a.alnum[k4]) a.alnum[k4] = b.alnum[k4]; });
+        }
+        /* the cards taken off this page (v9.0.10) */
+        if (Array.isArray(b.gone)) {
+          var gg = Array.isArray(a.gone) ? a.gone : [];
+          b.gone.forEach(function (x) { if (gg.indexOf(x) < 0) gg.push(x); });
+          a.gone = gg;
         }
       });
       state.mediaEdit = mine;
@@ -6908,7 +6920,9 @@ var UPLOAD_SEQ = 0;
       } catch (e5) {}
       /* A SMALL x ON A CARD THE OWNER ADDED. The 19, 22 and 21 are his notation and are never
          offered; a card he added can leave this page, and stays on the pages it is still on. */
-      if (state.canEdit && owner && owner.mine) {
+      /* EVERY CARD CAN BE REMOVED FROM THE PAGE IN EDIT MODE (v9.0.10) - it used to be only
+         the ones the owner had made. It leaves THIS page only. */
+      if (state.canEdit && owner) {
         var x = document.createElement("button");
         x.type = "button"; x.className = "bndx-x al-x";
         x.title = "Remove this \u0905\u0932\u0902\u0915\u093e\u0930 from this page";
