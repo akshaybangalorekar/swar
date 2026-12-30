@@ -2034,6 +2034,9 @@ body::before, body::after { background: none !important; }
   transform:rotate(45deg); transition:transform .16s ease}
 .set-sec[open] > summary::after{transform:rotate(-135deg)}
 .set-sec > *:not(summary){margin-bottom:16px}
+/* a section inside a section (Backup inside Sync, v9.1.3): the same row, set in a little */
+.set-sec.set-sub{border-bottom:0; border-top:1px solid var(--line); margin-top:6px}
+.set-sec.set-sub > summary{font-size:13px; font-weight:600; padding:12px 0}
 .set-help{max-height:52vh; overflow-y:auto; font-size:13px}
 .set-help .set-h{font-size:15px; margin-top:6px}
 

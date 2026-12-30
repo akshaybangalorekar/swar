@@ -39,7 +39,8 @@ chk('the edit switch is on the page', function(){ return has('.sk-editsw') || 'n
 chk('four folded sections', function(){ return n('.set-sec')>=4 || 'sections='+n('.set-sec'); });
 chk('sync section has Save a copy', function(){ return has('#setSaveMarks'); });
 chk('sync section has Put a copy back', function(){ return has('#setRestoreMarks'); });
-chk('sync section has Test the connection', function(){ return has('#setTestSync'); });
+chk('sync section has Sync now and the token field', function(){ return has('#setSync') && has('#setToken'); });
+chk('the two buttons that were taken out are gone', function(){ return !has('#setTestSync') && !has('#setTake'); });
 chk('help section present', function(){ return $$('.set-sec > summary').some(function(s){return /Help/i.test(s.textContent);}); });
 chk('history panel present', function(){ return $$('.set-prompt-s').some(function(s){return /History/i.test(s.textContent);}); });
 chk('project prompt present and long', function(){

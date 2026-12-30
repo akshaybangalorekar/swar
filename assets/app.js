@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.2";   // the page says why the app did not start
+  var APP_VERSION = "9.1.3";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -10012,8 +10012,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     if (!el) return;
     var key = activeProblem();
     if (key) { el.textContent = "\u26a0 " + syncWords(key, state.pushProblemStatus); return; }
-    if (!getToken()) { el.textContent = "This device can show the timings but can\u2019t save new ones. Last checked " + T(l) + "."; return; }
-    el.textContent = "\u2713 All good \u2014 " + marksCount() + " timings saved, and every device has them. Last checked " + T(l) + " \u00b7 last saved " + T(p) + ".";
+    if (!getToken()) { el.textContent = "This device can show the offsets but can\u2019t save new ones. Last checked " + T(l) + "."; return; }
+    el.textContent = "\u2713 All good \u2014 " + marksCount() + " offsets saved, and every device has them. Last checked " + T(l) + " \u00b7 last saved " + T(p) + ".";
   }
 
   // GET marks.json from GitHub -> { sha, data }
@@ -10356,51 +10356,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   }
 
 
-  /* --------------------------------------------------------------------------
-     WHY IS IT NOT SAVING
-
-     "The token has no expiry" and "the token is on this device and can write" are
-     different claims. A token can be perfect and still be absent, entered on another
-     device, entered with a typo, or created without Contents: Read and write.
-
-     One real call settles which. It reads the repo - it never writes - and reports
-     what GitHub actually answered, including the token's scopes when it gives them.
-     -------------------------------------------------------------------------- */
-  function testConnection() {
-    var out = $("#syncTestMsg");
-    var say = function (t, bad) {
-      if (!out) return;
-      out.textContent = t;
-      out.className = "set-msg" + (bad ? " bad" : "");
-    };
-    var tok = getToken();
-    if (!tok) {
-      say("No token is saved in this browser at all. That is why nothing can be saved. " +
-          "Paste it below and press Save.", true);
-      return;
-    }
-    var tail = tok.slice(-4), head = tok.slice(0, 4);
-    say("Testing the token ending " + tail + " (" + tok.length + " characters)\u2026");
-    fetch("https://api.github.com/repos/akshaybangalorekar/swar", {
-      cache: "no-store", headers: ghHdr(tok)
-    }).then(function (r) {
-      var sc = r.headers.get("x-oauth-scopes");
-      if (r.ok) {
-        say("Connected. The token can see the repo" +
-            (sc ? ". Scopes: " + sc : ". It is a fine-grained token, so its permissions are set on GitHub, not in a scope list.") +
-            ". If saving still fails, the token can read but not write \u2014 it needs Contents: Read and write.");
-        return;
-      }
-      /* THE THREE ANSWERS THAT MEAN SOMETHING DIFFERENT, in words - no bare numbers. */
-      if (r.status === 401) { say("GitHub rejected the token. It has been revoked, deleted, or has a typo. Make a new one.", true); return; }
-      if (r.status === 403) { say("GitHub refused. Either the token lacks Contents: Read and write, or the API is rate-limited for a few minutes.", true); return; }
-      if (r.status === 404) { say("GitHub cannot see the repository with this token. The token was probably created without access to akshaybangalorekar/swar.", true); return; }
-      say("GitHub refused the request \u2014 " + ghWhy(r.status) + ".", true);
-    }).catch(function () {
-      say("Could not reach GitHub at all. Check the internet connection on this device.", true);
-    });
-  }
-
   function timingPanel() {
     var n = timingCount();
     var pulled = "";
@@ -10409,15 +10364,16 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       if (p) pulled = new Date(p).toLocaleString("en-IN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" });
     } catch (e) {}
     var bad = state.pullFailed ? " &mdash; the last fetch failed" : "";
+    /* THE BACKUP PANEL (v9.1.3). It held three buttons and two of them were sync, not backup:
+       "Load timings from GitHub" (the app pulls on its own) and "Test the connection" (what
+       Sync now does). A copy OUT and a copy BACK are what is left. */
     return '<div class="set-timings">' +
-      '<b>' + n + '</b> timing' + (n === 1 ? "" : "s") + ' on this device' +
+      '<b>' + n + '</b> offset' + (n === 1 ? "" : "s") + ' on this device' +
       (pulled ? '<span class="dim"> &middot; last loaded ' + esc(pulled) + '</span>' : '<span class="dim"> &middot; never loaded from GitHub</span>') +
       (bad ? '<span class="bad">' + bad + '</span>' : '') +
-      '<div class="set-actions"><button class="sk-btn" id="setReloadMarks">Load timings from GitHub</button>' +
-      '<button class="sk-btn" id="setSaveMarks">Save a copy</button>' +
-      '<button class="sk-btn" id="setTestSync">Test the connection</button></div>' +
-      '<div class="set-msg" id="syncTestMsg"></div>' +
-      '<label class="sk-btn set-restore">Put a copy back<input type="file" id="setRestoreMarks" accept=".json,application/json" hidden></label>' +
+      '<p class="set-note">The copy holds the offsets, the notation, the raags, the recordings list, the photos and the \u092e\u0902\u091a list.</p>' +
+      '<div class="set-actions"><button class="sk-btn" id="setSaveMarks">Save a copy</button>' +
+      '<label class="sk-btn set-restore">Put a copy back<input type="file" id="setRestoreMarks" accept=".json,application/json" hidden></label></div>' +
       '<div class="set-msg" id="setReloadMsg"></div>' +
       '</div>';
 
@@ -10598,7 +10554,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         rulesHTML("taal") + rulesHTML("laikari") + rulesHTML("tana") +
       '</details>' +
 
-      '<details class="set-sec" open><summary>Guru</summary>' +
+      '<details class="set-sec"><summary>Guru</summary>' +
         '<p class="set-note"><b>Guru: Viraj Salvi</b> \u00b7 Gwalior Gharana</p>' +
         '<p class="set-note">स्वरसाधना is a personal practice book: the notation, the recordings and the timings are kept here, and sync to your own repository.</p>' +
       '</details>' +
@@ -10606,7 +10562,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
       '<details class="set-sec"><summary>Getting started</summary>' +
         '<div class="set-gs">' +
           '<div class="gs-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +
-          '<div class="gs-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. The <b>\u23f1</b> sets where that line starts.</div>' +
+          '<div class="gs-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. The <b>\u23f1</b> sets where that line starts \u2014 if it already has one, it asks first.</div>' +
           '<div class="gs-i"><b>3.</b> To change anything, switch <b>Edit</b> on at the top right \u2014 it applies to the page you are on. It switches itself off after 15 minutes idle, and never while a field has unsaved text.</div>' +
           '<div class="gs-i"><b>4.</b> The <b>\u2913</b> beside a raag exports all of it as a PDF you can save or share.</div>' +
           '<div class="gs-i"><b>5.</b> \u0928\u093f\u0924\u094d\u092f \u0938\u093e\u0927\u0928\u093e is today\u2019s practice \u2014 write your own lines and tick them off.</div>' +
@@ -10614,22 +10570,24 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         '</div>' +
       '</details>' +
       
-      '<details class="set-sec"><summary>Sync</summary>' +
-        timingPanel() +
+      /* ONE SYNC SECTION (v9.1.3): the token, Sync now and the status were two sections saying
+         the same thing, and two buttons in them were not needed - "Use server copy" replaced
+         this device's offsets with the repo's (the merge is newest-wins anyway) and "Test the
+         connection" did what Sync now does. The backup copy is folded under it. */
+      '<details class="set-sec" id="setSyncSec"><summary>Sync \u2014 GitHub</summary>' +
         '<p class="set-note">Status: <span id="setStatus"></span></p>' +
-      '</details>' +
-
-      '<details class="set-sec"><summary>GitHub token</summary>' +
         '<input id="setToken" class="set-input" type="password" autocomplete="off" placeholder="github_pat_\u2026">' +
         '<div class="set-actions">' +
           '<button class="sk-btn" id="setSave">Save</button>' +
           '<button class="sk-btn" id="setSync">Sync now</button>' +
-          '<button class="sk-btn" id="setTake">Use server copy</button>' +
           '<button class="sk-btn" id="setClear">Remove</button>' +
         '</div>' +
         '<div class="set-msg" id="setMsg"></div>' +
         '<p class="set-note dim">Scope: the <b>swar</b> repo only, permission <b>Contents: Read and write</b>. ' +
           'Kept in this browser only \u2014 closing Settings keeps it.</p>' +
+        '<details class="set-sec set-sub"><summary>Backup \u2014 a copy on this device</summary>' +
+          timingPanel() +
+        '</details>' +
       '</details>' +
 
       '<details class="set-sec"><summary>Delete</summary>' +
@@ -10695,35 +10653,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         if (f) timingRestore(f, $("#setReloadMsg"));
         rs.value = "";
       };
-    var ts2 = $("#setTestSync"); if (ts2) ts2.onclick = testConnection;
-    var rm = $("#setReloadMarks");
-    if (rm) rm.onclick = function () {
-      var msg = $("#setReloadMsg");
-      if (msg) { msg.textContent = "Asking GitHub\u2026"; msg.className = "set-msg"; }
-      pullMarks(function (r) {
-        if (msg) {
-          msg.textContent = r === "ok"
-            ? "Loaded " + timingCount() + " timings from GitHub."
-            : "Could not reach GitHub. The token in Settings may be missing or expired.";
-          msg.className = "set-msg " + (r === "ok" ? "" : "bad");
-        }
-        buildSettings();
-        try { var l = lesson(state.lessonId); if (l) renderStage(l); } catch (e) {}
-      });
-    };
-    $("#setTake").onclick = function () {
-      if (!window.confirm("Replace this device's line marks with the copy from GitHub?")) return;
-      $("#setMsg").textContent = "Taking the GitHub copy\u2026";
-      pullMarks(function (pr) {
-        if (pr !== "ok") { $("#setMsg").textContent = "Could not read the GitHub copy."; return; }
-        state.segments = {}; state.cleared = {};
-        try { Object.keys(localStorage).forEach(function (kk) { if (kk.indexOf("sk_seg_") === 0) localStorage.removeItem(kk); }); } catch (e) {}
-        dirty = false;
-        if (state.lessonId && lesson(state.lessonId)) renderStage(lesson(state.lessonId));
-        updateMarksMsg();
-        $("#setMsg").textContent = "Now showing the GitHub copy.";
-      });
-    };
     $("#setClear").onclick = function () { try { localStorage.removeItem("sk_gh_token"); } catch (e) {} $("#setMsg").textContent = "Token removed"; updateMarksMsg(); };
     /* ---- Delete: raag, song, bandish. Choose it, then confirm it. ---- */
     var dr = $("#delRaagBtn");
