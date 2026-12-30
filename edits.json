@@ -4443,12 +4443,10 @@
  },
  "al18": {
   "0": {
-   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
-   "at": 1798547937890
+   "t": "sa dha ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma "
   },
   "1": {
-   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
-   "at": 1798546585918
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa"
   }
  },
  "al19": {
@@ -4518,26 +4516,29 @@
    "t": "Sa Dha | Ni Pa | Dha Ma | Pa Ga | ma re | ga sa | re ni | sa ga"
   },
   "al19-0": {
-   "t": "sa ga | re ma | ga pa | ma dha | pa ni | dha sa | ni re | sa ga"
+   "t": "sa ga | re ma | ga pa | ma dha | pa ni | dha sa | ni re | sa ga",
+   "at": 1798602120651
   },
   "al18-1": {
    "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
    "at": 1798548767446
   },
   "al19-1": {
-   "t": "sa dha | ni pa | dha ma. | pa ga | ma re | ga sa | re ni | sa ga | ni pa"
+   "t": "sa dha | ni pa | dha ma. | pa ga | ma re | ga sa | re ni | sa ga | ni pa",
+   "at": 1798602120718
   },
   "al18-0": {
-   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
-   "at": 1798602205238
+   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma "
   }
  },
  "alshuddha": {
   "47": {
-   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa "
+   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa ",
+   "at": 1798548916141
   },
   "48": {
-   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa"
+   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa",
+   "at": 1798548916222
   },
   "50": {
    "t": "sa ga | re ma | ga pa | ma dha | pa ni | Dha Sa | Ni Re | Sa Ga"
@@ -4554,11 +4555,12 @@
    "at": 1798548916222
   },
   "al20-0": {
-   "t": "ga re sa | ma ga re | pa ma ga | dha pa ma | ni dha pa | sa ni dha | re sa ni | ga re sa",
-   "at": 1798550530092
+   "t": "sa ma | re pa | ga dha | ma ni | pa sa | dha re | ni ga | sa ma ",
+   "at": 1798613503608
   },
   "al20-1": {
-   "t": "dha ni sa | pa dha ni | ma pa dha | ga ma pa | re ga ma | sa re ga | ni sa re | dha ni sa"
+   "t": "sa pa | ni ma | dha ga | pa re | ma sa | ga ni | re dha | sa pa",
+   "at": 1798613503684
   },
   "al18-0": {
    "t": "sa ga | re ma | ga pa | ma dha | pa ni | dha sa | ni re | sa ga",
