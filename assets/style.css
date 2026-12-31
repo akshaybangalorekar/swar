@@ -499,7 +499,7 @@ body{
 /* THE CURVE SITS JUST UNDER ITS OWN SWARS (v9.1.7). It was drawn at the very bottom of the
    group, about 42px below the swar's feet, which put it level with the kan of the line
    below. It is lifted into the group now - 1.27em up from the group's bottom edge. */
-.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1.27em; height:.26em;
+.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1.10em; height:.26em;
   border:2px solid var(--saffron); border-top:0; border-radius:0 0 .26em .26em; opacity:1}
 /* the grids keep the curve at the bottom of their own (smaller) cell */
 .bnd-swar .mk-grp::before, .bnd-lyr .mk-grp::before{bottom:.03em}
