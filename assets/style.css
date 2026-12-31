@@ -1301,9 +1301,12 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
 
 /* ---------- restored after the v2.18.3 revert ---------- */
 .sk-main.rail-hidden ~ .rail-tab{left:calc(16px + var(--safe-l))}
-.rail-tab.hidden{background:#e8a63e !important; color:var(--on-accent) !important;
-  border-color:#e8a63e !important; font-weight:700}
-.rail-tab.hidden:hover, .rail-tab.hidden:focus-visible{background:var(--gold); color:var(--on-accent)}
+/* THE PULL TAB FOLLOWS THE THEME (v9.1.14). It was a hard orange #e8a63e, so with the rail
+   collapsed it matched neither the wordmark nor the circled card numbers. --saffron is the
+   accent of every theme (the maroon of the wordmark in Gwalior). */
+.rail-tab.hidden{background:var(--saffron) !important; color:var(--on-accent) !important;
+  border-color:var(--saffron) !important; font-weight:700}
+.rail-tab.hidden:hover, .rail-tab.hidden:focus-visible{background:var(--maroon2); color:var(--on-accent)}
 .sk-banner.on ~ .rail-tab{display:none}
 .sk-row-sub{padding-left:22px; margin-left:0; border-left:2px solid var(--gold);
   background:rgba(217,164,65,.06); border-radius:0 8px 8px 0}
