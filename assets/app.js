@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.10";   // the page says why the app did not start
+  var APP_VERSION = "9.1.11";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -10554,39 +10554,23 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     box.innerHTML =
       '<div class="set-h">Settings</div>' +
 
-      /* Getting started: always available, never in the way. This is the card that used to
-         sit on top of the page until it was dismissed. */
-      /* the guru\u2019s name lives here now, not on the banner */
-      '<details class="set-sec" id="setRepo"><summary>Repo files \u2014 what is actually stored</summary>' +
-        '<p class="set-note">Every mp3 in the repository, and which page each one belongs to. Deleting a file here also removes the recordings that used it.</p>' +
-        '<div id="repoFiles" class="repo-files"></div>' +
+      /* THE ORDER THE OWNER ASKED FOR (v9.1.11): Guru, how to write the notation, Rules,
+         GitHub, Appearance, Repo files - then the project prompt, added last below. */
+      '<details class="set-sec"><summary>Guru</summary>' +
+        '<p class="set-note"><b>Guru: Viraj Salvi</b> \u00b7 Gwalior Gharana</p>' +
+        '<p class="set-note">\u0938\u094d\u0935\u0930\u0938\u093e\u0927\u0928\u093e is a personal practice book: the notation, the recordings and the timings are kept here, and sync to your own repository.</p>' +
+      '</details>' +
+
+      '<details class="set-sec"><summary>Help \u2014 how to write the notation</summary>' +
+        '<div id="setHelpSlot" class="set-help"></div>' +
       '</details>' +
 
       '<details class="set-sec" id="setRules"><summary>Rules \u2014 \u0924\u093e\u0932, \u0924\u093e\u0928, \u0932\u092f\u0915\u093e\u0930\u0940</summary>' +
-        '<p class="set-note">The rules that used to sit above those pages.</p>' +
         rulesHTML("taal") + rulesHTML("laikari") + rulesHTML("tana") +
       '</details>' +
 
-      '<details class="set-sec"><summary>Guru</summary>' +
-        '<p class="set-note"><b>Guru: Viraj Salvi</b> \u00b7 Gwalior Gharana</p>' +
-        '<p class="set-note">स्वरसाधना is a personal practice book: the notation, the recordings and the timings are kept here, and sync to your own repository.</p>' +
-      '</details>' +
-
-      '<details class="set-sec"><summary>Getting started</summary>' +
-        '<div class="set-gs">' +
-          '<div class="gs-i"><b>1.</b> Pick a raag on the left, then a page \u2014 \u0906\u0930\u094b\u0939, \u092e\u0941\u0915\u094d\u0924 \u0906\u0932\u093e\u092a, \u0932\u092f\u0915\u093e\u0930\u0940, \u0924\u093e\u0928, \u092c\u0902\u0926\u093f\u0936.</div>' +
-          '<div class="gs-i"><b>2.</b> Tap <b>\u25b6</b> beside a line to hear just that line. <b>\u22125</b> and <b>+5</b> nudge it. The <b>\u23f1</b> sets where that line starts \u2014 if it already has one, it asks first.</div>' +
-          '<div class="gs-i"><b>3.</b> To change anything, switch <b>Edit</b> on at the top right \u2014 it applies to the page you are on. It switches itself off after 15 minutes idle, and never while a field has unsaved text.</div>' +
-          '<div class="gs-i"><b>4.</b> The <b>\u2913</b> beside a raag exports all of it as a PDF you can save or share.</div>' +
-          '<div class="gs-i"><b>5.</b> \u0928\u093f\u0924\u094d\u092f \u0938\u093e\u0927\u0928\u093e is today\u2019s practice \u2014 write your own lines and tick them off.</div>' +
-          '<div class="gs-i"><b>6.</b> On a tablet or phone, swipe in from the left edge to bring the list out.</div>' +
-        '</div>' +
-      '</details>' +
-      
       /* ONE SYNC SECTION (v9.1.3): the token, Sync now and the status were two sections saying
-         the same thing, and two buttons in them were not needed - "Use server copy" replaced
-         this device's offsets with the repo's (the merge is newest-wins anyway) and "Test the
-         connection" did what Sync now does. The backup copy is folded under it. */
+         the same thing. The backup copy is folded under it. */
       '<details class="set-sec" id="setSyncSec"><summary>Sync \u2014 GitHub</summary>' +
         '<p class="set-note">Status: <span id="setStatus"></span></p>' +
         '<input id="setToken" class="set-input" type="password" autocomplete="off" placeholder="github_pat_\u2026">' +
@@ -10603,25 +10587,15 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         '</details>' +
       '</details>' +
 
-      '<details class="set-sec"><summary>Delete</summary>' +
-        '<p class="set-note">These delete for good, and you are asked to confirm each one.</p>' +
-        '<div class="set-actions">' +
-          '<button class="sk-btn" id="delRaagBtn" type="button">Delete a raag</button>' +
-          '<button class="sk-btn" id="delKanthBtn" type="button">Delete a \u0915\u0902\u0920\u0938\u094d\u0925 song</button>' +
-          '<button class="sk-btn" id="delBandishBtn" type="button">Delete a bandish</button>' +
-        '</div>' +
-        '<div class="set-msg" id="delMsg"></div>' +
-      '</details>' +
-
       '<details class="set-sec"><summary>Appearance</summary>' + themePicker() + '</details>' +
 
-      '<details class="set-sec"><summary>Help \u2014 how to write the notation</summary>' +
-        '<div id="setHelpSlot" class="set-help"></div>' +
+      '<details class="set-sec" id="setRepo"><summary>Repo files \u2014 what is actually stored</summary>' +
+        '<p class="set-note">Every mp3 in the repository, and which page each one belongs to. Deleting a file here also removes the recordings that used it.</p>' +
+        '<div id="repoFiles" class="repo-files"></div>' +
       '</details>' +
 
       (storageOK() ? '' : '<p class="set-warn">\u26a0 This browser is blocking local storage, so the token and your marks cannot be kept. Leave Private Browsing (or allow cookies for this site), then enter the token again.</p>') +
 
-      '<div class="set-actions"><button class="sk-btn" id="setClose">Close</button></div>' +
       '<p class="set-note dim">Build ' + APP_VER + '</p>';
     var m = $("#skSettings"); if (m) m.classList.add("on");
     var ti = $("#setToken");
@@ -10667,48 +10641,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
         rs.value = "";
       };
     $("#setClear").onclick = function () { try { localStorage.removeItem("sk_gh_token"); } catch (e) {} $("#setMsg").textContent = "Token removed"; updateMarksMsg(); };
-    /* ---- Delete: raag, song, bandish. Choose it, then confirm it. ---- */
-    var dr = $("#delRaagBtn");
-    if (dr) dr.onclick = function () {
-      var gone = deletedRaags();
-      var items = D.lessons.filter(function (x) { return x.group === "Raag" && gone.indexOf(x.id) < 0; })
-        .map(function (x) {
-          return { label: x.title || x.id, run: function () {
-            askConfirm("Delete the raag \u201c" + (x.title || x.id) + "\u201d?\n\n" +
-              "All its pages and notation go with it. This cannot be undone.",
-              function () { deleteRaagForGood(x.id); }, "Delete it");
-          } };
-        });
-      deletePicker("Delete a raag", items);
-    };
-    var dk = $("#delKanthBtn");
-    if (dk) dk.onclick = function () {
-      var items = kanthList().map(function (x) {
-        return { label: x.name || x.id, run: function () {
-          askConfirm("Delete the song \u201c" + (x.name || x.id) + "\u201d?\n\n" +
-            "Its \u0938\u094d\u0925\u093e\u092f\u0940 and \u0905\u0902\u0924\u0930\u093e go with it. This cannot be undone.",
-            function () { kanthRemove(x.id); mkMsg("Deleted the song \u201c" + (x.name || x.id) + "\u201d."); }, "Delete it");
-        } };
-      });
-      deletePicker("Delete a \u0915\u0902\u0920\u0938\u094d\u0925 song", items);
-    };
-    var db = $("#delBandishBtn");
-    if (db) db.onclick = function () {
-      var items = [];
-      D.lessons.filter(function (x) { return x.group === "Raag"; }).forEach(function (x) {
-        var nm = x.title || x.id;
-        bandishNames(x).forEach(function (b) {
-          items.push({ label: nm + " \u2014 " + b, run: function () {
-            askConfirm("Delete the bandish \u201c" + b + "\u201d from " + nm + "?\n\n" +
-              "Its \u0938\u094d\u0925\u093e\u092f\u0940 and \u0905\u0902\u0924\u0930\u093e are deleted. This cannot be undone.",
-              function () { removeBandish(x, b); }, "Delete it");
-          } });
-        });
-      });
-      deletePicker("Delete a bandish", items);
-    };
-    $("#setClose").onclick = closeSettings;
-    appendHistoryPanel(box);
     appendProjectPrompt(box);
     /* Help lives here now, so the header carries one button instead of two */
     try {
@@ -10734,28 +10666,6 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   /* ---------- the project prompt ----------
      A full description of the app, kept in assets/prompt.js, so that if anything breaks or
      work moves to a new chat it can simply be copied and pasted to pick up where we left off. */
-  /* The revert history, in Settings. Newest first, each line naming what it was. */
-  function appendHistoryPanel(box) {
-    var d = document.createElement("details");
-    d.className = "set-prompt";
-    var sm = document.createElement("summary");
-    sm.className = "set-prompt-s";
-    sm.textContent = "History \u2014 put back anything, up to 100 steps";
-    d.appendChild(sm);
-    var b = document.createElement("div");
-    b.className = "set-prompt-b";
-    var note = document.createElement("div");
-    note.className = "set-lab";
-    note.textContent = "Every delete and edit is listed here, newest first. Press Revert to put one back \u2014 " +
-      "anything after it is undone too, and the app tells you what it restored.";
-    b.appendChild(note);
-    var list = document.createElement("div");
-    list.id = "histList"; list.className = "hist-list";
-    b.appendChild(list);
-    d.appendChild(b);
-    box.appendChild(d);
-    renderHistoryList();
-  }
   function appendProjectPrompt(box) {
     var txt = window.RIYAZ_PROMPT || "";
     if (!txt) return;

@@ -42,7 +42,16 @@ chk('sync section has Put a copy back', function(){ return has('#setRestoreMarks
 chk('sync section has Sync now and the token field', function(){ return has('#setSync') && has('#setToken'); });
 chk('the two buttons that were taken out are gone', function(){ return !has('#setTestSync') && !has('#setTake'); });
 chk('help section present', function(){ return $$('.set-sec > summary').some(function(s){return /Help/i.test(s.textContent);}); });
-chk('history panel present', function(){ return $$('.set-prompt-s').some(function(s){return /History/i.test(s.textContent);}); });
+chk('the settings sections are in the owner\'s order', function(){
+  var want=['Guru','Help','Rules','Sync','Appearance','Repo files'];
+  var got=$$('.set-sec > summary').map(function(s){return s.textContent;});
+  for (var i=0;i<want.length;i++) if (!got[i] || got[i].indexOf(want[i])<0) return 'at '+i+' got '+(got[i]||'nothing');
+  return true; });
+chk('history, getting started, delete and close are gone', function(){
+  var t=$$('.set-sec > summary').map(function(s){return s.textContent;}).join(' | ');
+  if (/Getting started/i.test(t) || /Delete/i.test(t)) return t;
+  if (has('#setClose') || has('#histList') || has('#delRaagBtn')) return 'an old control is still there';
+  return true; });
 chk('project prompt present and long', function(){
   var tas=$$('textarea.set-prompt-ta'); if(!tas.length) return 'no prompt textarea';
   return tas[0].value.length>5000 || 'only '+tas[0].value.length+' chars'; });
