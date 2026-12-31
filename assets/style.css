@@ -496,8 +496,13 @@ body{
    gap looked right at one width and far too wide at the other. Every one of these distances
    is in em now and scales with the swar it belongs to. */
 .mk-grp{position:relative; display:inline-block; padding-bottom:.30em}
-.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:.03em; height:.26em;
+/* THE CURVE SITS JUST UNDER ITS OWN SWARS (v9.1.7). It was drawn at the very bottom of the
+   group, about 42px below the swar's feet, which put it level with the kan of the line
+   below. It is lifted into the group now - 1.27em up from the group's bottom edge. */
+.mk-grp::before{content:""; position:absolute; left:1px; right:1px; bottom:1.27em; height:.26em;
   border:2px solid var(--saffron); border-top:0; border-radius:0 0 .26em .26em; opacity:1}
+/* the grids keep the curve at the bottom of their own (smaller) cell */
+.bnd-swar .mk-grp::before, .bnd-lyr .mk-grp::before{bottom:.03em}
 .bnd-swar .sk-sw{padding:1px 2px; font-size:16px}
 .bnd-swar .mk-grp{padding-bottom:12px}
 .bnd-swar .sk-sw.kan-host{padding-top:32px}
@@ -1408,7 +1413,9 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
    font size left an 8px gap between the bottom of the kan and the top of the swar. The
    grid keeps -1.15em: there the type is smaller and the same value already puts the kan
    tight against its swar, so changing it there would push the two into each other. */
-.sk-notation .sk-sw .kan{top:-0.62em; bottom:auto}
+/* THE KAN OF THE LINE BELOW SAT IN THE GAP, 32px above its swar - right where the curve of
+   the line above hangs. It is moved down to just over its own swar (v9.1.7). */
+.sk-notation .sk-sw .kan{top:.21em; bottom:auto}
 /* ...but not inside a grid: .bnd-swar and .bnd-lyr live inside .sk-notation too, and
    there the smaller type already puts the kan tight. Put them back where they were. */
 .sk-notation .bnd-swar .sk-sw .kan,
