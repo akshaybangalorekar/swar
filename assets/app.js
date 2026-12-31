@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.14";   // the page says why the app did not start
+  var APP_VERSION = "9.1.15";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4655,10 +4655,10 @@ var UPLOAD_SEQ = 0;
     var b = $("#btnRail");
     if (b) {
       b.innerHTML = hidden ? ico("chevR") : ico("chevL");
+      /* NO INLINE COLOURS (v9.1.15). This wrote #e8a63e !important onto the button, which
+         beat the .rail-tab.hidden rule in the stylesheet - so the collapsed tab stayed orange
+         whatever the theme said. The class carries the colour now. */
       b.classList.toggle("hidden", !!hidden);
-      b.style.setProperty("background", hidden ? "#e8a63e" : "", "important");
-      b.style.setProperty("color", hidden ? "#20160d" : "", "important");
-      b.style.setProperty("border-color", hidden ? "#e8a63e" : "", "important");
       b.setAttribute("aria-expanded", hidden ? "false" : "true");
       b.title = hidden ? "Show the list" : "Hide the list";
     }
