@@ -1415,9 +1415,10 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);bo
    tight against its swar, so changing it there would push the two into each other. */
 /* THE KAN OF THE LINE BELOW SAT IN THE GAP, 32px above its swar - right where the curve of
    the line above hangs. It is moved down to just over its own swar (v9.1.7). */
-/* 30% of the gap taken out (v9.1.8), then half of what was left (v9.1.9): the kan sat about
-   8px over its swar, now about 2.8px. */
-.sk-notation .sk-sw .kan{top:.39em; bottom:auto}
+/* 30% of the gap taken out (v9.1.8), then half of what was left (v9.1.9). On a tar swar the
+   octave dot sits between the swar and the kan; the kan was 19px over that dot, and is now
+   about 8px over it (v9.1.10) - under the 10px the owner asked for. */
+.sk-notation .sk-sw .kan{top:.77em; bottom:auto}
 /* ...but not inside a grid: .bnd-swar and .bnd-lyr live inside .sk-notation too, and
    there the smaller type already puts the kan tight. Put them back where they were. */
 .sk-notation .bnd-swar .sk-sw .kan,
