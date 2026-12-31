@@ -62,7 +62,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.12";   // the page says why the app did not start
+  var APP_VERSION = "9.1.13";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -10596,7 +10596,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
 
       (storageOK() ? '' : '<p class="set-warn">\u26a0 This browser is blocking local storage, so the token and your marks cannot be kept. Leave Private Browsing (or allow cookies for this site), then enter the token again.</p>') +
 
-      '<p class="set-note dim">Build ' + APP_VER + '</p>';
+      '<p class="set-note dim" id="setBuild">Build ' + APP_VER + '</p>';
     var m = $("#skSettings"); if (m) m.classList.add("on");
     var ti = $("#setToken");
     if (getToken()) ti.placeholder = "Token saved (enter a new one to replace)";
@@ -10669,12 +10669,14 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   function appendProjectPrompt(box) {
     var txt = window.RIYAZ_PROMPT || "";
     if (!txt) return;
-    var d = document.createElement("details"); d.className = "set-prompt";
-    var s = document.createElement("summary"); s.className = "set-prompt-s";
+    /* IT IS A SETTINGS SECTION LIKE THE REST (v9.1.13): the same summary and the same text
+       style, and it sits above the Build line - the version is the last thing on the panel. */
+    var d = document.createElement("details"); d.className = "set-sec"; d.id = "setPrompt";
+    var s = document.createElement("summary");
     s.textContent = "Project prompt \u2014 copy this to start a new chat";
     d.appendChild(s);
-    var body = document.createElement("div"); body.className = "set-prompt-b";
-    var p = document.createElement("div"); p.className = "set-lab";
+    var body = document.createElement("div");
+    var p = document.createElement("p"); p.className = "set-note";
     p.textContent = "If something breaks, or you want to carry on in a fresh chat, copy this and paste it " +
       "as your first message. It describes the whole app \u2014 the files, the data, the notation, and how it is deployed.";
     body.appendChild(p);
@@ -10696,7 +10698,8 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     };
     body.appendChild(cp);
     d.appendChild(body);
-    box.appendChild(d);
+    var build = box.querySelector("#setBuild");
+    if (build) box.insertBefore(d, build); else box.appendChild(d);
   }
 
   /* Setting currentTime on an <audio> that has not loaded yet is silently dropped,
