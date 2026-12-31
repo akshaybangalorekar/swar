@@ -109,8 +109,12 @@ THE TABS, left to right
 A raag has five pages: 1. आरोह · अवरोह · पकड़  2. मुक्त आलाप  3. लयकारी  4. तान  5. बंदिश —
 page 5 is an INDEX ONLY; sub-pages 5a, 5b sit under it.
 
-LANDING RULE. Opening the app lands on नित्य साधना; a refresh keeps the page you were on
-(sessionStorage sk_session). A ?lesson= deep link wins.
+LANDING RULE (v9.1.17). The app always opens on the page you were last on - tab, raag and
+part - however the tab was closed or put in the background. Only a first ever open (no saved
+tab at all) lands on नित्य साधना. There is no sessionStorage test any more: the phone clears
+sessionStorage when a tab is put away, so the same tap opened नित्य साधना one time and a raag
+the next. A ?lesson= deep link still wins. Editing belongs to the page in front: pageKeyNow()
+names that page (daily, manch, or lesson|section), and rerenderPageNow() redraws it.
 
 HOW THE DATA IS SYNCED
 Everything is read and written through the GitHub contents API with a token the owner pastes

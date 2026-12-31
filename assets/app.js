@@ -14,10 +14,12 @@
   var state = {
     /* A stored group that is not one of the tabs would leave the app with nothing selected
        and an empty rail, so anything not in TABS falls back to Alankar. */
+    /* A FIRST OPEN LANDS ON नित्य साधना; after that the app always returns to the page you
+       were last on, however the tab was closed or put in the background (v9.1.17). */
     group: (function () {
-      var g = "Alankar";
-      try { g = localStorage.getItem("sk_group") || "Alankar"; } catch (e) {}
-      return TABS.indexOf(g) >= 0 ? g : "Alankar";
+      var g = DAILY;
+      try { g = localStorage.getItem("sk_group") || DAILY; } catch (e) {}
+      return TABS.indexOf(g) >= 0 ? g : DAILY;
     })(),
     lessonId: localStorage.getItem("sk_lesson") || null,
     mediaIdx: 0,
@@ -62,7 +64,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.16";   // the page says why the app did not start
+  var APP_VERSION = "9.1.17";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -2849,6 +2851,12 @@ var UPLOAD_SEQ = 0;
       b.onclick = function () {
         state.group = b.dataset.g;
         localStorage.setItem("sk_group", state.group);
+        /* THE EDIT SWITCH FOLLOWS THE PAGE IN FRONT (v9.1.17): a page left while being edited
+           is saved and its editor closed, and the new page never opens in edit mode. */
+        try {
+          if (state.editPage && state.editPage !== pageKeyNow()) { savePageAndPush(); setEditPage(""); }
+          else syncEditFlag();
+        } catch (e) {}
         renderTabs();
         renderList();
         if (state.group === "\u092e\u0902\u091a") { renderManchStage(); return; }
@@ -4809,7 +4817,7 @@ var UPLOAD_SEQ = 0;
     state.editOpen = {};
     try { mkMsg("Editing switched off after 15 minutes idle \u2014 the page was saved and pushed."); } catch (e) {}
     try { renderTabs(); renderList(); } catch (e) {}
-    var l = lesson(state.lessonId); if (l) { try { renderStage(l); } catch (e) {} }
+    rerenderPageNow();
   }
   function editWatchStart() {
     editUntil = Date.now() + EDIT_IDLE_MS;
@@ -4822,7 +4830,24 @@ var UPLOAD_SEQ = 0;
   function editingNow() { return !!state.canEdit; }
 
   /* ---------- which page is being edited ---------- */
-  function pageKeyNow() { return (state.lessonId || "") + "|" + (state.raagSect || ""); }
+  function pageKeyNow() {
+    /* THE PAGE IN FRONT, whatever kind it is (v9.1.17). नित्य साधना and मंच have no lesson, so
+       their key is their own name. It used to be the last lesson's id, so pressing Edit on
+       नित्य साधना opened (and drew) a raag page that was not on screen. */
+    if (state.group === DAILY) return "daily";
+    if (state.group === "\u092e\u0902\u091a") return "manch";
+    return (state.lessonId || "") + "|" + (state.raagSect || "");
+  }
+  /* REDRAW WHATEVER PAGE IS IN FRONT - not lesson(state.lessonId), which after a tab switch is
+     the page you left. */
+  function rerenderPageNow() {
+    try {
+      if (state.group === DAILY) { renderDailyStage(); return; }
+      if (state.group === "\u092e\u0902\u091a") { renderManchStage(); return; }
+      var l = state.lessonId ? lesson(state.lessonId) : null;
+      if (l && l.group === state.group) renderStage(l);
+    } catch (e) {}
+  }
   /* canEdit is only ever set here, and only ever from the page you are looking at. */
   function syncEditFlag() {
     state.canEdit = !!state.editPage && state.editPage === pageKeyNow();
@@ -10239,8 +10264,7 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
     if (was && !on) { try { savePageAndPush(); } catch (e) {} }
     setEditPage(on ? pageKeyNow() : "");
     if (!state.canEdit) state.editOpen = {};          // pens away, every editor closed
-    var l = state.lessonId && lesson(state.lessonId);
-    if (l) renderStage(l);
+    rerenderPageNow();
     /* THE RAIL CARRIES EDIT-ONLY CONTROLS - "+ Add Raag", "+ Add a song", the rename and
        remove buttons on a bandish. Redrawing only the page left them missing until some
        other action happened to redraw the rail. */
@@ -11476,18 +11500,11 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   if (/[?&]vadya=1/.test(location.search)) toggleVadya();
   if (GROUPS.indexOf(state.group) < 0 && state.group !== "\u092e\u0902\u091a" &&
       state.group !== "\u0915\u0902\u0920\u0938\u094d\u0925" && state.group !== DAILY) state.group = DAILY;
-  /* Opening the app lands on today's practice. REFRESHING does not - it keeps the page you
-     were on, which is what a refresh should do.
-     sessionStorage is the exact signal: it survives a reload but is cleared when the tab or
-     the app is closed. So its absence means "this is a fresh open", and its presence means
-     "you are still in the session you were in". A deep link always wins over both. */
-  try {
-    var fresh = !sessionStorage.getItem("sk_session");
-    sessionStorage.setItem("sk_session", "1");
-    if (fresh && !/[?&]lesson=/.test(location.search) && !/[?&]group=/.test(location.search)) {
-      state.group = DAILY;
-    }
-  } catch (e) {}
+  /* ONE RULE, NO SESSION TEST (v9.1.17): the app opens on the page you were last on - the
+     tab, the raag and the part. It used to send a "fresh open" to नित्य साधना, and the phone
+     clears sessionStorage whenever the tab is put away, so the same tap opened नित्य साधना one
+     time and a raag the next. Only a first ever open (no saved tab at all) lands on नित्य
+     साधना, which is what the default group above gives. A deep link still wins. */
   showSavedAt();
   showVersion();
   renderList();
