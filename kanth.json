@@ -1,9 +1,9 @@
 {
- "at": 1798545968534,
+ "at": 1798804126040,
  "list": [
   {
    "id": "kn_mwzhgmsv",
-   "name": "राग बिभास - बोले तो मृदुंग",
+   "name": "बोलतो मृदंग",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
@@ -11,12 +11,11 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar + Viraj Salvi"
+   ]
   },
   {
    "id": "kn_mx42a8a3",
-   "name": "राग तिलक श्याम - सब मिल पूजता",
+   "name": "Diwali Bandish",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
@@ -24,12 +23,11 @@
     4,
     4,
     4
-   ],
-   "note": "Atharv sang this During Diwali Celebrations in Carnegie Primary School grade 4"
+   ]
   },
   {
    "id": "kn_my8e04od",
-   "name": "राग भूपाली - प्रथम नमन",
+   "name": "राग भूपाली - लक्षण गीत ताना - प्रथम नमन",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
@@ -37,8 +35,7 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar - राग भूपाली - लक्षण गीत ताना - प्रथम नमन"
+   ]
   },
   {
    "id": "kn_my8cysvl",
@@ -50,8 +47,7 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar"
+   ]
   },
   {
    "id": "kn_my8e0jcm",
@@ -63,8 +59,7 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar"
+   ]
   },
   {
    "id": "kn_my8e0tg1",
@@ -76,8 +71,7 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar"
+   ]
   },
   {
    "id": "kn_my8fy8bl",
@@ -146,7 +140,7 @@
   },
   {
    "id": "kn_my8gfxb4",
-   "name": "राग यमन - लक्षण गीत थाट कल्याण",
+   "name": "राग यमन - 2",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
@@ -154,12 +148,11 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar - 20250124 यमन लक्षण गीत - थाट कल्याण"
+   ]
   },
   {
    "id": "kn_my8ggr4r",
-   "name": "राग यमन - मुकुट पॅर",
+   "name": "राग यमन - मुकुट पर",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
@@ -167,12 +160,11 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar"
+   ]
   },
   {
    "id": "kn_my8ggvrw",
-   "name": "राग यमन - जाने नाही डेटा मोहे कान्हा",
+   "name": "राग यमन - 4",
    "taal": "तीन ताल",
    "matras": 16,
    "vibhag": [
@@ -180,8 +172,7 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar"
+   ]
   },
   {
    "id": "kn_my8lse20",
@@ -206,8 +197,7 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar"
+   ]
   },
   {
    "id": "kn_my8m2vf8",
@@ -219,8 +209,7 @@
     4,
     4,
     4
-   ],
-   "note": "Radhika Tamhankar"
+   ]
   },
   {
    "id": "kn_my8m3wy4",
