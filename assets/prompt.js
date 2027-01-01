@@ -48,7 +48,8 @@ edits.json          the notation corrections and the added lines.
 media.json          which recordings belong to each page (added / hidden / order / renamed …).
 kanth.json          the कंठस्थ songs (name, taal).
 manch.json          the performance list.
-sadhana.json        the lines of नित्य साधना.
+sadhana.json        the lines of नित्य साधना, and its tick marks (field "ticks").
+photos.json         the reference photos of each page (data URLs; over 4 MB the push is skipped).
 raags.json          the raags (the owner's own are made here).
 taals.json          the ताल pages the owner made from the dropdown.
 qa/                 the regression suite: qa/t1.py … qa/t64.py, run with sh qa/run-all.sh.

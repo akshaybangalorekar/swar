@@ -64,7 +64,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.18";   // the page says why the app did not start
+  var APP_VERSION = "9.1.19";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -1113,6 +1113,7 @@
         state.photos = state.photos || {};
         state.photos[l.id + "|" + bKey] = [data];
         photoSaveLocal();
+        try { photoSchedulePush(); } catch (e) {}
         try { renderStage(l); } catch (e) {}
       });
     }
@@ -1485,6 +1486,59 @@
     try { localStorage.setItem("sk_photos", JSON.stringify(state.photos || {})); return true; }
     catch (e) { return false; }
   }
+  /* ---------- THE PHOTOS GO TO GITHUB TOO (v9.1.19) ----------
+     They were kept only in this browser (sk_photos), so clearing the site data lost every
+     reference page. They ride in their own file, photos.json, because a photo is up to
+     ~900 KB of data URL and they do not belong inside edits.json.
+     Over 4 MB the push is skipped and said so - the contents API will not take an album. */
+  var PHOTOS_JSON = "https://api.github.com/repos/akshaybangalorekar/swar/contents/photos.json";
+  var PHOTOS_PUSH_MAX = 4000000;
+  function photoSchedulePush() { listSchedulePush("photos", photoPush); }
+  function photoPush(cb) {
+    var tok = getToken();
+    if (!tok) { if (cb) cb("no-token"); return; }
+    var done = false;
+    ghGet(tok, PHOTOS_JSON).then(function (cur) {
+      if (!cur.ok) { done = true; if (cb) cb("unreadable"); return null; }
+      var mine = state.photos || {};
+      var theirs = (cur.data && cur.data.photos && typeof cur.data.photos === "object") ? cur.data.photos : {};
+      if (!Object.keys(mine).length && Object.keys(theirs).length) { done = true; if (cb) cb("empty-refused"); return null; }
+      var json = JSON.stringify({ at: Date.now(), photos: mine }, null, 1);
+      if (json.length > PHOTOS_PUSH_MAX) { done = true; if (cb) cb("too-big"); return null; }
+      var body = { message: "Update the page photos", branch: "main", content: b64(json) };
+      if (cur.sha) body.sha = cur.sha;
+      var h = ghHdr(tok); h["Content-Type"] = "application/json";
+      return fetch(PHOTOS_JSON, putBody(h, JSON.stringify(body)));
+    }).then(function (r) {
+      if (done) return;
+      if (r && r.ok) noteSavedAt(Date.now());
+      if (cb) cb(r && r.ok ? "ok" : "fail");
+    }).catch(function () { if (!done && cb) cb("net"); });
+  }
+  function photoPull(cb) {
+    var tok = getToken();
+    var p = tok ? ghGet(tok, PHOTOS_JSON).then(function (c) { return (c && c.ok) ? c.data : null; })
+                      .catch(function () { return null; })
+                : Promise.resolve(null);
+    p.then(function (d) { return d || pubJson("photos.json"); }).then(function (j) {
+      if (!j || typeof j !== "object" || !j.photos || typeof j.photos !== "object") { if (cb) cb("fail"); return; }
+      var mine = state.photos || {}, added = 0;
+      Object.keys(j.photos).forEach(function (k) {
+        var theirs = j.photos[k];
+        if (typeof theirs === "string") theirs = theirs ? [theirs] : [];
+        if (!Array.isArray(theirs) || !theirs.length) return;
+        var cur = Array.isArray(mine[k]) ? mine[k] : [];
+        theirs.forEach(function (u) { if (u && cur.indexOf(u) < 0) { cur.push(u); added++; } });
+        if (cur.length) mine[k] = cur;
+      });
+      if (added) {
+        state.photos = mine;
+        photoSaveLocal();
+        try { var l = state.lessonId && lesson(state.lessonId); if (l && state.group !== DAILY) renderStage(l); } catch (e) {}
+      }
+      if (cb) cb("ok");
+    }).catch(function () { if (cb) cb("fail"); });
+  }
   /* the page a photo belongs to: the raag itself, or one bandish of it */
   function photoKey(l, sect) {
     var k = sect || state.raagSect || "";
@@ -1557,6 +1611,7 @@
       return false;
     }
     PH_OPEN = true;
+    try { photoSchedulePush(); } catch (e) {}       // the photo reaches GitHub (v9.1.19)
     renderStage(l);
     return true;
   }
@@ -4055,7 +4110,28 @@ var UPLOAD_SEQ = 0;
   }
   function sadhanaSchedulePush() { listSchedulePush("sadhana", sadhanaPush); }
   function sadhanaPush(cb) {
-    listPush(SADHANA, "Update \u0938\u093e\u0927\u0928\u093e", sadhanaList, cb);
+    /* THE TICK MARKS GO WITH THE LINES (v9.1.19). They lived only in this browser (sk_daily),
+       so clearing the site data lost the whole fortnight of ticks. */
+    listPush(SADHANA, "Update \u0938\u093e\u0927\u0928\u093e", sadhanaList, cb,
+      function () { return { ticks: dailyAll() }; });
+  }
+  /* A day's ticks are a union: a tick made on another device is kept. Unticking stays local,
+     which is the safe way round - a lost tick cannot be recovered, a stray one can be removed. */
+  function dailyMerge(theirs) {
+    if (!theirs || typeof theirs !== "object") return false;
+    var all = dailyAll(), changed = false;
+    Object.keys(theirs).forEach(function (day) {
+      var t = theirs[day];
+      if (!Array.isArray(t) || !t.length) return;
+      var cur = Array.isArray(all[day]) ? all[day] : [];
+      t.forEach(function (id) { if (id && cur.indexOf(id) < 0) { cur.push(id); changed = true; } });
+      all[day] = cur;
+    });
+    if (!changed) return false;
+    var keys = Object.keys(all).sort();
+    while (keys.length > 14) { delete all[keys.shift()]; }
+    try { localStorage.setItem("sk_daily", JSON.stringify(all)); } catch (e) {}
+    return true;
   }
   function sadhanaPull(cb) {
     listPull(SADHANA, "sadhana.json", function (j) {
@@ -4071,6 +4147,7 @@ var UPLOAD_SEQ = 0;
     j.list.forEach(function (s) { if (s && s.id && !byId[s.id]) byId[s.id] = s; });   // add what is missing
     try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: j.at || Date.now(),
       list: Object.keys(byId).map(function (k) { return byId[k]; }) })); } catch (e) {}
+    try { dailyMerge(j.ticks); } catch (e) {}
     if (state.group === DAILY) { renderList(); renderDailyStage(); }
     }, cb);
   }
@@ -4122,6 +4199,7 @@ var UPLOAD_SEQ = 0;
     var keys = Object.keys(all).sort();
     while (keys.length > 14) { delete all[keys.shift()]; }
     try { localStorage.setItem("sk_daily", JSON.stringify(all)); } catch (e) {}
+    try { sadhanaSchedulePush(); } catch (e) {}       // the tick reaches GitHub (v9.1.19)
     renderList(); renderDailyStage();
   }
   function dailyStreak() {
@@ -4376,24 +4454,31 @@ var UPLOAD_SEQ = 0;
     if (String(body).length < 60000) o.keepalive = true;
     return o;
   }
-  function listPush(url, message, getList, cb) {
+  function listPush(url, message, getList, cb, extra) {
     var tok = getToken();
     if (!tok) { if (cb) cb("no-token"); return; }
+    var done = false;                                  // so a refusal is not also reported as a failure
     ghGet(tok, url).then(function (cur) {
-      if (!cur.ok) { if (cb) cb("unreadable"); return; }
+      if (!cur.ok) { done = true; if (cb) cb("unreadable"); return null; }
       /* AN EMPTY LIST NEVER REPLACES ONE THE SERVER HOLDS (v9.1.18). A browser with no saved
          copy of a list - a new device, or one whose site data was cleared - pushed its empty
          list over the twenty-odd songs on GitHub. */
       var mine = getList() || [];
       var theirs = (cur.data && Array.isArray(cur.data.list)) ? cur.data.list : [];
-      if (!mine.length && theirs.length) { if (cb) cb("empty-refused"); return; }
-      var body = { message: message, branch: "main",
-        content: b64(JSON.stringify({ at: Date.now(), list: mine }, null, 1)) };
+      if (!mine.length && theirs.length) { done = true; if (cb) cb("empty-refused"); return null; }
+      /* extra() adds the other fields the file carries - नित्य साधना's tick marks, say (v9.1.19) */
+      var payload = { at: Date.now(), list: mine };
+      try { var ex = extra ? extra() : null; if (ex) Object.keys(ex).forEach(function (k) { payload[k] = ex[k]; }); } catch (e) {}
+      var body = { message: message, branch: "main", content: b64(JSON.stringify(payload, null, 1)) };
       if (cur.sha) body.sha = cur.sha;
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
       return fetch(url, putBody(h, JSON.stringify(body)));
-    }).then(function (r) { if (r && r.ok) noteSavedAt(Date.now()); if (cb) cb(r && r.ok ? "ok" : "fail"); })
-      .catch(function () { if (cb) cb("net"); });
+    }).then(function (r) {
+      if (done) return;
+      if (r && r.ok) noteSavedAt(Date.now());
+      if (cb) cb(r && r.ok ? "ok" : "fail");
+    })
+      .catch(function () { if (!done && cb) cb("net"); });
   }
   /* apply(j) returns true when it took the remote list; it owns the decision, because कंठस्थ and
      साधना must not let an empty file wipe a device's own lines while मंच has a timestamp rule. */
@@ -11260,11 +11345,12 @@ function isLine(k) { return /^\d+(\.\d+)?$/.test(k) || /^al[0-9a-z_]+-\d+$/i.tes
   try { taalsPull(); } catch (e) {}
   try { mediaPull(); } catch (e) {}
   try { sadhanaPull(); } catch (e) {}
+  try { photoPull(); } catch (e) {}
   pullEdits();
   setInterval(autoSaveTick, 60000);    // background save + push every minute
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); }
-    else { pullMarks(); pullEdits(); try { kanthPull(); } catch (e) {} try { raagsPull(); } catch (e2) {} try { taalsPull(); } catch (e3) {} }
+    else { pullMarks(); pullEdits(); try { kanthPull(); } catch (e) {} try { raagsPull(); } catch (e2) {} try { taalsPull(); } catch (e3) {} try { photoPull(); } catch (e4) {} }
   });
   window.addEventListener("pagehide", function () { saveAllLocal(); saveEdits(); flushPush(); flushEdits(); });
   window.addEventListener("online", function () { flushPush(); });
