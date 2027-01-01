@@ -64,7 +64,7 @@
   function esc(s){ return String(s).replace(/[&<>]/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];}); }
 
   /* ---------- when was it last saved to GitHub ---------- */
-  var APP_VERSION = "9.1.17";   // the page says why the app did not start
+  var APP_VERSION = "9.1.18";   // the page says why the app did not start
   var MELB = "Australia/Melbourne";
   function melbTime(ts) {
     try {
@@ -4032,13 +4032,21 @@ var UPLOAD_SEQ = 0;
     ];
   }
   var SADHANA = "https://api.github.com/repos/akshaybangalorekar/swar/contents/sadhana.json";
-  function sadhanaList() {
+  /* THE LINES THIS DEVICE ACTUALLY HAS - no seed (v9.1.18). The merge with GitHub used
+     sadhanaList(), which hands back the six default lines when there is no saved copy, so a
+     browser with nothing stored showed the six defaults AND the server's line, and the next
+     edit pushed all seven. */
+  function sadhanaStored() {
     try {
       var raw = JSON.parse(localStorage.getItem("sk_sadhana") || "null");
-      if (!raw) { var seed = sadhanaSeed(); return seed; }
+      if (!raw) return [];
       if (Array.isArray(raw)) return raw;
-      return Array.isArray(raw.list) ? raw.list : sadhanaSeed();
-    } catch (e) { return sadhanaSeed(); }
+      return Array.isArray(raw.list) ? raw.list : [];
+    } catch (e) { return []; }
+  }
+  function sadhanaList() {
+    var mine = sadhanaStored();
+    return mine.length ? mine : sadhanaSeed();
   }
   function sadhanaSet(list) {
     try { localStorage.setItem("sk_sadhana", JSON.stringify({ at: Date.now(), list: list })); } catch (e) {}
@@ -4055,8 +4063,9 @@ var UPLOAD_SEQ = 0;
        OLDER one. This used to replace the local list with whatever the server held, so a
        pull arriving before this device’s push went out deleted what had just been added,
        leaving its edits behind with no page to show them. */
-    var mine = sadhanaList();
+    var mine = sadhanaStored();
     if (!j.list.length && mine.length) return;
+    if (!j.list.length && !mine.length) return;        // nothing anywhere: the defaults stay on screen
     var byId = {};
     mine.forEach(function (s) { if (s && s.id) byId[s.id] = s; });              // this device wins
     j.list.forEach(function (s) { if (s && s.id && !byId[s.id]) byId[s.id] = s; });   // add what is missing
@@ -4372,8 +4381,14 @@ var UPLOAD_SEQ = 0;
     if (!tok) { if (cb) cb("no-token"); return; }
     ghGet(tok, url).then(function (cur) {
       if (!cur.ok) { if (cb) cb("unreadable"); return; }
+      /* AN EMPTY LIST NEVER REPLACES ONE THE SERVER HOLDS (v9.1.18). A browser with no saved
+         copy of a list - a new device, or one whose site data was cleared - pushed its empty
+         list over the twenty-odd songs on GitHub. */
+      var mine = getList() || [];
+      var theirs = (cur.data && Array.isArray(cur.data.list)) ? cur.data.list : [];
+      if (!mine.length && theirs.length) { if (cb) cb("empty-refused"); return; }
       var body = { message: message, branch: "main",
-        content: b64(JSON.stringify({ at: Date.now(), list: getList() }, null, 1)) };
+        content: b64(JSON.stringify({ at: Date.now(), list: mine }, null, 1)) };
       if (cur.sha) body.sha = cur.sha;
       var h = ghHdr(tok); h["Content-Type"] = "application/json";
       return fetch(url, putBody(h, JSON.stringify(body)));
